@@ -276,8 +276,15 @@ botón. Por eso el service worker **precachea con `cache: 'reload'`** (salta la 
 verdad. `_headers` no sirve aquí: Pages lo publica como fichero y no aplica las reglas.
 
 ### Dónde vive
-- `https://arete.raiatech.com` — **producción**. El DNS de `raiatech.com` está en **Namecheap**,
-  no en Cloudflare: el CNAME hacia el deploy de Pages se añade a mano allí.
+- `https://arete.raiatech.com` — **producción**. El DNS de `raiatech.com` está en **Cloudflare**
+  (nameservers `garret.ns.cloudflare.com` y `rosalie.ns.cloudflare.com`); Namecheap es solo el
+  registrador, y ahí no se toca ningún registro. El dominio personalizado está dado de alta en el
+  proyecto de Pages (`npx wrangler pages project list` lo enseña), no hay que añadir CNAME a mano.
+  **Ojo con la red, no con el despliegue:** desde algunas redes `arete.raiatech.com` y
+  `bookreader.raiatech.com` no responden ni en 80 ni en 443 —resuelven a `188.114.96.5` y
+  `188.114.97.5`, y ese camino se cae— mientras `raiatech.com`, el resto de Cloudflare y
+  `arete-app.pages.dev` van bien. Antes de tocar nada, comprobar `/build.json` **desde fuera**:
+  `curl https://r.jina.ai/https://arete.raiatech.com/build.json`.
 - `https://arete-app.pages.dev` — el proyecto de Cloudflare Pages al que sube `deploy:pages`.
 - `https://luisgonzalezbernal.com/arete/` — **retirado**. GitHub Pages servía la raíz del repo
   desde `main` (todo, sin lista blanca: tests, evals, notas). Ahora Pages sirve la rama

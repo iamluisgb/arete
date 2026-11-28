@@ -1,9 +1,34 @@
-# Areté: continuar las animaciones 3D de ejercicios (tanda 3)
+# Areté: animaciones 3D de ejercicios — tanda 3
+
+**Estado: ✅ entregada y en `main`.** Este documento queda como registro de lo hecho; el encargo de
+abajo se conserva verbatim, pero **no hay trabajo pendiente aquí**.
+
+## Qué se hizo
+
+- Motor: banco, barra fija, paralelas y apoyos — `bd01b8d` («Ejercicios 3D: banco, barra fija,
+  paralelas y apoyos en el motor»).
+- Los cinco ejercicios con sus fotogramas — `e2e153e` («Ejercicios 3D: press banca, dominadas,
+  fondos, flexiones y plancha»).
+- Un patrón por fichero en [`js/anim3d/patterns/`](../../js/anim3d/patterns): `bench.js`,
+  `pullup.js`, `dip.js`, `pushup.js`, junto a `press.js`, `row.js` y `arms.js` de las tandas
+  anteriores.
+- Fotogramas en `assets/anim3d/frames/`: 30 juegos completos (120 ficheros, cuatro por ejercicio),
+  incluidos `press-banca`, `dominada`,
+  `dominada-supina`, `dominada-negativa`, `fondos`, `flexiones`, `flexiones-rodillas`,
+  `flexiones-inclinadas`, `flexiones-diamante` y `plancha`.
+- Nombres del catálogo mapeados en [`js/anim3d/catalog.js`](../../js/anim3d/catalog.js).
+
+**El parche WIP ya no existe y ya no hace falta.** `~/workspace/scratch/arete-anim3d-tanda3-wip.patch`
+no está en la Mac (comprobado el 2026-11-28) y su contenido acabó en los dos commits de arriba. Si
+aparece en el laboratorio, no se aplica: aplicarlo ahora duplicaría trabajo ya fusionado.
+
+## Encargo original (histórico)
 
 Trabajas en el repo de Areté (PWA vanilla JS, público en GitHub), en un worktree tuyo.
 Lee primero AGENTS.md del repo (manda) y `~/workspace/memory/arete-animaciones-3d.md`.
 
 ## Estado
+
 - 20 ejercicios con 3D en producción (tanda 1: sentadillas y bisagras; tanda 2: press militar,
   thruster KB, remo con barra, curl, curl invertido, encogimientos). Motor en `js/anim3d/`
   (stage, figure, poses, props, catalog, sheet), un patrón por fichero en `js/anim3d/patterns/<x>.js`,
