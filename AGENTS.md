@@ -464,6 +464,39 @@ Prácticas que sostienen esto, y por qué:
 - **Los checks tienen tests** (`tests/evals-checks.test.js`): un comprobador que no caza nada
   pasa siempre, y entonces un run en verde no significa nada.
 
+## Ajuste del plan: qué cambia hoy
+
+[`js/adapt.js`](js/adapt.js) es el motor de ajuste (fase 4 de
+[`odd/tasks/planificacion.md`](odd/tasks/planificacion.md), diseño y specs en
+[`odd/tasks/adapt-motor.md`](odd/tasks/adapt-motor.md)). Como `plan.js` y `progression.js`, es
+**puro**: recibe el plan de hoy, el estado del atleta, el historial y las métricas, y devuelve
+ajustes **con su porqué**. No escribe, no aplica y no llama al modelo.
+
+- **El nivel decide qué hace la app**, no el motor (D7): `sesion` se aplica y se deshace con un
+toast, `plan` llega como propuesta que el atleta acepta o rechaza, `aviso` solo se enseña. Ningún
+ajuste bloquea entrenar y ninguno se aplica solo.
+- **Los umbrales viven en `ADAPT`**, un solo objeto, como `DELOAD_AFTER` en la progresión. Cada
+regla tiene su test en [`tests/adapt.test.js`](tests/adapt.test.js).
+- **Las señales de descarga se miran en orden y la primera que decide, decide** (D10): check-in y
+RPE, luego atascos de dos o más básicos, luego el `loadRatio`. No se promedian: un `loadRatio`
+bueno no compensa un «estoy reventado».
+- **«No sobrerreaccionar» es criterio, no cortesía**: agujetas por debajo de 6 no cambian nada, y
+un check-in bueno tampoco. Una regla que toca la sesión por cualquier cosa se deja de creer.
+- **Sustituir no es cambiar de nombre.** `findExercises({ evita })` solo mira nombres y
+contraindicaciones, así que el motor exige además que la zona **no sea el músculo principal** de la
+variante; si no queda ninguna, lo dice (`sinSustituto`) en vez de inventarse una. Sin ese segundo
+filtro, un press militar pasaría a ser un push press y el hombro cargaría igual.
+- **La reentrada se cuenta desde el alta**: el peso de referencia es el último **anterior** a la
+lesión, y cada sesión limpia posterior (cumplió todas sus series, según `readSession`) suma un
+10 %. Es el mismo juicio de «sesión cumplida» que usa la progresión, no uno nuevo.
+- **La regla de la meta A está sin implementar** (`S14` del documento): el modelo de metas es la
+fase 2 y todavía no existe. El motor no emite nada por esa vía; inventar la forma que tendrá sería
+especular con el contrato.
+
+Lo que **no** hace todavía, y es la otra mitad de la fase 4: aplicar los ajustes de sesión en la UI
+con deshacer, e integrar con `progression.js` la descarga, la reentrada y las series que no cuentan
+como falladas. Cuando una página precacheada lo importe, `CACHE_NAME` en `sw.js` y `ASSETS` tocan.
+
 ## Google Drive
 
 Copia de seguridad y sync automático contra la carpeta `appDataFolder` del usuario.
