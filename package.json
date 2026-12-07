@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "test": "vitest run",
+    "test": "vitest run && npm run test:workers",
+    "test:workers": "node --test workers/sync/test/",
     "test:watch": "vitest",
     "build:pages": "node scripts/build-pages.mjs",
     "build:preview": "node scripts/build-pages.mjs --worktree",

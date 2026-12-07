@@ -13,8 +13,9 @@ import { isRunnerOpen } from './ui/set-runner.js';
 import { initCalendar } from './ui/calendar.js';
 import { initHistory } from './ui/history.js';
 import { initBody } from './ui/body.js';
-import { connectIfNeeded, isConnected, backupToDrive, syncNow, onSyncStatus, onPulled, onReconnectNeeded, clearStoredToken, startInitialSync } from './drive.js';
+import { connectIfNeeded, isConnected, isSyncConnected, syncProvider, setSyncProvider, backupToDrive, syncNow, onSyncStatus, onPulled, onReconnectNeeded, clearStoredToken, startInitialSync } from './drive.js';
 import { initDriveUI } from './ui/drive-ui.js';
+import { initPlusUI } from './ui/plus-ui.js';
 import { initToast, toast } from './ui/toast.js';
 import { initPlanSheet, renderPlanSheet } from './ui/plan-sheet.js';
 import { initRunning } from './ui/running.js';
@@ -74,21 +75,25 @@ function debounce(fn, ms) {
 
 function isAutoSync() { return localStorage.getItem(AUTOSYNC_KEY) === '1'; }
 
+// El interruptor de Drive solo está encendido si Drive es el proveedor: con el sync de Raiatech
+// (Areté Plus) la sincronización también está activada, pero no es la de Google.
+const isDriveSync = () => isAutoSync() && syncProvider() === 'drive';
+
 function updateSyncUI() {
   const btn = document.getElementById('autoSyncBtn');
   const desc = document.getElementById('autoSyncDesc');
-  if (isAutoSync()) {
+  if (isDriveSync()) {
     btn.classList.add('active');
     // Sin permiso guardado la sincronización está activada pero no sincroniza:
     // decirlo evita el silencio de creer que hay copia y no haberla.
     desc.textContent = isConnected() ? 'Activada' : 'Activada — falta reconectar con Google';
   } else {
     btn.classList.remove('active');
-    desc.textContent = 'Desactivada';
+    desc.textContent = isAutoSync() ? 'Desactivada: sincronizas con Raiatech' : 'Desactivada';
   }
   // El toggle es un role="switch": su estado tiene que estar en aria-checked, no
   // solo en una clase de CSS que el lector de pantalla no ve.
-  btn.setAttribute('aria-checked', String(isAutoSync()));
+  btn.setAttribute('aria-checked', String(isDriveSync()));
   // La fila "Copia de seguridad" del índice enseña este mismo estado: se
   // refresca aquí para que no haya dos verdades sobre si hay copia o no.
   renderSettingsIndex(db);
@@ -307,7 +312,7 @@ async function init() {
 
   // Auto-sync (sync v2): cada saveDB reprograma un ciclo con debounce. El motor
   // fusiona lo que hay en Drive antes de subir: un guardado nunca sube a ciegas.
-  const canSync = () => isAutoSync() && isConnected();
+  const canSync = () => isAutoSync() && isSyncConnected();
   // Sello compartido por todos los disparadores automáticos: focus lo consulta
   // para no encadenar ciclos pegados al volver a la app.
   let lastAutoSyncAt = 0;
@@ -344,9 +349,11 @@ async function init() {
 
   // El permiso de Drive vive en localStorage y se renueva solo: no hay librería
   // externa que esperar, se puede sincronizar desde el primer instante.
-  onReconnectNeeded(() => {
+  onReconnectNeeded((e) => {
     updateSyncUI();
-    toast('Google retiró el permiso de Drive. Vuelve a activar la sincronización en Ajustes.', 'error');
+    toast(syncProvider() === 'raiatech'
+      ? `${e?.code && e.message !== 'reconnect' ? e.message : 'El sync de Raiatech necesita que lo revises.'} Míralo en Ajustes → Copia y sincronización.`
+      : 'Google retiró el permiso de Drive. Vuelve a activar la sincronización en Ajustes.', 'error');
   });
   // Primer tirón poco después de cargar, sin competir con el arranque. Con
   // reintentos en backoff (1.5s → 5s → 20s → 60s): el primer intento puede
@@ -494,7 +501,7 @@ function bindEvents() {
 
   // Auto-sync toggle
   document.getElementById('autoSyncBtn').addEventListener('click', async () => {
-    if (isAutoSync()) {
+    if (isDriveSync()) {
       localStorage.removeItem(AUTOSYNC_KEY);
       clearStoredToken();
       updateSyncUI();
@@ -511,7 +518,9 @@ function bindEvents() {
       status.className = 'drive-status';
       await connectIfNeeded();
       await backupToDrive(db);
+      setSyncProvider('drive');
       localStorage.setItem(AUTOSYNC_KEY, '1');
+      window.dispatchEvent(new CustomEvent('arete:sync-provider'));
       updateSyncUI();
       status.textContent = 'Sincronización activada';
       status.className = 'drive-status drive-success';
@@ -528,6 +537,9 @@ function bindEvents() {
 
   // Google Drive UI
   initDriveUI(db);
+  // Areté Plus: licencia, sync de Raiatech y agentes (js/ui/plus-ui.js).
+  initPlusUI(db, { onChange: updateSyncUI, syncNow: () => syncNow(db) });
+  window.addEventListener('arete:sync-provider', updateSyncUI);
 
   // Custom programs
   renderCustomProgramsList();

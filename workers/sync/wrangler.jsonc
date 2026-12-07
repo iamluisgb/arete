@@ -1,0 +1,60 @@
+// Areté Plus · sync de Raiatech y MCP remoto (docs/PLAN-PLUS.md, F2 y F3). Port del Worker
+// bookreader-sync, sin ficheros grandes, perfiles ni lista de espera.
+// Deploy: `npx wrangler@4 deploy` desde este directorio. Una vez, antes:
+//   npx wrangler@4 r2 bucket create arete-sync
+//   npx wrangler@4 d1 create arete-sync         (y pegar aquí su database_id)
+//   npx wrangler@4 d1 migrations apply arete-sync --remote
+//   npx wrangler@4 secret put USAGE_TOKEN       (para /v1/usage)
+//   npx wrangler@4 secret put USER_SALT         (se fija UNA vez y no se cambia nunca)
+//   npx wrangler@4 secret put TEST_LICENSES     (keys de prueba mientras no haya Polar)
+{
+  "name": "arete-sync",
+  "main": "src/index.js",
+  "compatibility_date": "2026-07-01",
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "vars": {
+    // Igualdad exacta de string con el Origin. 8000 = `python3 -m http.server`.
+    "ALLOWED_ORIGINS": "http://localhost:8000,http://localhost:8080,https://arete.raiatech.com,https://arete-app.pages.dev",
+    // Licencias: org de Polar (público) y los benefits que dan Areté Plus (separados por comas;
+    // si la licencia es una sola de Raiatech, el mismo que BookReader). Vacíos = el Worker solo
+    // acepta TEST_LICENSES (503 not_configured para el resto).
+    "POLAR_ORG_ID": "",
+    "SYNC_BENEFIT_IDS": "",
+    // Topes GLOBALES. Lo gratis de R2 es POR CUENTA (10 GB, 1 M clase A/mes, 10 M clase B/mes) y
+    // ya lo comparten bookreader-share (8 GB / 800 k / 8 M) y bookreader-sync (1 GB / 100 k / 1 M).
+    // Lo que queda es esto: con estos valores el sync NO COBRA NUNCA; al tope se niega (507/503).
+    // Al lanzar hay que repartir de nuevo entre los tres y desplegarlos.
+    "CAP_STORAGE_BYTES": "536870912",
+    "CAP_CLASS_A": "50000",
+    "CAP_CLASS_B": "500000",
+    // POR USUARIO: la db con sus versiones. Un historial de años es ~1 MB.
+    "DATA_QUOTA_BYTES": "67108864",
+    "MAX_BYTES": "8388608",
+    "MAX_VERSIONS": "10",
+    "VERSION_DAYS": "30",
+    // Días de solo lectura tras caducar la suscripción. Después, la purga lo borra todo.
+    "GRACE_DAYS": "30",
+    "TOKEN_HOURS": "24"
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "arete-sync",
+      "database_id": "31d23d11-11a2-4593-9d8d-a0ff31fd592b",
+      "migrations_dir": "./migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "SYNC", "bucket_name": "arete-sync" }
+  ],
+  // Los namespace_id son POR CUENTA: 2401-2407 son de BookReader y 3101-3102 de otros Workers.
+  "ratelimits": [
+    { "name": "WRITES", "namespace_id": "2501", "simple": { "limit": 120, "period": 60 } },
+    { "name": "TOKENS", "namespace_id": "2502", "simple": { "limit": 10, "period": 60 } },
+    { "name": "MCP_CALLS", "namespace_id": "2503", "simple": { "limit": 60, "period": 60 } },
+    { "name": "PAIRING", "namespace_id": "2504", "simple": { "limit": 20, "period": 60 } }
+  ],
+  "triggers": { "crons": ["47 3 * * *"] }
+}

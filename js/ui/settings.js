@@ -6,7 +6,7 @@ import { deloadEnabled, deloadShared } from '../plan.js';
 import { typicalWeek, weekConflicts } from '../interference.js';
 import { saveDB } from '../data.js';
 import * as LLM from '../ai/llm.js';
-import { isConnected, getSyncDiag } from '../drive.js';
+import { isSyncConnected, syncProvider, getSyncDiag } from '../drive.js';
 
 function normLift(name) {
   const n = name.toLowerCase();
@@ -272,9 +272,10 @@ export function renderSettingsIndex(db) {
   if (localStorage.getItem(AUTOSYNC_KEY) === '1') {
     // Activada sin permiso vivo es el caso peligroso: creerse a salvo y no
     // tener copia. Se dice aquí, no solo dentro de la subpágina.
-    setStatus('setBackupStatus', isConnected()
-      ? (last ? `Drive · ${timeAgo(last)}` : 'Drive · activada')
-      : 'Falta reconectar', { off: !isConnected() });
+    const name = syncProvider() === 'raiatech' ? 'Raiatech' : 'Drive';
+    setStatus('setBackupStatus', isSyncConnected()
+      ? (last ? `${name} · ${timeAgo(last)}` : `${name} · activada`)
+      : 'Falta reconectar', { off: !isSyncConnected() });
   } else {
     setStatus('setBackupStatus', last ? `Manual · ${timeAgo(last)}` : 'Sin copia', { off: !last });
   }

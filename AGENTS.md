@@ -504,6 +504,26 @@ Lo que **no** hace todavía, y es la otra mitad de la fase 4: aplicar los ajuste
 con deshacer, e integrar con `progression.js` la descarga, la reentrada y las series que no cuentan
 como falladas. Cuando una página precacheada lo importe, `CACHE_NAME` en `sw.js` y `ASSETS` tocan.
 
+## Areté Plus: sync de Raiatech y MCP
+
+Plan y estado en [`docs/PLAN-PLUS.md`](docs/PLAN-PLUS.md). Port de lo de BookReader (licencia
+Polar, Worker de sync con cifrado de extremo a extremo, MCP con token). Lo que no es obvio:
+
+- **Un proveedor de sync a la vez** (`areteSyncProvider`: `drive` o `raiatech`), con el mismo motor
+  y los mismos disparadores (`js/drive.js` · `ensureEngine`). Dos remotos para la misma db serían
+  dos verdades que fusionar.
+- **La clave y el token del sync no entran en la db** (`areteSyncKey`, `areteSyncToken` en
+  localStorage): ni en el export ni en el propio sync.
+- **El Worker importa módulos de la app** (`js/ai/tools.js`, `plan.js`, `programs.js`…) para que el
+  MCP conteste lo mismo que Quirón. Un `import` de algo que solo existe en el navegador (three.js,
+  el DOM al cargar) rompe su build: `npx wrangler@4 deploy --dry-run` en `workers/sync` lo dice.
+  Un plan nuevo en `programs.json` va también a `BUNDLED` en `workers/sync/src/tools.js` (hay test).
+- **Tests**: `npm test` corre también `node --test workers/sync/test/`, y
+  `tests/raiatech-sync.test.js` prueba el cliente contra el Worker real en proceso.
+- **Deploy del Worker**: `npx wrangler@4 deploy` en `workers/sync`. Secretos (`USER_SALT`, que no se
+  cambia nunca, `USAGE_TOKEN`, `TEST_LICENSES`) en `~/workspace/.env` como `ARETE_SYNC_*` y
+  `ARETE_TEST_LICENSE`.
+
 ## Google Drive
 
 Copia de seguridad y sync automático contra la carpeta `appDataFolder` del usuario.

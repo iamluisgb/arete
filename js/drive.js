@@ -3,6 +3,7 @@ import { getAllRunRoutes, splitAndStoreRoutes } from './run-store.js';
 import { createSyncEngine, SYNC_FILE_FORMAT, SYNC_FORMAT_VERSION } from './sync/engine.js';
 import { getQuironSyncHooks } from './sync/quiron.js';
 import { connect, disconnect, isConnected, getAccessToken } from './drive-auth.js';
+import * as Raiatech from './sync/raiatech.js';
 
 // Google Drive sync sobre la REST API. La autorización (auth-code + PKCE,
 // refresh silencioso vía Worker) vive en drive-auth.js; el ciclo
@@ -16,6 +17,25 @@ const BACKUP_FILENAME = 'arete-backup.json';
 const QUIRON_FILENAME = 'arete-quiron.json';
 const DEVICE_KEY = 'areteDeviceId';
 const SYNC_TS_KEY = 'areteLastSync';
+// Dónde sincroniza el motor: 'drive' (gratis, el Drive del atleta) o 'raiatech' (Areté Plus,
+// cifrado de extremo a extremo en workers/sync). Uno u otro, nunca los dos: dos remotos con la
+// misma db serían dos verdades que fusionar.
+const PROVIDER_KEY = 'areteSyncProvider';
+
+export function syncProvider() {
+  return localStorage.getItem(PROVIDER_KEY) === 'raiatech' ? 'raiatech' : 'drive';
+}
+
+export function setSyncProvider(p) {
+  if (p === 'raiatech') localStorage.setItem(PROVIDER_KEY, 'raiatech');
+  else localStorage.removeItem(PROVIDER_KEY);
+  engine = null;   // el siguiente ciclo crea el motor con el transporte nuevo
+}
+
+/** ¿El proveedor elegido tiene lo que necesita para sincronizar sin molestar a nadie? */
+export function isSyncConnected() {
+  return syncProvider() === 'raiatech' ? Raiatech.isConnected() : isConnected();
+}
 
 export { connect, isConnected };
 
@@ -258,11 +278,14 @@ function createDriveTransport() {
 
 let engine = null;
 let engineDb = null;
+let engineProvider = null;
 
 function ensureEngine(db) {
-  if (engine && engineDb === db) return engine;
+  const provider = syncProvider();
+  if (engine && engineDb === db && engineProvider === provider) return engine;
+  const raiatech = provider === 'raiatech';
   engine = createSyncEngine({
-    transport: createDriveTransport(),
+    transport: raiatech ? Raiatech.createDbTransport() : createDriveTransport(),
     getDb: () => db,
     saveRaw: saveDBRaw,
     splitRoutes: splitAndStoreRoutes,
@@ -270,7 +293,7 @@ function ensureEngine(db) {
     // Quirón (U3): the hooks are read at cycle time, not at engine creation —
     // the chat UI may register them after the first sync of this session.
     quiron: {
-      transport: createQuironTransport(),
+      transport: raiatech ? Raiatech.createQuironTransport() : createQuironTransport(),
       get: () => { const h = getQuironSyncHooks(); return h ? h.get() : undefined; },
       save: (data) => { const h = getQuironSyncHooks(); if (h) h.save(data); },
     },
@@ -284,6 +307,7 @@ function ensureEngine(db) {
     onError: (e) => reportSyncError(e, 'sync'),
   });
   engineDb = db;
+  engineProvider = provider;
   return engine;
 }
 
@@ -292,7 +316,7 @@ function ensureEngine(db) {
  * Resolves 'ok' | 'error' | 'locked' | 'busy' | 'off'.
  */
 export async function syncNow(db) {
-  if (!hasValidToken()) return 'off';
+  if (!isSyncConnected()) return 'off';
   return ensureEngine(db).runCycle();
 }
 
@@ -376,5 +400,5 @@ export function onReconnectNeeded(cb) { _reconnectCb = cb; }
 function reportSyncError(e, where) {
   console.warn(`${where} failed:`, e);
   setSyncStatus('error');
-  if (e && e.message === 'reconnect' && _reconnectCb) _reconnectCb();
+  if (e && (e.message === 'reconnect' || e.reconnect) && _reconnectCb) _reconnectCb(e);
 }

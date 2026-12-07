@@ -7,7 +7,7 @@ let BUILTIN_IDS = new Set();
 let activeProgram = 'arete';
 let BODY_MEASURES = [];
 
-async function fetchJSON(url) {
+async function fetchJSONDefault(url) {
   try {
     const r = await fetch(url);
     if (r.ok) return r.json();
@@ -18,8 +18,13 @@ async function fetchJSON(url) {
   return null;
 }
 
-/** Fetch program catalog + body measures from JSON config */
-export async function loadPrograms(db) {
+/**
+ * Fetch program catalog + body measures from JSON config.
+ * @param {Object} [opts.fetchJSON] lector alternativo (url → objeto). El Worker del sync lo usa
+ *   con los JSON empaquetados: allí no hay red hacia la app ni Cache API.
+ */
+export async function loadPrograms(db, opts = {}) {
+  const fetchJSON = opts.fetchJSON || fetchJSONDefault;
   const index = await fetchJSON('programs.json');
   if (!index) return;
 

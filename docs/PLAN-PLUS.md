@@ -1,6 +1,29 @@
 # Plan — Areté Plus: datos en la nube y MCP para agentes
 
-Fecha: 2026-12-07 · Estado: **propuesta, sin empezar** · Modelo: BookReader (MON2, MON4, MON5 y su MCP).
+Fecha: 2026-12-07 · Estado: **F1–F3 hechas y desplegadas en prueba (7-dic)**; F4 y F5 pendientes · Modelo: BookReader (MON2, MON4, MON5 y su MCP).
+
+## Estado (2026-12-07)
+
+Hecho y probado de punta a punta contra el Worker de producción (dos navegadores emparejados por
+enlace y un agente leyendo por MCP):
+
+- **F1 · Licencia**: [`js/license.js`](../js/license.js), port de BookReader. Sin `CONFIG.organizationId`
+  está en modo simulado (keys `ARTE-…`); el Worker solo acepta las de su secret `TEST_LICENSES`.
+- **F2 · Sync de Raiatech**: Worker [`workers/sync`](../workers/sync) (`arete-sync`, R2 + D1, topes
+  512 MB / 50 k / 500 k bajo lo gratis), cliente [`js/sync/raiatech.js`](../js/sync/raiatech.js) con
+  transportes para el motor (If-Match real) y el cambio de proveedor en `drive.js`. UI en Ajustes →
+  Copia de seguridad ([`js/ui/plus-ui.js`](../js/ui/plus-ui.js)), oculta salvo `?sync-preview=1` o
+  licencia activa.
+- **F3 · MCP remoto**: `POST /mcp` en el mismo Worker. Lectura: las tools de Quirón,
+  `get_next_prescription`, `get_snapshot` y `get_plan`; escritura (si el token lo permite):
+  `log_workout`, `log_run` y `log_body`, marcadas con `agent` y con versión guardada.
+
+Decisiones tomadas con la propuesta de la tabla: D4 tal cual, D5 un Worker propio, D6 escritura
+directa (no propuesta) de las tres tools de registro; D2 queda abierta en `SYNC_BENEFIT_IDS`.
+
+Pendiente: F4 (OAuth, compartido con BookReader), F5 (Polar, páginas legales con el consentimiento
+de datos de salud, plan de pago de Workers si la CPU del MCP pasa de 10 ms) y deshacer en la app
+lo que apunta un agente (hoy se recupera con las versiones del servidor).
 
 ## Qué queremos
 

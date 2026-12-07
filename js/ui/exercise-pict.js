@@ -64,6 +64,11 @@ function escAttr(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
+// La ruta va en una variable a propósito: el Worker del MCP (workers/sync) importa este módulo
+// a través de programs.js, y con la ruta literal su empaquetador intentaría meter three.js, que
+// solo existe en el navegador (importmap de app.html). El navegador la resuelve igual.
+const ANIM3D_SHEET = '../anim3d/sheet.js';
+
 if (typeof document !== 'undefined') {
   document.addEventListener('click', e => {
     const btn = e.target.closest?.('[data-anim3d]');
@@ -73,6 +78,6 @@ if (typeof document !== 'undefined') {
     // ¿Se usa el 3D? Es la pregunta que decide si se anima el resto del
     // catálogo. Sin Umami (localhost, tests) no hace nada.
     window.umami?.track('Abrir 3D', { ejercicio: btn.dataset.anim3d });
-    import('../anim3d/sheet.js').then(m => m.openAnim3d(btn.dataset.anim3d, btn.dataset.anim3dName));
+    import(ANIM3D_SHEET).then(m => m.openAnim3d(btn.dataset.anim3d, btn.dataset.anim3dName));
   });
 }
