@@ -1,5 +1,6 @@
 import { loadDB, saveDB, setOnSave, setOnQuotaError, setOnExternalChange, exportData, importData, applyImport, clearAllData } from './data.js';
 import { migrateFromHash } from './migrate-origin.js';
+import { requestPersistentStorage } from './persist.js';
 import { splitAndStoreRoutes } from './run-store.js';
 import { loadPrograms, setActiveProgram, getPrograms, getProgramList, validateProgram, importCustomProgram, deleteCustomProgram, getCustomPrograms } from './programs.js';
 import { formatPace, parseRunDuration, formatRunDuration, getPaceZones, getHRZones, ZONE_COLORS } from './ui/running-helpers.js';
@@ -316,7 +317,15 @@ async function init() {
     syncNow(db);
   };
   const debouncedSync = debounce(() => { if (canSync()) syncNow(db); }, DEBOUNCE_BACKUP_MS);
-  setOnSave(() => { if (canSync()) debouncedSync(); });
+  // Se pide una vez por sesión, en cuanto hay datos: un atleta nuevo no los
+  // tiene al arrancar y sí tras su primer registro.
+  let persistAsked = false;
+  const askPersist = () => {
+    if (persistAsked) return;
+    requestPersistentStorage(db).then(r => { if (r !== 'empty') persistAsked = true; });
+  };
+  askPersist();
+  setOnSave(() => { askPersist(); if (canSync()) debouncedSync(); });
   setOnQuotaError(() => {
     toast('Almacenamiento lleno. Exporta tus datos para no perder información.', 'error');
   });

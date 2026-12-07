@@ -146,7 +146,7 @@ navegador ya sabe hacer y la app no le pide.
     Safari 18 · Firefox 125) en historial y catálogo, que pintan todas sus filas aunque estén fuera de
     pantalla.
 
-18. **No se pide almacenamiento persistente.** Los datos viven en `localStorage` (`loadDB()`) y nada
+18. ~~**No se pide almacenamiento persistente.**~~ **RESUELTO (2026-12-07)** en `js/persist.js`: se pide al arrancar y tras cada guardado, una vez por sesión y solo cuando ya hay datos (Firefox enseña un aviso). Los datos viven en `localStorage` (`loadDB()`) y nada
     llama a `navigator.storage.persist()` (Chrome 55 · Safari 15.2 · Firefox 57). El respaldo de Drive
     es la red de seguridad real, pero persistir el origen cubre la ventana entre sincronizaciones.
     BookReader ya lo pide (`js/sync/blobs.js`).

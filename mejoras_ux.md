@@ -5,6 +5,11 @@ con rutas y la recomendación. Los que ya estaban en `mejoras_arete.md` no se du
 "Ya anotado" al final). Prioridad: **P0** = daña la tesis del producto o excluye usuarios,
 **P1** = fricción real en un flujo crítico, **P2** = pulido.
 
+> **Estado (2026-12-07): cerrada.** UX-1 a UX-13 y UX-16 están hechos, con tests: commits
+> `9741fc7` (1, 2, 12), `23f802f` (3, 4, 13, 16), `7ce2e72` (5, 6, 7) y `5324797` (8–11). UX-14,
+> UX-15 y UX-17 llevan su decisión escrita en el punto. El texto de abajo es el diagnóstico de
+> septiembre y se deja como registro del porqué; las rutas y líneas pueden haber cambiado.
+
 ## P0 — tesis y accesibilidad
 
 **UX-1. La limitante no vive en "Hoy".** El nivel global es el mínimo de los dominios —
