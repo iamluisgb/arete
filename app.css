@@ -3540,6 +3540,32 @@ a:hover{opacity:.8}
 .plan-lanes-row.is-current .plan-lanes-cell:not(.is-empty){border-color:var(--color-action-ink);font-weight:600}
 .plan-lanes-more{margin-top:var(--sp-1)}
 .plan-lanes-more>summary{cursor:pointer;padding:var(--sp-2) 0;font:var(--type-caption);color:var(--color-text-secondary)}
+/* Por meses (js/ui/plan-map.js · planMonthsHtml): una fila por mes y, dentro,
+   una rejilla de 4 o 5 columnas (las semanas cuyo jueves cae en ese mes). Cada
+   fase o descarga es un tramo que ocupa sus semanas; el color del texto dice el
+   carril (fuerza o carrera), la descarga va apagada y el tramo de esta semana
+   lleva borde de tinta. La rejilla es dibujo: el resumen va en .sr-only. */
+.plan-months{margin-bottom:var(--sp-6)}
+.plan-months-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.plan-months-row{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:var(--sp-2);align-items:center}
+.plan-months-label{display:flex;flex-direction:column;font:var(--type-caption);color:var(--color-text-secondary);text-transform:capitalize}
+.plan-months-year{font:var(--type-label);letter-spacing:var(--track-label);color:var(--color-text-tertiary)}
+.plan-months-row.is-current .plan-months-label{color:var(--color-text-primary);font-weight:700}
+.plan-months-lanes{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+.plan-months-lane{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;min-height:28px}
+.plan-months-lane.is-4w{grid-template-columns:repeat(4,minmax(0,1fr))}
+.plan-months-seg{display:flex;align-items:center;min-width:0;padding:var(--sp-1) var(--sp-2);border-radius:var(--radius-sm);
+  background:var(--color-surface-1);border:1px solid var(--color-line);font:var(--type-label);letter-spacing:var(--track-label);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan-months-seg.is-short{justify-content:center;padding-inline:var(--sp-1);text-overflow:clip}
+.plan-months-lane--fuerza .plan-months-seg{color:var(--color-domain-strength)}
+.plan-months-lane--carrera .plan-months-seg{color:var(--color-domain-running)}
+.plan-months-lane .plan-months-seg.is-deload{background:var(--color-surface-2);border-color:transparent;color:var(--color-text-secondary)}
+.plan-months-seg.is-current{border-color:var(--color-action-ink);border-width:2px}
+.plan-months-key{font:var(--type-label);letter-spacing:var(--track-label)}
+.plan-months-key+.plan-months-key{margin-left:var(--sp-2)}
+.plan-months-key--fuerza{color:var(--color-domain-strength)}
+.plan-months-key--carrera{color:var(--color-domain-running)}
 /* Animación 3D de ejercicio (js/anim3d, en pruebas). El botón «3D» va junto a
    la ilustración; la hoja es una sala oscura con la figura en mármol. */
 .anim3d-btn{display:inline-flex;align-items:center;justify-content:center;min-height:28px;min-width:40px;

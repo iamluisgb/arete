@@ -1,7 +1,7 @@
 ---
 title: Novedades
 author: luis
-reviewed_on: 2026-11-15
+reviewed_on: 2026-12-07
 cuadrante: novedades
 resumen: Qué cambió en la app y qué cambió en el método. Dos motores distintos, porque no es lo mismo una pantalla nueva que un umbral nuevo.
 ---
@@ -14,6 +14,10 @@ Lo nuevo arriba. La fecha es cuando llegó el cambio.
 
 ## Producto
 
+- **7-dic-2026** — **Tu plan, por meses.** En Entrenar → Plan, arriba del todo, el plan proyectado mes
+  a mes: cada fase de fuerza y cada descarga ocupa sus semanas y, si tienes programa de carrera, va en
+  un segundo carril. Se ve de un golpe hasta cuándo dura cada fase. Las fechas siguen siendo una
+  proyección: si pierdes una semana, todo se corre.
 - **15-nov-2026** — Existe la ayuda. Guías por tarea, tutoriales con primer éxito, explicación de los
   números y referencia generada del código. Se lee sin instalar y sin cuenta.
 - **27-oct-2026** — Las tarjetas de sesión de fuerza y HIIT, con la cifra protagonista, el récord y su

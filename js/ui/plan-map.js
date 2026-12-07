@@ -73,6 +73,129 @@ export function planLanesHtml(db, ref = new Date()) {
   </section>`;
 }
 
+// ── Por meses ───────────────────────────────────────────────────────────────
+// El mismo plan proyectado semana a semana (hybridWeeks), agrupado por meses:
+// la vista para ver de un golpe hasta cuándo dura cada fase y cuándo caen las
+// descargas. Una semana es del mes en que cae su jueves (la regla ISO), así
+// que cada mes tiene 4 o 5 columnas y las de un mes siempre miden lo mismo.
+
+const DIA = 86400000;
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const jueves = start => new Date(new Date(start + 'T12:00:00').getTime() + 3 * DIA);
+
+/** Cuántos jueves tiene un mes: sus columnas. */
+function semanasDelMes(y, m) {
+  let n = 0;
+  for (let d = new Date(y, m, 1, 12); d.getMonth() === m; d = new Date(d.getTime() + DIA)) {
+    if (d.getDay() === 4) n++;
+  }
+  return n;
+}
+
+/** Tramos seguidos de un carril dentro de un mes: misma clave, semanas contiguas. */
+function tramos(semanas, carril, clave) {
+  const out = [];
+  for (const w of semanas) {
+    const c = w[carril];
+    if (!c) continue;
+    const k = clave(c);
+    const prev = out[out.length - 1];
+    if (prev && prev.key === k && prev.to === w.col - 1) {
+      prev.to = w.col;
+      prev.items.push(c);
+      prev.current ||= w.index === 0;
+    } else {
+      out.push({ key: k, from: w.col, to: w.col, items: [c], kind: c.kind, current: w.index === 0 });
+    }
+  }
+  return out;
+}
+
+/**
+ * Las semanas de hybridWeeks agrupadas por mes, con sus tramos de fuerza y de
+ * carrera ya fundidos. Pura: los tests la usan sin DOM.
+ * @returns {Array<{ key, year, month, cols, current, fuerza: Array, carrera: Array }>}
+ */
+export function planMonths(semanas, names = {}) {
+  const meses = new Map();
+  semanas.forEach((w, index) => {
+    const j = jueves(w.start);
+    const key = iso(j).slice(0, 7);
+    if (!meses.has(key)) {
+      meses.set(key, { key, year: j.getFullYear(), month: j.getMonth(), cols: semanasDelMes(j.getFullYear(), j.getMonth()), weeks: [] });
+    }
+    meses.get(key).weeks.push({ ...w, index, col: Math.floor((j.getDate() - 1) / 7) + 1 });
+  });
+  return [...meses.values()].map(m => ({
+    key: m.key, year: m.year, month: m.month, cols: m.cols,
+    current: m.weeks.some(w => w.index === 0),
+    fuerza: tramos(m.weeks, 'fuerza', c => `${c.kind}:${c.phase}`).map(t => ({
+      ...t,
+      label: t.kind === 'descarga' ? 'Descarga' : `${roman(t.items[0].phase)} ${names[t.items[0].phase] || ''}`.trim(),
+      short: t.kind === 'descarga' ? 'Desc.' : roman(t.items[0].phase),
+    })),
+    carrera: tramos(m.weeks, 'carrera', c => c.kind).map(t => {
+      const a = t.items[0].week, b = t.items[t.items.length - 1].week;
+      const label = t.kind === 'descarga' ? 'Descarga' : (a === b ? `Sem ${a}` : `Sem ${a}–${b}`);
+      return { ...t, weekFrom: a, weekTo: b, label, short: t.kind === 'descarga' ? 'Desc.' : `S${a}` };
+    }),
+  }));
+}
+
+const MES = new Intl.DateTimeFormat('es', { month: 'long' });
+const MES_CORTO = new Intl.DateTimeFormat('es', { month: 'short' });
+const nombreMes = (m, fmt) => fmt.format(new Date(m.year, m.month, 15)).replace('.', '');
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Lo que dice la fila a un lector de pantalla: la rejilla es solo dibujo. */
+function resumenMes(m, conCarrera) {
+  const n = r => plural(r.to - r.from + 1, 'semana', 'semanas');
+  const f = r => r.kind === 'descarga' ? `descarga, ${n(r)}` : `fase ${r.label}, ${n(r)}`;
+  const c = r => r.kind === 'descarga' ? `descarga, ${n(r)}`
+    : (r.weekFrom === r.weekTo ? `semana ${r.weekFrom} del plan` : `semanas ${r.weekFrom} a ${r.weekTo} del plan`);
+  const partes = [`Fuerza: ${m.fuerza.length ? m.fuerza.map(f).join('; ') : 'nada'}`];
+  if (conCarrera) partes.push(`Carrera: ${m.carrera.length ? m.carrera.map(c).join('; ') : 'nada'}`);
+  return `${nombreMes(m, MES)} de ${m.year}. ${partes.join('. ')}.`;
+}
+
+function carril(tr, cols, tipo) {
+  const segs = tr.map(r => {
+    // Una columna son ~45 px a 320: ahí no cabe «III Definición Máxima», cabe «III».
+    const span = r.to - r.from + 1;
+    const cls = `plan-months-seg${span === 1 ? ' is-short' : ''}${r.kind === 'descarga' ? ' is-deload' : ''}${r.current ? ' is-current' : ''}`;
+    return `<span class="${cls}" style="grid-column:${r.from} / span ${span}">${esc(span === 1 ? r.short : r.label)}</span>`;
+  }).join('');
+  return `<div class="plan-months-lane plan-months-lane--${tipo}${cols === 4 ? ' is-4w' : ''}">${segs}</div>`;
+}
+
+/** La vista «Por meses», o '' si no hay nada proyectado. */
+export function planMonthsHtml(db, ref = new Date()) {
+  const conCarrera = !!(db?.runningProgram && getRunningProgram(db.runningProgram));
+  const semanas = hybridWeeks(db, { ref, runningPhases: conCarrera ? getRunningPhases(db.runningProgram) : null });
+  if (!semanas.length) return '';
+  const names = Object.fromEntries(programBlocks(db).map(b => [b.id, b.name]));
+  const meses = planMonths(semanas, names);
+  const hoyAnio = new Date(typeof ref === 'string' ? ref + 'T12:00:00' : ref).getFullYear();
+  const filas = meses.map((m, i) => {
+    // El año solo donde cambia: en el primer mes si no es el de hoy, y en cada enero.
+    const anio = (i === 0 && m.year !== hoyAnio) || (i > 0 && m.month === 0)
+      ? `<span class="plan-months-year">${m.year}</span>` : '';
+    return `<li class="plan-months-row${m.current ? ' is-current' : ''}"${m.current ? ' aria-current="date"' : ''}>
+      <span class="plan-months-label" aria-hidden="true">${esc(nombreMes(m, MES_CORTO))}${anio}</span>
+      <span class="sr-only">${esc(resumenMes(m, conCarrera))}</span>
+      <div class="plan-months-lanes" aria-hidden="true">${carril(m.fuerza, m.cols, 'fuerza')}${conCarrera && m.carrera.length ? carril(m.carrera, m.cols, 'carrera') : ''}</div>
+    </li>`;
+  }).join('');
+  // Con un solo carril no hay nada que distinguir: la fecha de fin ya la da «Tu plan».
+  const leyenda = conCarrera
+    ? '<span class="plan-map-end"><span class="plan-months-key plan-months-key--fuerza">Fuerza</span><span class="plan-months-key plan-months-key--carrera">Carrera</span></span>'
+    : '';
+  return `<section class="plan-months" aria-labelledby="planMonthsTitle">
+    <div class="plan-map-head"><h3 class="plan-map-title" id="planMonthsTitle">Por meses</h3>${leyenda}</div>
+    <ol class="plan-months-list" role="list">${filas}</ol>
+  </section>`;
+}
+
 /**
  * HTML del mapa, o '' si el programa activo no tiene fases.
  * @param {Object} db
@@ -135,7 +258,8 @@ export function planMapHtml(db, ref = new Date()) {
   // Con carrera activa, el plan son dos carriles: primero la vista semana a
   // semana de los dos y después las fases de fuerza.
   const carriles = planLanesHtml(db, ref);
-  return `${carriles}<section class="plan-map" aria-labelledby="planMapTitle">
+  const meses = planMonthsHtml(db, ref);
+  return `${meses}${carriles}<section class="plan-map" aria-labelledby="planMapTitle">
     <div class="plan-map-head">
       <h3 class="plan-map-title" id="planMapTitle">${carriles ? 'Fases de fuerza' : 'Tu plan'}</h3>
       ${fin ? `<span class="plan-map-end">${esc(fin)}</span>` : ''}

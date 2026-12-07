@@ -354,3 +354,56 @@ describe('hybridWeeks: dos carriles semana a semana', () => {
     expect(planLanesHtml(seedDb(), '2026-01-07')).toBe('');
   });
 });
+
+// ── Por meses: el mismo plan agrupado por mes ───────────────────────────────
+import { planMonths, planMonthsHtml } from '../js/ui/plan-map.js';
+
+describe('planMonths: el plan por meses', () => {
+  const NAMES = { 1: 'Fuerza', 2: 'Hipertrofia', 3: 'Pico' };
+  const resumen = tr => tr.map(t => [t.label, t.from, t.to]);
+
+  it('cada semana va al mes de su jueves y los tramos seguidos se funden', () => {
+    const meses = planMonths(hybridWeeks(seedDb(), { ref: '2026-01-07' }), NAMES);
+    expect(meses.map(m => [m.key, m.cols])).toEqual([['2026-01', 5], ['2026-02', 4], ['2026-03', 4]]);
+    expect(resumen(meses[0].fuerza)).toEqual([['I Fuerza', 2, 3], ['Descarga', 4, 4], ['II Hipertrofia', 5, 5]]);
+    // La fase que cruza de mes sigue en el siguiente, desde la primera columna.
+    expect(resumen(meses[1].fuerza)).toEqual([['II Hipertrofia', 1, 2], ['III Pico', 3, 4]]);
+    expect(resumen(meses[2].fuerza)).toEqual([['III Pico', 1, 2], ['Descarga', 3, 3]]);
+  });
+
+  it('marca el mes y el tramo de esta semana', () => {
+    const meses = planMonths(hybridWeeks(seedDb(), { ref: '2026-01-07' }), NAMES);
+    expect(meses.map(m => m.current)).toEqual([true, false, false]);
+    expect(meses[0].fuerza.map(t => t.current)).toEqual([true, false, false]);
+  });
+
+  it('con carrera, su carril cuenta semanas del plan y comparte la descarga', () => {
+    const meses = planMonths(hybridWeeks(hibrida(), { ref: '2026-01-07', runningPhases: CARRERA }), NAMES);
+    expect(resumen(meses[0].carrera)).toEqual([['Sem 1–2', 2, 3], ['Descarga', 4, 4], ['Sem 3', 5, 5]]);
+  });
+
+  it('el HTML: una fila por mes, resumen para lector de pantalla y leyenda solo con dos carriles', () => {
+    const el = document.createElement('div');
+    el.innerHTML = planMonthsHtml(seedDb(), '2026-01-07');
+    const filas = el.querySelectorAll('.plan-months-row');
+    expect(filas).toHaveLength(3);
+    expect(filas[0].getAttribute('aria-current')).toBe('date');
+    expect(filas[0].querySelector('.sr-only').textContent)
+      .toBe('enero de 2026. Fuerza: fase I Fuerza, 2 semanas; descarga, 1 semana; fase II Hipertrofia, 1 semana.');
+    expect(filas[0].querySelector('.plan-months-seg.is-current').getAttribute('style')).toBe('grid-column:2 / span 2');
+    expect(filas[1].querySelector('.plan-months-lane').classList.contains('is-4w')).toBe(true);
+    expect(el.querySelector('.plan-months-lane--carrera')).toBeNull();
+    expect(el.querySelector('.plan-months-key')).toBeNull();
+
+    el.innerHTML = planMonthsHtml(hibrida(), '2026-01-07');
+    expect(el.querySelectorAll('.plan-months-key')).toHaveLength(2);
+    expect(el.querySelector('.plan-months-row .sr-only').textContent).toContain('Carrera: semanas 1 a 2 del plan; descarga, 1 semana; semana 3 del plan.');
+  });
+
+  it('el mapa del plan la pinta arriba; sin fase válida, nada', () => {
+    const el = document.createElement('div');
+    el.innerHTML = planMapHtml(seedDb(), '2026-01-07');
+    expect(el.firstElementChild.classList.contains('plan-months')).toBe(true);
+    expect(planMonthsHtml(seedDb({ phase: 9 }), '2026-01-07')).toBe('');
+  });
+});
