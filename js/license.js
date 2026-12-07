@@ -20,6 +20,9 @@
 
 export const CONFIG = {
   organizationId: '',      // org de Polar (público). Vacío = modo simulado.
+  // El benefit de Areté Plus. Cada app de Raiatech tiene su licencia y comparten organización:
+  // sin esta comprobación, una key de BookReader activaría Plus aquí (y el Worker la rechazaría).
+  benefitId: '',
   sandbox: false,
   checkoutUrl: '',
   portalUrl: 'https://polar.sh',
@@ -85,6 +88,7 @@ const MSG = {
   empty: 'Escribe tu clave de licencia.',
   invalid: 'La licencia no es válida o fue revocada.',
   limit: 'Esta licencia ya está activa en el máximo de dispositivos.',
+  otherApp: 'Esta licencia es de otra app de Raiatech, no de Areté Plus.',
   offline: 'Sin conexión. Inténtalo cuando tengas red.',
   down: 'El servidor de licencias no responde. Inténtalo en un rato.',
 };
@@ -101,6 +105,9 @@ async function classify4xx(res) {
   if (/activation/i.test(detail) && /limit|maximum|exceed/i.test(detail)) return licError('limit', MSG.limit);
   return licError('invalid', MSG.invalid);
 }
+
+/** ¿La key es de Areté Plus? Sin benefitId configurado no se puede saber: no. */
+const isOwnBenefit = (id) => !!CONFIG.benefitId && id === CONFIG.benefitId;
 
 // ---- Activar y validar ------------------------------------------------------------------------
 
@@ -124,6 +131,7 @@ export async function activate(rawKey, fetchImpl = globalThis.fetch) {
   }
   if (res.ok) {
     const data = await res.json();
+    if (!isOwnBenefit(data.license_key?.benefit_id)) throw licError('invalid', MSG.otherApp);
     setState({ key, activationId: data.id, validatedAt: Date.now(), revoked: false });
     return;
   }
@@ -154,8 +162,10 @@ export async function validateOnStartup(fetchImpl = globalThis.fetch) {
   } catch {
     return;
   }
-  if (res.ok) setState({ ...s, validatedAt: Date.now() });
-  else if (res.status >= 400 && res.status < 500) setState({ ...s, revoked: true });
+  if (res.ok) {
+    const data = await res.json().catch(() => ({}));
+    setState(isOwnBenefit(data.benefit_id) ? { ...s, validatedAt: Date.now() } : { ...s, revoked: true });
+  } else if (res.status >= 400 && res.status < 500) setState({ ...s, revoked: true });
 }
 
 /** Quita la licencia de ESTE navegador (la activación en Polar se libera desde su portal). */

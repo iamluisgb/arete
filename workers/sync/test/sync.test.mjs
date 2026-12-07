@@ -181,6 +181,8 @@ test('checkLicense contra Polar: benefit, estado y caducidad', async () => {
   assert.equal(await checkLicense(e, 'K', polar({ status: 'granted', benefit_id: 'ben-arete', expires_at: '2020-01-01T00:00:00Z' })), 'lapsed');
   assert.equal(await checkLicense(e, 'K', polar({}, 404)), 'invalid');
   await assert.rejects(checkLicense(e, 'K', polar({}, 500)), /polar_500/);
+  // Licencias independientes por app: con Polar pero sin el benefit de Areté, nadie entra.
+  await assert.rejects(checkLicense({ POLAR_ORG_ID: 'org' }, 'K', polar({ status: 'granted', benefit_id: 'ben-bookreader' })), /not_configured/);
 });
 
 test('uso: protegido con USAGE_TOKEN', async () => {

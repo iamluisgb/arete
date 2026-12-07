@@ -15,9 +15,9 @@
   "vars": {
     // Igualdad exacta de string con el Origin. 8000 = `python3 -m http.server`.
     "ALLOWED_ORIGINS": "http://localhost:8000,http://localhost:8080,https://arete.raiatech.com,https://arete-app.pages.dev",
-    // Licencias: org de Polar (público) y los benefits que dan Areté Plus (separados por comas;
-    // si la licencia es una sola de Raiatech, el mismo que BookReader). Vacíos = el Worker solo
-    // acepta TEST_LICENSES (503 not_configured para el resto).
+    // Licencias: org de Polar (público) y el benefit de Areté Plus. Cada app tiene SU licencia
+    // (decisión de Luis, 7-dic-2026): nunca poner aquí el benefit de BookReader. Cualquiera de los
+    // dos vacío = el Worker solo acepta TEST_LICENSES (503 not_configured para el resto).
     "POLAR_ORG_ID": "",
     "SYNC_BENEFIT_IDS": "",
     // Topes GLOBALES. Lo gratis de R2 es POR CUENTA (10 GB, 1 M clase A/mes, 10 M clase B/mes) y

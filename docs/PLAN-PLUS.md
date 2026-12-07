@@ -19,7 +19,9 @@ enlace y un agente leyendo por MCP):
   `log_workout`, `log_run` y `log_body`, marcadas con `agent` y con versión guardada.
 
 Decisiones tomadas con la propuesta de la tabla: D4 tal cual, D5 un Worker propio, D6 escritura
-directa (no propuesta) de las tres tools de registro; D2 queda abierta en `SYNC_BENEFIT_IDS`.
+directa (no propuesta) de las tres tools de registro. **D2 decidida por Luis (7-dic): cada app
+con su licencia, independientes.** El Worker exige el benefit de Areté (`SYNC_BENEFIT_IDS`) y la
+app lo comprueba al activar y validar (`CONFIG.benefitId`): una key de BookReader no abre Areté.
 
 Pendiente: F4 (OAuth, compartido con BookReader), F5 (Polar, páginas legales con el consentimiento
 de datos de salud, plan de pago de Workers si la CPU del MCP pasa de 10 ms) y deshacer en la app

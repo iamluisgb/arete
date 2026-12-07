@@ -141,3 +141,22 @@ describe('sync de Raiatech contra el Worker', () => {
     await expect(Raiatech.enable()).rejects.toThrow(/aún no está disponible/);
   });
 });
+
+describe('licencia con Polar: cada app la suya', () => {
+  const polar = (benefit) => vi.fn(async () => new Response(JSON.stringify({ id: 'act1', benefit_id: benefit, license_key: { benefit_id: benefit } })));
+  beforeEach(() => { License.CONFIG.organizationId = 'org'; License.CONFIG.benefitId = 'ben-arete'; });
+  afterEach(() => { License.CONFIG.organizationId = ''; License.CONFIG.benefitId = ''; });
+
+  it('una key de BookReader no activa Areté Plus', async () => {
+    await expect(License.activate('POLAR-KEY', polar('ben-bookreader'))).rejects.toThrow(/otra app/);
+    expect(License.isPlus()).toBe(false);
+    await License.activate('POLAR-KEY', polar('ben-arete'));
+    expect(License.isPlus()).toBe(true);
+  });
+
+  it('al validar, una key que ya no es de Areté se da por revocada', async () => {
+    await License.activate('POLAR-KEY', polar('ben-arete'));
+    await License.validateOnStartup(polar('ben-bookreader'));
+    expect(License.isPlus()).toBe(false);
+  });
+});
