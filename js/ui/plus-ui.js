@@ -1,4 +1,4 @@
-// Ajustes → Copia y sincronización → Areté Plus (docs/PLAN-PLUS.md F1-F3): la licencia, el sync
+// Ajustes → Copia y sincronización → Areté Plus (docs/PLAN-PLUS.md F1-F4): la licencia, el sync
 // de Raiatech y los agentes (MCP). Hasta el lanzamiento solo aparece con `?sync-preview=1` o con
 // una licencia activa (Raiatech.available()).
 //
@@ -15,7 +15,7 @@ const AUTOSYNC_KEY = 'areteAutoSync';
 const CONSENT_KEY = 'areteSyncConsent';
 
 let ctx = { onChange: () => {}, syncNow: async () => 'off' };
-let ui = { step: null, pair: null, newToken: null, recovery: '', agents: null, busy: false };
+let ui = { step: null, pair: null, newToken: null, recovery: '', agents: null, oauth: null, busy: false };
 
 const $ = (id) => document.getElementById(id);
 
@@ -117,6 +117,8 @@ function agentsHtml() {
     <h4 class="panel-title">Agentes</h4>
     <p class="panel-note">Claude, Hermes u opencode leen tu historial por MCP en <span class="mono">${esc(Raiatech.MCP_URL)}</span>.
       Mientras contesta, el servidor ve tus datos en claro; revoca el token cuando ya no lo uses.</p>
+    <p class="panel-note">En claude.ai no hace falta token: añade un conector personalizado con esa URL y
+      Areté te pedirá permiso aquí.</p>
     ${rows}
     <label class="field" for="plusAgentName"><span class="field-label">Nuevo agente</span>
       <input id="plusAgentName" type="text" maxlength="60" placeholder="Claude Code en el portátil">
@@ -125,6 +127,32 @@ function agentsHtml() {
       <span>Puede apuntar entrenos, carreras y peso (te lo confirmará antes)</span></label>
     <div class="plus-actions"><button class="btn btn--sm" type="button" data-plus="agent">Crear token</button></div>
     ${fresh}`;
+}
+
+/** «¿Permitir que Claude lea tu historial?»: la petición de un conector (#mcp-connect). */
+function oauthHtml() {
+  const o = ui.oauth;
+  if (!o) return '';
+  if (!active()) {
+    return `<div class="plus-consent" id="plusOauth">
+      <p class="panel-note">Un agente quiere conectarse a tu Areté, pero este dispositivo no sincroniza con
+        Raiatech. Actívalo aquí (o abre el enlace en el dispositivo donde lo tengas) y vuelve a conectar desde el agente.</p>
+    </div>`;
+  }
+  if (!o.info) return '<div class="plus-consent" id="plusOauth"><p class="panel-note">Cargando la petición…</p></div>';
+  const { client, redirectHost, wantsWrite } = o.info;
+  return `<div class="plus-consent" id="plusOauth">
+    <h4 class="panel-title">¿Conectar ${esc(client)}?</h4>
+    <p class="panel-note"><strong>${esc(client)}</strong> (vuelve a <span class="mono">${esc(redirectHost)}</span>) podrá leer tu
+      historial de Areté: entrenos, carreras, peso, perfil y plan. Mientras contesta, el servidor ve esos datos en claro.
+      Saldrá en «Agentes» y podrás revocarlo cuando quieras.</p>
+    <label class="plus-check"><input type="checkbox" id="plusOauthWrite"${wantsWrite ? '' : ' disabled'}>
+      <span>Puede apuntar entrenos, carreras y peso (te lo confirmará antes)</span></label>
+    <div class="plus-actions">
+      <button class="btn btn--sm" type="button" data-plus="oauth-allow">Permitir</button>
+      <button class="btn btn--secondary btn--sm" type="button" data-plus="oauth-deny">Denegar</button>
+    </div>
+  </div>`;
 }
 
 function connectedHtml() {
@@ -161,6 +189,7 @@ function render() {
   const body = $('plusBody');
   let html = licenseHtml();
   if (License.isPlus()) html = active() ? connectedHtml() : connectHtml();
+  html = oauthHtml() + html;
   if (License.isPlus()) {
     const s = License.getState();
     html += `<p class="panel-note">Licencia <span class="mono">${esc(maskKey(s.key))}</span>${License.isMock() ? ' (modo de prueba)' : ''} ·
@@ -284,6 +313,21 @@ const actions = {
     if (ui.newToken && ui.newToken.id === btn.dataset.id) ui.newToken = null;
     ui.agents = await Raiatech.mcpTokens();
   }),
+  'oauth-allow': () => {
+    const write = !!$('plusOauthWrite')?.checked;
+    return run(async () => {
+      const to = await Raiatech.answerOauth(ui.oauth.id, { approve: true, write });
+      ui.oauth = null;
+      say('Conectado. Volviendo al agente…', 'ok');
+      location.href = to;
+    });
+  },
+  'oauth-deny': () => run(async () => {
+    const to = await Raiatech.answerOauth(ui.oauth.id, { approve: false });
+    ui.oauth = null;
+    say('Conexión denegada.');
+    location.href = to;
+  }),
   copy: async (btn) => {
     try {
       await navigator.clipboard.writeText($(btn.dataset.copy).textContent);
@@ -326,6 +370,26 @@ async function consumePair() {
   ctx.onChange();
 }
 
+// ---- Petición de un conector (OAuth) al abrir la app --------------------------------------------
+
+async function consumeOauth() {
+  const link = Raiatech.consumeOauthLink();
+  if (!link) return;
+  location.hash = 'ajustes/copia';
+  if (link.broken) { say('El enlace de conexión está incompleto: vuelve a conectar desde el agente.', 'error'); return; }
+  ui.oauth = { id: link.id, info: null };
+  render();
+  if (!active()) return;
+  try {
+    ui.oauth.info = await Raiatech.oauthRequest(link.id);
+  } catch (e) {
+    ui.oauth = null;
+    say(e.message, 'error');
+  }
+  render();
+  $('plusOauth')?.scrollIntoView({ block: 'center' });
+}
+
 export function initPlusUI(db, opts = {}) {
   ctx = { ...ctx, ...opts };
   const panel = $('plusPanel');
@@ -349,4 +413,5 @@ export function initPlusUI(db, opts = {}) {
   render();
   if (active()) loadAgents();
   consumePair();
+  consumeOauth();
 }

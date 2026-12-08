@@ -488,3 +488,40 @@ export function agentSnippets(token) {
     'opencode (opencode.json)': JSON.stringify({ mcp: { arete: { type: 'remote', url: MCP_URL, headers: { Authorization: `Bearer ${token}` } } } }, null, 2),
   };
 }
+
+// ---- Conectores con OAuth (claude.ai) ----------------------------------------------------------
+// El Worker manda aquí al navegador con `#mcp-connect=<id>` (workers/sync/src/oauth.js): la app es
+// quien tiene la clave, así que es quien enseña quién pide acceso y quien lo concede.
+
+/** Saca `#mcp-connect=<id>` del hash y lo BORRA de la URL. */
+export function consumeOauthLink() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const id = (p.get('mcp-connect') || '').trim();
+  if (!id) return null;
+  p.delete('mcp-connect');
+  const rest = p.toString();
+  history.replaceState({}, '', location.pathname + location.search + (rest ? '#' + rest : ''));
+  return /^[A-Za-z0-9_-]{22}$/.test(id) ? { id } : { broken: true };
+}
+
+const OAUTH_GONE = 'Esta petición de conexión ya no vale (caduca a los 15 minutos). Vuelve a conectar desde el agente.';
+
+/** { client, redirectHost, wantsWrite } de una petición pendiente. */
+export async function oauthRequest(id) {
+  const res = await api('/v1/oauth/requests/' + encodeURIComponent(id));
+  if (res.status === 404) throw new Error(OAUTH_GONE);
+  if (!res.ok) throw await apiError(res);
+  return res.json();
+}
+
+/** Permitir o denegar. Devuelve la URL a la que volver (la del agente, con el código o el error). */
+export async function answerOauth(id, { approve, write = false }) {
+  const res = await api('/v1/oauth/requests/' + encodeURIComponent(id), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(approve ? { approve: true, write, key: store.get(KEY_KEY), license: licenseKey() } : { approve: false }),
+  });
+  if (res.status === 404) throw new Error(OAUTH_GONE);
+  if (!res.ok) throw await apiError(res);
+  return (await res.json()).redirect;
+}

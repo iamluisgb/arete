@@ -25,6 +25,7 @@
 // de un agente que el atleta autorizó: ver mcp.js).
 
 import { mcpRoute, createTokenRoute, listTokensRoute, revokeTokenRoute } from './mcp.js';
+import * as OAuth from './oauth.js';
 import { PAIR_ID_RE, createPairRoute, pairStatusRoute, cancelPairRoute, claimPairRoute, keyOwnerRoute, provesKey, purgePairs } from './pair.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -452,12 +453,13 @@ export async function wipeUser(env, user) {
 /** Purga diaria, siempre desde D1 (sin listar R2). */
 export async function purge(env, now = Date.now()) {
   const c = config(env);
-  const out = { tokens: 0, mcpTokens: 0, users: 0, versions: 0, pending: 0, wipes: 0, pairCodes: 0 };
+  const out = { tokens: 0, mcpTokens: 0, users: 0, versions: 0, pending: 0, wipes: 0, pairCodes: 0, oauthRequests: 0 };
   const t = await env.DB.prepare('DELETE FROM tokens WHERE expires_at < ? RETURNING hash').bind(now).all();
   out.tokens = (t.results || []).length;
   const mt = await env.DB.prepare('DELETE FROM mcp_tokens WHERE expires_at < ? RETURNING id').bind(now).all();
   out.mcpTokens = (mt.results || []).length;
   out.pairCodes = await purgePairs(env, now);
+  out.oauthRequests = await OAuth.purgeRequests(env, now);
 
   const { results: wipes = [] } = await env.DB.prepare('SELECT id FROM users WHERE wipe_at IS NOT NULL AND wipe_at <= ?').bind(now).all();
   for (const u of wipes) await wipeUser(env, u.id);
@@ -509,17 +511,26 @@ export async function usage(env, now = Date.now()) {
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    const { pathname } = new URL(request.url);
+    const { pathname, origin } = new URL(request.url);
     const method = request.method;
+    // OAuth (F4): descubrimiento, registro y token con CORS abierto; /authorize es navegación.
+    const oauthPublic = pathname.startsWith('/.well-known/oauth-') || pathname === '/register' || pathname === '/token';
+    if (method === 'OPTIONS') return new Response(null, { status: 204, headers: oauthPublic ? OAuth.OPEN_CORS : cors });
     try {
+      if (pathname === '/.well-known/oauth-protected-resource' || pathname === '/.well-known/oauth-protected-resource/mcp') {
+        return OAuth.protectedResource(origin);
+      }
+      if (pathname === '/.well-known/oauth-authorization-server') return OAuth.authorizationServer(origin);
+      if (pathname === '/register' && method === 'POST') return await OAuth.register(request, env);
+      if (pathname === '/authorize' && method === 'GET') return await OAuth.authorize(request, env);
+      if (pathname === '/token' && method === 'POST') return await OAuth.token(request, env);
       if (pathname === '/v1/sync-token' && method === 'POST') return await issueToken(request, env, cors);
       if (pathname === '/v1/usage' && method === 'GET') {
         const auth = request.headers.get('Authorization') || '';
         if (!env.USAGE_TOKEN || auth !== `Bearer ${env.USAGE_TOKEN}`) return json({ error: 'forbidden' }, 403);
         return json(await usage(env), 200);
       }
-      if (pathname === '/mcp') return await mcpRoute(request, env);
+      if (pathname === '/mcp') return await mcpRoute(request, env, { resourceMetadata: OAuth.resourceMetadataUrl(origin) });
       // Reclamar un emparejamiento: sin token, el id del enlace es la credencial (pair.js).
       const pc = pathname.match(/^\/v1\/pair\/([A-Za-z0-9_-]+)\/claim$/);
       if (pc && method === 'POST') {
@@ -544,6 +555,9 @@ export default {
         if (method === 'GET') return await listTokensRoute(env, cors, who);
         if (method === 'POST') return await createTokenRoute(request, env, cors, who);
       }
+      const oq = pathname.match(/^\/v1\/oauth\/requests\/([A-Za-z0-9_-]{22})$/);
+      if (oq && method === 'GET') return await OAuth.requestInfo(oq[1], env, cors);
+      if (oq && method === 'POST') return await OAuth.answerRequest(oq[1], request, env, cors, who);
       const mt = pathname.match(/^\/v1\/mcp-tokens\/([A-Za-z0-9_-]{22})$/);
       if (mt && method === 'DELETE') return await revokeTokenRoute(mt[1], env, cors, who);
 

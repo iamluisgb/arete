@@ -1,6 +1,6 @@
 # Plan — Areté Plus: datos en la nube y MCP para agentes
 
-Fecha: 2026-12-07 · Estado: **F1–F3 hechas y desplegadas en prueba (7-dic)**; F4 y F5 pendientes · Modelo: BookReader (MON2, MON4, MON5 y su MCP).
+Fecha: 2026-12-07 · Estado: **F1–F3 hechas y desplegadas en prueba (7-dic); F4 desplegada (8-dic), falta probarla desde claude.ai**; F5 pendiente · Modelo: BookReader (MON2, MON4, MON5 y su MCP).
 
 ## Estado (2026-12-07)
 
@@ -18,12 +18,20 @@ enlace y un agente leyendo por MCP):
   `get_next_prescription`, `get_snapshot` y `get_plan`; escritura (si el token lo permite):
   `log_workout`, `log_run` y `log_body`, marcadas con `agent` y con versión guardada.
 
+- **F4 · OAuth para conectores** (8-dic): [`workers/sync/src/oauth.js`](../workers/sync/src/oauth.js),
+  port del borrador de BookReader con lo que FnF demostró que pide claude.ai: CIMD (el `client_id`
+  es una URL https; se descarga, se valida y se guarda 24 h) además de registro dinámico, y los
+  dos permisos anunciados (`read`, `write`). `/authorize` manda a `app.html#mcp-connect=<id>`; la
+  app enseña quién pide acceso y adónde vuelve, y «Permitir» manda la clave cifrada con el código
+  (un uso, 5 min). El token resultante es uno más de «Agentes» (`kind: oauth`, 90 días, sin
+  refresh). URL del conector: `https://arete-sync.luisgonzalezb93.workers.dev/mcp`.
+
 Decisiones tomadas con la propuesta de la tabla: D4 tal cual, D5 un Worker propio, D6 escritura
 directa (no propuesta) de las tres tools de registro. **D2 decidida por Luis (7-dic): cada app
 con su licencia, independientes.** El Worker exige el benefit de Areté (`SYNC_BENEFIT_IDS`) y la
 app lo comprueba al activar y validar (`CONFIG.benefitId`): una key de BookReader no abre Areté.
 
-Pendiente: F4 (OAuth, compartido con BookReader), F5 (Polar, páginas legales con el consentimiento
+Pendiente: conectarlo de verdad desde claude.ai y medir la CPU por llamada; llevar F4 a BookReader; F5 (Polar, páginas legales con el consentimiento
 de datos de salud, plan de pago de Workers si la CPU del MCP pasa de 10 ms) y deshacer en la app
 lo que apunta un agente (hoy se recupera con las versiones del servidor).
 

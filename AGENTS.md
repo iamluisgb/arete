@@ -518,6 +518,10 @@ Polar, Worker de sync con cifrado de extremo a extremo, MCP con token). Lo que n
   MCP conteste lo mismo que Quirón. Un `import` de algo que solo existe en el navegador (three.js,
   el DOM al cargar) rompe su build: `npx wrangler@4 deploy --dry-run` en `workers/sync` lo dice.
   Un plan nuevo en `programs.json` va también a `BUNDLED` en `workers/sync/src/tools.js` (hay test).
+- **OAuth para conectores** (`workers/sync/src/oauth.js`, F4): no hay cuentas, así que la pantalla
+  de «Permitir» es la app (`#mcp-connect=<id>`, la consume `plus-ui.js`): solo ella tiene la clave.
+  Se anuncian los dos permisos (si solo se anuncia `read`, claude.ai solo pide `read`). Un
+  `client_id` que es una URL https es CIMD y nunca pasa por `/register`.
 - **Tests**: `npm test` corre también `node --test workers/sync/test/`, y
   `tests/raiatech-sync.test.js` prueba el cliente contra el Worker real en proceso.
 - **Deploy del Worker**: `npx wrangler@4 deploy` en `workers/sync`. Secretos (`USER_SALT`, que no se

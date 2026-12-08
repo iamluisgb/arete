@@ -135,6 +135,29 @@ describe('sync de Raiatech contra el Worker', () => {
     expect(await Raiatech.mcpTokens()).toEqual([]);
   });
 
+  it('conector OAuth: la app lee la petición del hash, la aprueba con su clave y vuelve al agente', async () => {
+    await newDevice();
+    await Raiatech.enable({ firstDevice: true });
+    const ext = (path, init) => worker.fetch(new Request('https://sync.test' + path, init), E);
+    const reg = await (await ext('/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: ['https://claude.ai/cb'] }) })).json();
+    const verifier = 'v'.repeat(50);
+    const challenge = C.b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+    const q = new URLSearchParams({ response_type: 'code', client_id: reg.client_id, redirect_uri: 'https://claude.ai/cb', code_challenge: challenge, code_challenge_method: 'S256', state: 's1', scope: 'read write' });
+    const loc = (await ext('/authorize?' + q)).headers.get('Location');
+
+    history.replaceState({}, '', '/app.html' + loc.slice(loc.indexOf('#')));
+    const link = Raiatech.consumeOauthLink();
+    expect(location.hash).toBe('');
+    expect(await Raiatech.oauthRequest(link.id)).toEqual({ client: 'Claude', redirectHost: 'claude.ai', wantsWrite: true });
+    const back = new URL(await Raiatech.answerOauth(link.id, { approve: true, write: true }));
+    expect(back.searchParams.get('state')).toBe('s1');
+
+    const tok = await (await ext('/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: verifier, client_id: reg.client_id }) })).json();
+    expect(tok.scope).toBe('read write');
+    expect((await Raiatech.mcpTokens()).map((x) => x.kind)).toEqual(['oauth']);
+    await expect(Raiatech.oauthRequest(link.id)).rejects.toThrow(/ya no vale/);
+  });
+
   it('sin licencia ni en TEST_LICENSES, el Worker dice que aún no está disponible', async () => {
     E = workerEnv({ ALLOW_MOCK_LICENSES: '' });
     await newDevice();

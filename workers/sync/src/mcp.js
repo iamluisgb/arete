@@ -58,8 +58,8 @@ async function wrapKeyOf(secret) {
   );
 }
 
-/** El secreto de un token: los bytes aleatorios tras el prefijo. */
-export const secretOf = (token) => C.fromB64url(token.slice(MCP_TOKEN_PREFIX.length));
+/** El secreto de un token (ar-mcp-…) o de un código OAuth (ar-code-…): los bytes tras el prefijo. */
+export const secretOf = (token) => C.fromB64url(token.slice(token.indexOf('-', 3) + 1));
 
 export async function wrap(token, props) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
