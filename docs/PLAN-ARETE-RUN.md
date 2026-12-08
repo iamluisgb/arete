@@ -83,6 +83,8 @@ enlaces hechos a mano.
   tirada pico) y abre `https://arete.raiatech.com/correr#s=…`. **`/correr`** es una página que, sin
   la app, explica cómo instalarla; y **`/.well-known/assetlinks.json`** verifica el App Link (los
   dos en `PUBLIC` de `scripts/build-pages.mjs`).
+- **La revisión semanal juzga las sesiones de series por series y ritmo**, no por volumen
+  (`js/week-review.js`): ver «Sesiones de intervalos» en R3.
 - El formato de ida y vuelta vive en un módulo puro (`js/run-handoff.js`) con tests, y la app
   tiene una copia de sus fixtures para probar contra lo mismo.
 
@@ -123,7 +125,7 @@ app a mitad no la pierde.
   donde las zonas y el dominio aeróbico ya la usan.
 - Guardar los **intervalos RR** si la banda los manda (la H10 sí): son la base de R5.
 
-### R3 · Sesión guiada (1 semana)
+### R3 · Sesión guiada (1,5 semanas)
 
 - **«Empezar» en Hoy abre la app** con la sesión resuelta (el App Link de arriba). La PWA traduce
   aquí lo que la app no debe calcular: zonas a ritmo (`running-helpers.js`, VDOT) y a pulso
@@ -139,8 +141,48 @@ app a mitad no la pierde.
   con la carrera y alimentan el motor de ajuste (`js/adapt.js`), que hoy no tiene de dónde
   sacar el esfuerzo de una carrera.
 
-*Hecho cuando*: un 10×400 del plan se hace entero sin mirar el móvil y llega a Areté con las diez
-series, su ritmo y la recuperación, y la sesión marcada como hecha o parcial.
+#### Sesiones de intervalos: lo que tiene que resolver
+
+Los planes de carrera tienen hoy series de 200 m a 5 km (`run-intervals`, de 1 a 12 repeticiones),
+recuperación por distancia («200m trote»), por tiempo («2min30 trote») o sin ella («—»), objetivos
+por zona (Z1–Z5) o por ritmo exacto («4:25/km»), y bloques encadenados («Bloque 1/2/3», el
+3+3+1 km del ritmo específico). Todo eso tiene que funcionar, y los intervalos tienen problemas
+propios que un rodaje no tiene:
+
+- **El ritmo instantáneo del GPS no sirve en series cortas.** Va con 5–10 s de retraso y bailando
+  ±20 s/km: en un 200 m de 40 s es ruido. Durante la serie se canta el **ritmo medio de la serie
+  hasta ahora** y lo que falta («faltan 100»); el aviso de «vas rápido/lento» solo a partir de
+  ~30 s de serie y comparado con una banda (±5 s/km del ritmo objetivo, o el rango de la zona).
+  Al acabar, el resultado: «Serie 3: 1:38, a 4:05. Objetivo 4:10».
+- **La distancia del GPS en una serie corta falla 10–20 m.** Botón de **vuelta manual**: si se
+  pulsa al pasar la línea, la serie se cierra ahí y cuenta con su distancia planificada y el
+  tiempo medido (lo normal en pista). Y **modo pista** (400 m por vuelta, sin depender del GPS).
+- **Controles sin mirar el móvil**: el botón de los auriculares (MediaSession) marca la vuelta;
+  doble toque salta la recuperación. En la notificación: vuelta, saltar, pausa.
+- **Qué pasa entre tramos**: el calentamiento por tiempo **no arranca la serie 1 solo**: avisa y
+  espera un toque (hay que llegar a la pista), con opción de arranque automático. Cuenta atrás
+  «3, 2, 1, ya» antes de cada serie por tiempo; las de distancia empiezan al acabar la
+  recuperación o al pulsar.
+- **Recuperaciones**: por distancia o por tiempo según venga, con trote, andando o parado. La
+  pausa automática **se apaga en las recuperaciones** (si te paras, el reloj de la recuperación
+  sigue: es parte de la sesión) y en las series.
+- **El pulso no manda en una serie corta**: tarda 20–30 s en subir. Los avisos de zona por pulso
+  van en rodajes y bloques largos; en series se usa el ritmo. En las recuperaciones, el pulso sí
+  sirve como dato («bajaste a 128»).
+- **Cambiar sobre la marcha**: «terminar series ya» (la sesión queda parcial, con las hechas),
+  repetir una serie y alargar la recuperación. Nada se recalcula: lo que pasa se apunta.
+- **La descarga y el recorte llegan ya aplicados**: si es semana de descarga, la PWA manda las
+  series reducidas (`deloadRunSegments`); el tope de la tirada pico es para rodajes y tiradas, no
+  para series.
+- **Lo que vuelve a Areté**: una vuelta por serie y por recuperación con tiempo, distancia
+  (medida y planificada), ritmo, FC media y máxima, y si se cerró a mano. La revisión semanal
+  juzga una sesión de series **por series hechas y ritmo cumplido** («8 de 10, a 4:12 de media
+  con objetivo 4:10»), no por volumen total ±20 %, que es como juzga hoy las carreras
+  (`js/week-review.js`): eso va en R0, para que esté cuando llegue la primera.
+
+*Hecho cuando*: un 10×400 del plan se hace entero sin mirar el móvil (vueltas con el botón de los
+auriculares) y llega a Areté con las diez series y sus recuperaciones, y la sesión juzgada por
+series y ritmo. Y un 3+3+1 km por bloques, y un rodaje con aviso de zona por pulso.
 
 ### R4 · Más sensores (por piezas, 1–2 días cada uno)
 
