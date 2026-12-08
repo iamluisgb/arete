@@ -428,6 +428,8 @@ export function initRunning(db) {
       document.getElementById('runProgramModal').classList.remove('open');
       updateRunContextBar(db);
       populateRunWeeks(db);
+      // Entrenar → Plan enseña los dos carriles («Tu plan»): que se repinte.
+      window.dispatchEvent(new CustomEvent('arete:programs-changed'));
     }
   });
   document.getElementById('runProgramModalClose').addEventListener('click', () =>
@@ -443,6 +445,7 @@ export function initRunning(db) {
     document.getElementById('runProgramModal').classList.remove('open');
     updateRunContextBar(db);
     populateRunWeeks(db);
+    window.dispatchEvent(new CustomEvent('arete:programs-changed'));
   });
 
   // Tracker callbacks

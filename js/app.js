@@ -502,6 +502,7 @@ function bindEvents() {
       // El filtro de Historial es por plan: con otro plan ya no apunta a nada.
       if (programChanged) document.getElementById('historyFilter').value = '';
       refreshActiveSection(db);
+      window.dispatchEvent(new CustomEvent('arete:plan-phase-changed'));
     },
   });
 

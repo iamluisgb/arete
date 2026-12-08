@@ -3718,3 +3718,10 @@ a:hover{opacity:.8}
   font-weight:600;color:var(--color-accent-text)}
 /* Una cuadrícula de 7 columnas en 320 px deja celdas de ~35 px: la palabra baja un escalón y no se corta. */
 @container (max-width:300px){.week-cell{font-size:var(--fs-2xs);font-weight:500;letter-spacing:-.035em}}
+.plan-pair-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.plan-pair-row{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) var(--sp-3);background:var(--color-surface-2);border-radius:var(--radius-sm)}
+.plan-pair-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.plan-pair-lane{font:var(--type-label);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--color-text-secondary)}
+.plan-pair-name{font:var(--type-body);font-weight:600;overflow-wrap:anywhere}
+.plan-pair-meta{font:var(--type-caption);color:var(--color-text-secondary);overflow-wrap:anywhere}
+.plan-pair-days{white-space:nowrap}

@@ -14,7 +14,7 @@ import { esc, phaseChipLabel } from '../utils.js';
 import { renderPlanSheet } from './plan-sheet.js';
 import { anim3dButton } from './exercise-pict.js';
 import { planMapHtml } from './plan-map.js';
-import { goalsHtml, handleGoalsEvent } from './goals-ui.js';
+import { goalsHtml, handleGoalsEvent, planPairHtml } from './goals-ui.js';
 import { proposalsHtml, handleProposalsEvent } from './proposals-ui.js';
 import { reviewHtml, loadHtml } from './week-review-ui.js';
 
@@ -211,9 +211,10 @@ function renderStrPlan(db) {
     // Arriba, la meta y la temporada (js/ui/goals-ui.js); debajo, el mapa de fases.
     const pintar = () => {
       const como = reviewHtml(db) + loadHtml(db);
-      $map.innerHTML = proposalsHtml(db) + goalsHtml(db) + (como ? `<div class="goals">${como}</div>` : '') + planMapHtml(db);
+      $map.innerHTML = proposalsHtml(db) + `<div class="goals">${planPairHtml(db)}</div>` + goalsHtml(db) + (como ? `<div class="goals">${como}</div>` : '') + planMapHtml(db);
     };
     pintar();
+    repintarPlan = pintar;
     $map.onsubmit = (e) => handleProposalsEvent(e, db, pintar) || handleGoalsEvent(e, db, pintar);
     $map.onchange = (e) => handleGoalsEvent(e, db, pintar);
     $map.onclick = (e) => {
@@ -303,6 +304,15 @@ export function restoreLastTab(db) {
 }
 
 /** Re-render the currently active section */
+// Cambiar el plan de carrera o de fuerza desde «Tu plan» abre la hoja de su modo;
+// al elegir, el mapa del Plan (si está pintado) se repinta con los dos carriles.
+let repintarPlan = null;
+if (typeof window !== 'undefined') {
+  const repintar = () => { if (repintarPlan && document.getElementById('strPlanMap')?.isConnected) repintarPlan(); };
+  window.addEventListener('arete:programs-changed', repintar);
+  window.addEventListener('arete:plan-phase-changed', repintar);
+}
+
 export function refreshActiveSection(db) {
   const sec = document.querySelector('.section.active')?.id;
   if (sec === 'secDashboard') renderDashboard(db);

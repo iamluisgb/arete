@@ -15,6 +15,8 @@ import { typicalWeek, weekConflicts, runOverflow } from '../interference.js';
 import { PLAN_STRENGTH, PLAN_RUNNING } from '../schedule.js';
 import { getScheduleConfig } from '../schedule-config.js';
 import { ROMAN } from '../domains.js';
+import { getProgramById, getRunningPhases } from '../programs.js';
+import { planStatus } from '../plan.js';
 
 const DISTANCIAS = [[5, '5K'], [10, '10K'], [21.1, 'Media maratón'], [42.2, 'Maratón']];
 let editando = null;   // null | 'nueva' | id de la meta
@@ -208,6 +210,49 @@ function semanaHtml(db) {
   </section>`;
 }
 
+const DIA_CORTO = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const diasDe = (anchors) => (anchors.length ? anchors.map(n => DIA_CORTO[n - 1]).join(' ') : 'sin días');
+
+/**
+ * «Tu plan»: los dos carriles del plan híbrido juntos, cada uno con su «Cambiar».
+ * Por dentro siguen siendo dos planes (fuerza y carrera, cada uno con sus días);
+ * aquí se ven y se cambian como una sola cosa. «Cambiar» abre la misma hoja que
+ * el chip de contexto de cada modo, para que no haya dos formas de elegir.
+ */
+export function planPairHtml(db) {
+  const cfg = getScheduleConfig(db);
+  const fuerza = getProgramById(db.program || 'arete');
+  let st = null;
+  try { st = planStatus(db); } catch { /* sin bloque todavía */ }
+  const fase = fuerza?.[String(db.phase)];
+  // La descarga va aparte: «semana 1 de 6» como dice la hoja de plan, no «de 7».
+  const semanaF = !st ? '' : st.kind === 'descarga' ? 'semana de descarga' : `semana ${st.week} de ${st.weeks}`;
+  const filaF = `<li class="plan-pair-row">
+      <div class="plan-pair-main"><span class="plan-pair-lane">Fuerza</span>
+        <span class="plan-pair-name">${esc(fuerza?._meta?.name || 'Areté')} · Fase ${esc(ROMAN[db.phase] || db.phase)}${fase?.name ? ` · ${esc(fase.name)}` : ''}</span>
+        <span class="plan-pair-meta">${semanaF ? `${esc(semanaF)} · ` : ''}<span class="plan-pair-days">${esc(diasDe(cfg[PLAN_STRENGTH].anchors))}</span></span></div>
+      <button type="button" class="btn btn--ghost btn--sm" data-plan-pair="fuerza">Cambiar</button>
+    </li>`;
+  const carrera = db.runningProgram ? getProgramById(db.runningProgram) : null;
+  const semanas = carrera ? Object.keys(getRunningPhases(db.runningProgram)) : [];
+  const filaC = carrera
+    ? `<li class="plan-pair-row">
+      <div class="plan-pair-main"><span class="plan-pair-lane">Carrera</span>
+        <span class="plan-pair-name">${esc(carrera._meta?.name || db.runningProgram)}</span>
+        <span class="plan-pair-meta">semana ${esc(db.runningWeek || 1)} de ${semanas.length} · <span class="plan-pair-days">${esc(diasDe(cfg[PLAN_RUNNING].anchors))}</span></span></div>
+      <button type="button" class="btn btn--ghost btn--sm" data-plan-pair="carrera">Cambiar</button>
+    </li>`
+    : `<li class="plan-pair-row">
+      <div class="plan-pair-main"><span class="plan-pair-lane">Carrera</span>
+        <span class="plan-pair-meta">Sin plan de carrera. Con uno, la semana se reparte en dos carriles y la descarga es compartida.</span></div>
+      <button type="button" class="btn btn--secondary btn--sm" data-plan-pair="carrera">Añadir</button>
+    </li>`;
+  return `<section class="panel plan-pair" aria-labelledby="planPairTitle">
+    <h3 class="panel-title" id="planPairTitle">Tu plan</h3>
+    <ul class="plan-pair-list" role="list">${filaF}${filaC}</ul>
+  </section>`;
+}
+
 /** Todo el bloque de metas para Entrenar → Plan. */
 export function goalsHtml(db) {
   if (editando) {
@@ -267,6 +312,12 @@ export function handleGoalsEvent(e, db, rerender) {
   if (e.type === 'change' && form) {
     if (e.target.name === 'tipo') form.querySelector('[data-goal-carrera]').hidden = e.target.value !== 'carrera';
     if (e.target.name === 'distancia') form.querySelector('[data-goal-km]').hidden = e.target.value !== 'otra';
+    return true;
+  }
+  const par = e.type === 'click' && e.target.closest?.('[data-plan-pair]');
+  if (par) {
+    // La misma hoja que el chip de contexto de cada modo (aunque el chip esté oculto).
+    document.getElementById(par.dataset.planPair === 'fuerza' ? 'ctxChip' : 'runCtxChip')?.click();
     return true;
   }
   const celda = e.type === 'click' && e.target.closest?.('[data-week-cell]');
