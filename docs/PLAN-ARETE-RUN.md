@@ -1,6 +1,6 @@
 # Plan — Areté Run: una app mínima para grabar y guiar las carreras del plan
 
-Fecha: 2026-12-08 · Estado: **propuesta, sin empezar** · Plataforma: Android (el móvil de Luis; corre
+Fecha: 2026-12-08 · Estado: **decidido (8-dic), sin empezar** · Plataforma: Android (el móvil de Luis; corre
 sin reloj).
 
 ## Por qué
@@ -10,8 +10,8 @@ La PWA no puede grabar una carrera: con la pantalla bloqueada, Android estrangul
 navegador no se ofrece (agosto de 2026). Hoy una carrera solo entra en Areté importando un GPX o TCX,
 a mano, o con una captura en el chat de Quirón.
 
-El wrapper de Capacitor (`projects/arete-android`) sí graba en segundo plano, pero está parado
-desde el 28 de julio: 79 ficheros de `js/` distintos de los de la PWA y dos P1 abiertos en el buffer
+El wrapper de Capacitor (`projects/arete-android`, **archivado el 8-dic**) sí grababa en segundo plano, pero se
+paró el 28 de julio con 79 ficheros de `js/` distintos de los de la PWA y dos P1 abiertos en el buffer
 de GPS (BUG-003: ~800 MB escritos en una hora; BUG-004: pierde puntos al drenarlo). Envolver la PWA
 entera duplica la app y se queda atrás.
 
@@ -19,7 +19,7 @@ entera duplica la app y se queda atrás.
 pantalla apagada, leer sensores por Bluetooth y guiar la sesión por voz) y le devuelve la carrera
 a la PWA. El plan, el historial, el análisis y Quirón siguen donde están.
 
-Lo que la distingue de OpenTracks o Strava no es grabar: es que **conoce el plan**. Abre la sesión
+Lo que la distingue de cualquier app de correr no es grabar: es que **conoce el plan**. Abre la sesión
 que toca, la guía paso a paso y vuelve diciendo si se cumplió.
 
 ## Principios
@@ -52,7 +52,7 @@ sequenceDiagram
 - **Ida (PWA → app):** un [App Link](https://developer.android.com/training/app-links) verificado
   sobre `https://arete.raiatech.com/correr`. Hace falta servir
   `/.well-known/assetlinks.json` (añadirlo a `PUBLIC` en `scripts/build-pages.mjs`). Sin la app
-  instalada, la misma URL abre una página que explica cómo grabar con OpenTracks (R0). La sesión
+  instalada, la misma URL abre una página que explica cómo instalarla. La sesión
   viaja en el **fragmento**, que no llega a ningún servidor.
 - **Vuelta (app → PWA):** la carrera, comprimida con gzip y en base64url, en el fragmento de
   `app.html#run=…`. Es el mismo mecanismo que ya usa `js/migrate-origin.js` para traer los datos
@@ -66,23 +66,28 @@ sequenceDiagram
 
 ## Fases
 
-### R0 · La entrada en la PWA (3 días) — sirve ya con OpenTracks
+### R0 · La entrada en la PWA (2–3 días)
 
-Antes de la app, y la app la reutiliza.
+Lo que la PWA necesita para recibir a Areté Run. Se hace primero porque se prueba sin la app, con
+enlaces hechos a mano.
 
-- **Compartir con Areté**: `share_target` en `manifest.json` que acepta GPX, TCX, el `.json` de
-  Areté Run e imágenes. Chrome en Android lo permite a una PWA instalada (hay que reinstalarla
-  una vez para que aparezca en el menú de compartir).
-- **Asignar la carrera a su sesión del plan al importar**, proponiendo la que toca. Sin esto, una
-  carrera importada no cuenta para la revisión semanal, la carga ni el avance de semana.
-- **«Desde una captura»** en la sección de carrera, con la ingesta por visión que ya tiene Quirón.
-- **«Hecha» en un toque** desde la sesión del plan, con el volumen planificado y editable.
-- **Guía en la ayuda**: «Graba tus carreras con OpenTracks» (exportar GPX → Compartir → Areté), y la
-  nota del navegador en la sección de carrera apuntando a ella.
-- **`#run=` en `app.html`**: el receptor de la vuelta (se prueba con un enlace hecho a mano).
+- **`#run=` en `app.html`**: el receptor de la vuelta. Descomprime, valida, guarda la ruta en
+  IndexedDB y la carrera en `runningLogs`, detecta duplicados (fecha y distancia, como el
+  importador) y enseña el resultado contra la sesión: hecha o parcial.
+- **Asignar la carrera a su sesión del plan** si llega sin ella (la app abierta sola), proponiendo
+  la que toca. Sin esto no cuenta para la revisión semanal, la carga ni el avance de semana. Sirve
+  también para los GPX y TCX que ya se importan.
+- **`share_target` en `manifest.json`** para el `.json` de Areté Run: la vuelta cuando la carrera
+  no cabe en el enlace. Chrome en Android lo permite a una PWA instalada.
+- **«Empezar» en Hoy** construye la sesión resuelta (tramos, zonas a ritmo y pulso, tope de la
+  tirada pico) y abre `https://arete.raiatech.com/correr#s=…`. **`/correr`** es una página que, sin
+  la app, explica cómo instalarla; y **`/.well-known/assetlinks.json`** verifica el App Link (los
+  dos en `PUBLIC` de `scripts/build-pages.mjs`).
+- El formato de ida y vuelta vive en un módulo puro (`js/run-handoff.js`) con tests, y la app
+  tiene una copia de sus fixtures para probar contra lo mismo.
 
-*Hecho cuando*: una carrera grabada con OpenTracks entra en Areté con dos toques, asignada a la
-sesión del plan y con su ruta.
+*Hecho cuando*: un enlace `#run=` hecho a mano con una carrera de ejemplo entra en Areté asignado a
+la sesión del plan, y «Empezar» genera una sesión que se decodifica igual en un test.
 
 ### R1 · Grabar (1 semana)
 
@@ -92,7 +97,7 @@ App Kotlin + Jetpack Compose, repo propio `arete-run`.
   de ubicación «mientras se usa la app»; **sin ubicación en segundo plano**, que es lo que más
   complica la revisión de Google Play.
 - **Puntos a SQLite (Room) por lotes** cada 10 s, solo añadiendo filas. Es el arreglo de
-  BUG-003 y BUG-004 de `arete-android`: nada de reescribir un buffer entero en cada punto, ni de
+  BUG-003 y BUG-004 de `arete-android` (archivado): nada de reescribir un buffer entero en cada punto, ni de
   drenarlo mientras otro hilo escribe.
 - **Recuperar la carrera** si Android mata la app: el servicio la reanuda desde la base de datos y
   marca el hueco.
@@ -161,16 +166,19 @@ series, su ritmo y la recuperación, y la sesión marcada como hecha o parcial.
   sin mirar la pantalla.
 - **Google Play** (pista interna primero). Hasta entonces, APK firmado en las releases del repo.
 
-## Decisiones (propuesta)
+## Decisiones (Luis, 8-dic)
 
-- **D1 · App nativa en Kotlin, no Capacitor.** Lo difícil (servicio, Bluetooth, voz) es nativo
+- **D0 · Directos a nuestra app.** Nada de grabar con apps de terceros mientras tanto: R0 solo
+  prepara la PWA para recibir a Areté Run.
+- **D1 · Nombre: Areté Run.**
+- **D2 · App nativa en Kotlin, no Capacitor.** Lo difícil (servicio, Bluetooth, voz) es nativo
   igualmente, y una app que no lleva la PWA dentro no se queda atrás cuando la PWA cambia.
-- **D2 · Repo nuevo `arete-run`.** `arete-android` se archiva con una nota que apunte aquí; su
-  BACKLOG sirve como lista de errores que no repetir.
-- **D3 · Sin servidor.** Ida y vuelta por enlaces con fragmento y por compartir. Si algún día
+- **D3 · `arete-android` archivado** (8-dic, en GitHub y fuera de `projects.txt`; la carpeta local
+  sigue). Su BACKLOG queda como lista de errores que no repetir. Repo nuevo `arete-run`.
+- **D4 · Sin servidor.** Ida y vuelta por enlaces con fragmento y por compartir. Si algún día
   hace falta sincronizar sin la PWA, la vía es el MCP de Plus (`log_run`, que ya no duplica).
-- **D4 · Solo castellano y sistema métrico** al principio.
-- **D5 · Repo privado hasta que haya release**, por la regla de no subir WIP a repos públicos.
+- **D5 · Solo castellano y sistema métrico** al principio.
+- **D6 · Repo privado hasta que haya release**, por la regla de no subir WIP a repos públicos.
   El keystore de firma, en `~/workspace/.env`, nunca en git.
 
 ## Riesgos
@@ -184,10 +192,9 @@ series, su ritmo y la recuperación, y la sesión marcada como hecha o parcial.
 - **App Links sin verificar**: si `assetlinks.json` no está bien servido, el enlace abre el
   navegador en vez de la app. Se prueba con `adb shell pm get-app-links`.
 - **Probar sin salir a correr**: rutas GPX reproducidas en el emulador (el `pixel7a_android16` que
-  ya está montado para `arete-android`) y un pulsómetro simulado con nRF Connect en otro móvil.
+  ya estaba montado para `arete-android`) y un pulsómetro simulado con nRF Connect en otro móvil.
 
 ## Por decidir (Luis)
 
-1. ¿Nombre: «Areté Run» u otro?
-2. ¿Pulsómetro que tienes o vas a usar? (Para probar R2 con el real: H10 da también los RR de R5.)
-3. ¿Archivamos `arete-android` ya, o esperamos a que R1 funcione?
+1. ¿Qué pulsómetro tienes o vas a usar? Para probar R2 con el real; una Polar H10 da también los
+   RR de R5.
