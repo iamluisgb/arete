@@ -14,6 +14,7 @@ import { esc, phaseChipLabel } from '../utils.js';
 import { renderPlanSheet } from './plan-sheet.js';
 import { anim3dButton } from './exercise-pict.js';
 import { planMapHtml } from './plan-map.js';
+import { goalsHtml, handleGoalsEvent } from './goals-ui.js';
 
 /** Update the phase name in the context bar */
 export function updatePhaseDisplay(db) {
@@ -205,8 +206,13 @@ function renderStrPlan(db) {
   // Mapa del plan: tocar una fase la elige en el selector y enseña sus sesiones.
   const $map = document.getElementById('strPlanMap');
   if ($map) {
-    $map.innerHTML = planMapHtml(db);
+    // Arriba, la meta y la temporada (js/ui/goals-ui.js); debajo, el mapa de fases.
+    const pintar = () => { $map.innerHTML = goalsHtml(db) + planMapHtml(db); };
+    pintar();
+    $map.onsubmit = (e) => handleGoalsEvent(e, db, pintar);
+    $map.onchange = (e) => handleGoalsEvent(e, db, pintar);
     $map.onclick = (e) => {
+      if (handleGoalsEvent(e, db, pintar)) return;
       const fase = e.target.closest('[data-map-phase]')?.dataset.mapPhase;
       if (!fase || !progs[fase]) return;
       $phase.value = fase;

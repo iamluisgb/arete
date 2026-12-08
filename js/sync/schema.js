@@ -26,6 +26,7 @@ export const SYNC_KEYS = {
   customSessions: 'array',
   runningLogs: 'array',
   domainTests: 'array',
+  goals: 'array',
   tombstones: 'array',
   settings: 'object',
   runningGoal: 'object',

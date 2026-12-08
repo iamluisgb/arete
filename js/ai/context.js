@@ -10,6 +10,7 @@ import { scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, PLAN_RUN
 import { planStatus, planTimeline, deloadShared, isRunDeloadWeek, deloadRunSegments } from '../plan.js';
 import { weekConflicts } from '../interference.js';
 import { runSpike, fmtVolumen } from '../run-spike.js';
+import { goalA, upcomingGoals, seasonPhases, currentPhase, weeksTo, limitingFit, projection, fmtTime } from '../goals.js';
 import { getRunningPhases } from '../programs.js';
 import {
   e1rmByExercise, weeklySeries, loadRatio, recentPRs, bodyTrend,
@@ -49,6 +50,27 @@ export function domainSummary(db, ref = new Date()) {
  * bloque de fuerza está el atleta, si toca descarga y qué viene después, con
  * fechas proyectadas. Lo calcula js/plan.js; el modelo lo cita, no lo deriva.
  */
+/** Metas y temporada (js/goals.js): la A ordena las fases; la proyección es una estimación. */
+export function goalsBlock(db, ref = new Date()) {
+  const metas = upcomingGoals(db, ref);
+  if (!metas.length) return [];
+  const L = ['METAS (las pone el atleta en Entrenar → Plan):'];
+  for (const g of metas) {
+    const extra = g.tipo === 'carrera' ? ` · ${g.distanciaKm} km${g.objetivo ? ` en ${g.objetivo}` : ''}` : '';
+    L.push(`  ${g.prioridad} · ${g.nombre} (${g.tipo}) el ${g.fecha}${extra}`);
+  }
+  const a = goalA(db, ref);
+  if (a) {
+    const cur = currentPhase(a, ref);
+    L.push(`  Temporada hacia la meta A (faltan ${weeksTo(a, ref)} semanas): ${seasonPhases(a, ref).filter(f => f.id !== 'evento').map(f => `${f.nombre} ${f.desde}→${f.hasta}`).join(' · ')}${cur ? `. AHORA: ${cur.fase.nombre}, semana ${cur.semana} de ${cur.de}` : ''}`);
+    const fit = limitingFit(db, a, ref);
+    if (fit) L.push(`  Dominio limitante: ${fit.dominio.name} — ${fit.trabaja ? 'la meta A lo trabaja' : 'la meta A NO lo trabaja: dilo y propón mantenerlo'}`);
+    const p = projection(db, a, ref);
+    if (p) L.push(`  Proyección (Riegel, estimación, no promesa): ${fmtTime(p.segundos)}${p.objetivo ? ` frente a ${a.objetivo}` : ''}`);
+  }
+  return L;
+}
+
 export function planBlock(db, ref = new Date()) {
   const st = planStatus(db, ref);
   if (!st) return [];
@@ -167,6 +189,7 @@ export function buildSnapshot(db, prog = {}, ref = new Date()) {
 
   // Plan en el tiempo: semana del bloque, descarga y lo que viene.
   L.push(...planBlock(db, ref));
+  L.push(...goalsBlock(db, ref));
 
   // Programación semanal: hoy / mañana / atrasadas / cola. Solo si hay anclas.
   L.push(...scheduleBlock(db, ref));
