@@ -15,6 +15,7 @@ import { renderPlanSheet } from './plan-sheet.js';
 import { anim3dButton } from './exercise-pict.js';
 import { planMapHtml } from './plan-map.js';
 import { goalsHtml, handleGoalsEvent } from './goals-ui.js';
+import { reviewHtml, loadHtml } from './week-review-ui.js';
 
 /** Update the phase name in the context bar */
 export function updatePhaseDisplay(db) {
@@ -207,7 +208,10 @@ function renderStrPlan(db) {
   const $map = document.getElementById('strPlanMap');
   if ($map) {
     // Arriba, la meta y la temporada (js/ui/goals-ui.js); debajo, el mapa de fases.
-    const pintar = () => { $map.innerHTML = goalsHtml(db) + planMapHtml(db); };
+    const pintar = () => {
+      const como = reviewHtml(db) + loadHtml(db);
+      $map.innerHTML = goalsHtml(db) + (como ? `<div class="goals">${como}</div>` : '') + planMapHtml(db);
+    };
     pintar();
     $map.onsubmit = (e) => handleGoalsEvent(e, db, pintar);
     $map.onchange = (e) => handleGoalsEvent(e, db, pintar);

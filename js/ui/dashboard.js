@@ -10,6 +10,8 @@ import { runSpike, fmtVolumen } from '../run-spike.js';
 import { runLoadDelta } from '../ai/metrics.js';
 import { planRunSegments, runCap, setRunCap } from './run-caps.js';
 import { toast } from './toast.js';
+import { comebackHtml, dismissComeback } from './week-review-ui.js';
+import { saveDB } from '../data.js';
 import { scheduleDay, scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, usesDefaultAnchors, PLAN_STRENGTH, PLAN_RUNNING } from '../schedule.js';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34; // ~213.6 for r=34
@@ -492,12 +494,25 @@ function renderSchedule(db) {
       <div class="dash-card-label">Toca hoy</div>
       ${contexto ? `<div class="dash-sched-context">${esc(contexto)}</div>` : ''}
     </div>
-    ${cuerpo}${atraso}${pend}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
+    ${cuerpo}${atraso}${pend}${comebackHtml(db)}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
   </div>`;
 }
 
 async function onScheduleClick(e) {
   if (!_schedDb) return;
+  const vuelta = e.target.closest('[data-comeback]');
+  if (vuelta) {
+    const db = _schedDb;
+    const antes = db.runningWeek || 1;
+    dismissComeback(db);
+    if (vuelta.dataset.comeback === 'repetir' && antes > 1) {
+      db.runningWeek = antes - 1;
+      saveDB(db);
+      toast(`Vuelves por la semana ${antes - 1}.`, 'success', { action: 'Deshacer', onAction: () => { db.runningWeek = antes; saveDB(db); renderSchedule(db); } });
+    }
+    renderSchedule(db);
+    return;
+  }
   const cap = e.target.closest('[data-run-cap]');
   if (cap) {
     const db = _schedDb;

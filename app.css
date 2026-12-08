@@ -3561,6 +3561,37 @@ a:hover{opacity:.8}
 .goal-day-chip--fuerza.is-hard{background:var(--color-domain-strength);color:var(--color-action-ink-fg)}
 .goal-day-chip--carrera.is-hard{background:var(--color-domain-running);color:var(--color-action-ink-fg)}
 
+/* La semana pasada y la carga (js/ui/week-review-ui.js). Estado por fondo de fila y por
+   icono + palabra, nunca solo por color. */
+.review-summary{margin:0;font:var(--type-body-strong)}
+.review-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.review-row{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:var(--sp-2);align-items:center;
+  border-radius:var(--radius-md);padding:var(--sp-2) var(--sp-3);background:var(--color-surface-2)}
+.review-row--hecha{background:var(--color-success-wash)}
+.review-row--parcial{background:var(--color-warning-wash)}
+.review-row--sin{grid-template-columns:3em minmax(0,1fr)}
+.review-day{font:var(--type-caption);color:var(--color-text-secondary);text-transform:capitalize}
+.review-main{display:flex;flex-direction:column;min-width:0}
+.review-name{font:var(--type-body-strong);overflow-wrap:anywhere}
+.review-detail{font:var(--type-caption);color:var(--color-text-secondary)}
+.review-state{display:inline-flex;align-items:center;gap:4px;font:var(--type-label);letter-spacing:var(--track-label);text-transform:uppercase;
+  background:var(--color-surface-1);border-radius:var(--radius-pill);padding:3px var(--sp-2);color:var(--color-text-primary)}
+.review-row--hecha .review-state{color:var(--color-state-success)}
+.review-row--parcial .review-state{color:var(--color-state-warning)}
+.load-lane{display:flex;flex-direction:column;gap:var(--sp-1)}
+.load-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2)}
+.load-name{font:var(--type-label);letter-spacing:var(--track-label);text-transform:uppercase}
+.load-name--carrera{color:var(--color-domain-running)}
+.load-name--fuerza{color:var(--color-domain-strength)}
+.load-unit{font:var(--type-caption);color:var(--color-text-tertiary)}
+.load-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;align-items:end;height:96px}
+.load-bar{display:block;min-height:2px;border-radius:var(--radius-sm) var(--radius-sm) 0 0}
+.load-bar--carrera{background:var(--color-domain-running)}
+.load-bar--fuerza{background:var(--color-domain-strength)}
+.load-bar.is-deload{opacity:.4}
+.load-axis{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;text-align:center;font:var(--type-label);color:var(--color-text-tertiary)}
+.load-now{margin:0;font:var(--type-caption);color:var(--color-text-primary)}
+
 .plan-map{margin-bottom:var(--sp-5)}
 .plan-map-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .plan-map-title{margin:0;font:var(--type-title);letter-spacing:var(--track-title)}

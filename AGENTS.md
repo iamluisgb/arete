@@ -152,6 +152,15 @@ del historial: no se guarda ninguna posición**.
   su contenido (ejercicios y segmentos), no por el nombre. Pierna pesada junto a series o
   tirada larga se avisa en Ajustes → Programación semanal, en «Hoy» (si es hoy o mañana) y a
   Quirón. Nunca se mueve una sesión sola.
+- **Metas** ([`js/goals.js`](js/goals.js), `db.goals`, sincronizadas): una sola meta A; las fases
+  (base → específico → taper → evento) se cuentan **hacia atrás** desde su fecha y la base empieza
+  en `goal.desde` para no correrse cada día. La proyección es Riegel sobre la mejor carrera de
+  ≥3 km de 90 días y se etiqueta «Estimación».
+- **La semana pasada y la carga** ([`js/week-review.js`](js/week-review.js)): una carrera está hecha
+  a ±20 % de lo planificado; lo no hecho **no se arrastra**. La carga va en dos carriles (minutos y
+  series), nunca en un eje común. La semana en curso no se compara en % (estaría siempre «−100 %»).
+- **Vuelta de un parón** (≥14 días): «Hoy» ofrece repetir la semana de carrera anterior o seguir;
+  responder una vez calla el aviso hasta el siguiente parón (`areteComebackSeen`).
 - La configuración de anclas vive en [`js/schedule-config.js`](js/schedule-config.js) para que
   `plan.js` y `schedule.js` la lean sin importarse en círculo.
 
