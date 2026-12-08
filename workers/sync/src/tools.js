@@ -14,7 +14,7 @@
 // un atleta se verían en la llamada de otro. Cada llamada a una tool pasa por `exclusive`, que
 // carga los programas de ESA db y ejecuta sin soltar el turno a otra.
 
-import { QUIRON_TOOLS, QUIRON_WRITE_TOOLS, makeToolExecutor } from '../../../js/ai/tools.js';
+import { QUIRON_TOOLS, QUIRON_WRITE_TOOLS, makeToolExecutor, prescriptions, formatPrescriptions } from '../../../js/ai/tools.js';
 import { buildSnapshot, goalsBlock } from '../../../js/ai/context.js';
 import { planStatus, planTimeline, hybridWeeks, blockQueue } from '../../../js/plan.js';
 import { lastWeekReview, weeklyLoad } from '../../../js/week-review.js';
@@ -22,7 +22,7 @@ import { longestRecent } from '../../../js/run-spike.js';
 import { weekConflicts } from '../../../js/interference.js';
 import { adaptPlan } from '../../../js/adapt.js';
 import { upcomingGoals } from '../../../js/goals.js';
-import { activePlan, currentPlan, addProposal, withdrawProposal, proposalState, PROPOSAL, SOURCES } from '../../../js/plan-edit.js';
+import { activePlan, currentPlan, addProposal, previewProposal, withdrawProposal, proposalState, PROPOSAL, SOURCES } from '../../../js/plan-edit.js';
 import {
   loadPrograms, setActiveProgram, getPrograms, getProgramList, getAllPhases,
   getRunningProgramList, getRunningPhases, getActiveProgram, getProgramById, isBuiltinProgram,
@@ -201,8 +201,61 @@ const WRITE_NAMES = new Set([...WRITE_TOOLS, ...PROPOSAL_TOOLS].map((t) => t.nam
 
 /** Las tools que se anuncian: las de escritura solo con un token que puede escribir. */
 export function toolsFor({ canWrite }) {
-  const read = [...EXTRA_READ, ...[...QUIRON_TOOLS, ...QUIRON_WRITE_TOOLS].filter((t) => READ_NAMES.has(t.function.name)).map(toMcp)];
-  return canWrite ? [...read, ...WRITE_TOOLS, ...PROPOSAL_TOOLS] : read;
+  const read = [...EXTRA_READ, ...[...QUIRON_TOOLS, ...QUIRON_WRITE_TOOLS].filter((t) => READ_NAMES.has(t.function.name)).map(toMcp)]
+    .map((t) => decorate(t, READ_ONLY));
+  if (!canWrite) return read;
+  return [...read, ...WRITE_TOOLS.map((t) => decorate(t, LOG)), ...PROPOSAL_TOOLS.map((t) => decorate(t, PROPOSE))];
+}
+
+// Anotaciones (MCP 2025-06-18): el cliente decide cuándo pedir confirmación sin depender de que el
+// modelo lea las instrucciones. Nada aquí borra: los log_* añaden (y no duplican si se repiten) y
+// las propose_* solo dejan una propuesta que el atleta acepta en la app.
+const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+const LOG = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const PROPOSE = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+
+const NUM = { type: ['number', 'null'] };
+const OUTPUT_SCHEMAS = {
+  get_next_prescription: {
+    type: 'object', required: ['descarga', 'items'],
+    properties: {
+      descarga: { type: 'boolean', description: 'Semana de descarga del plan' },
+      items: { type: 'array', items: { type: 'object', required: ['sesion', 'ejercicio', 'kg', 'reps', 'porque'], properties: {
+        sesion: { type: 'string' }, ejercicio: { type: 'string' }, plan: { type: 'string', description: 'series×reps del plan' },
+        kg: NUM, reps: NUM, porque: { type: 'string' },
+      } } },
+    },
+  },
+  get_load: {
+    type: 'object', required: ['semanas', 'carrera_mas_larga_30_dias'],
+    properties: {
+      semanas: { type: 'array', items: { type: 'object', required: ['lunes', 'carrera_min', 'series_fuerza', 'descarga'], properties: {
+        lunes: { type: 'string' }, carrera_min: { type: 'number' }, series_fuerza: { type: 'number' }, descarga: { type: 'boolean' },
+      } } },
+      carrera_mas_larga_30_dias: { type: 'object', properties: { min: { type: 'number' }, km: { type: 'number' } } },
+      nota: { type: 'string' },
+    },
+  },
+  get_week_review: {
+    type: 'object', required: ['semanas'],
+    properties: {
+      semanas: { type: 'array', items: { type: 'object', properties: {
+        desde: { type: 'string' }, hasta: { type: 'string' }, previstas: { type: 'number' }, sin_hacer: { type: 'number' },
+        sesiones: { type: 'array', items: { type: 'object', properties: {
+          fecha: { type: 'string' }, carril: { type: 'string' }, nombre: { type: 'string' },
+          estado: { type: 'string', enum: ['hecha', 'parcial'] }, detalle: { type: 'string' },
+        } } },
+      } } },
+      criterio: { type: 'string' },
+    },
+  },
+};
+
+function decorate(t, annotations) {
+  const out = { ...t, annotations: { ...annotations, ...(t.annotations || {}) } };
+  if (OUTPUT_SCHEMAS[t.name]) out.outputSchema = OUTPUT_SCHEMAS[t.name];
+  if (LIMITS[t.name]) out.description += ` Por defecto las ${LIMITS[t.name].def} más recientes (máximo ${LIMITS[t.name].max}); acota con from/to antes de pedir más.`;
+  return out;
 }
 
 // ---- Exclusión mutua dentro del isolate -----------------------------------------------------
@@ -261,6 +314,8 @@ function planText(db, ref = new Date()) {
 
 const DIA = 864e5;
 const dump = (o) => JSON.stringify(o, null, 1);
+/** Una respuesta con datos: el texto es el mismo JSON (para clientes sin structuredContent). */
+const structured = (o) => ({ text: JSON.stringify(o), structured: o });
 
 const PLAN_READS = {
   get_plan_detail(db, args, ref) {
@@ -284,11 +339,17 @@ const PLAN_READS = {
     const n = Math.max(1, Math.min(8, Number(args.weeks) || 1));
     const semanas = [];
     for (let i = 0; i < n; i++) semanas.push(lastWeekReview(db, new Date(ref.getTime() - i * 7 * DIA)));
-    return dump({ semanas: semanas.filter(Boolean), criterio: 'carrera hecha a ±20 % de lo planificado; fuerza hecha con series en todos los ejercicios. Lo no hecho no se arrastra.' });
+    return structured({
+      semanas: semanas.filter(Boolean).map((w) => ({
+        desde: w.desde, hasta: w.hasta, previstas: w.previstas, sin_hacer: w.sinHacer,
+        sesiones: w.items.map((i) => ({ fecha: i.date, carril: i.plan, nombre: i.nombre, estado: i.estado, detalle: i.detalle || '' })),
+      })),
+      criterio: 'carrera hecha a ±20 % de lo planificado; fuerza hecha con series en todos los ejercicios. Lo no hecho no se arrastra.',
+    });
   },
   get_load(db, args, ref) {
-    return dump({
-      semanas: weeklyLoad(db, 12, ref).map((w) => ({ lunes: w.weekStart, carrera_min: w.runMin, series_fuerza: w.sets, descarga: w.deload })),
+    return structured({
+      semanas: weeklyLoad(db, 12, ref).map((w) => ({ lunes: w.weekStart, carrera_min: w.runMin, series_fuerza: w.sets, descarga: Boolean(w.deload) })),
       carrera_mas_larga_30_dias: longestRecent(db, ref),
       nota: 'La última semana es la que está en curso: no la compares en porcentaje con las cerradas.',
     });
@@ -315,6 +376,23 @@ const PLAN_READS = {
   },
 };
 
+// ---- Respuestas cortas ------------------------------------------------------------------------
+// Un historial entero en un turno agota el contexto del cliente (la queja más repetida en los MCP
+// de deporte). Por MCP los historiales van más cortos que en Quirón, con un tope, y cualquier
+// respuesta enorme se corta diciendo cómo acotarla.
+
+export const LIMITS = {
+  get_workouts: { def: 10, max: 40 },
+  get_runs: { def: 10, max: 40 },
+  get_body_logs: { def: 15, max: 60 },
+  get_exercise_history: { def: 15, max: 60 },
+};
+export const MAX_CHARS = 16000;
+function cap(t) {
+  if (t.length <= MAX_CHARS) return t;
+  return t.slice(0, MAX_CHARS) + `\n\n[Respuesta cortada a ${MAX_CHARS} caracteres: acota con from/to o con un limit menor.]`;
+}
+
 // ---- Lectura ----------------------------------------------------------------------------------
 
 /** Ejecuta una tool de lectura sobre `db`. Devuelve texto. */
@@ -324,8 +402,16 @@ export async function runRead(db, name, args = {}, ref = new Date()) {
     if (name === 'get_plan') return planText(db, ref);
     if (Object.hasOwn(PLAN_READS, name)) return PLAN_READS[name](db, args || {}, ref);
     if (!READ_NAMES.has(name)) return null;
+    if (name === 'get_next_prescription') {
+      const phases = getPrograms();
+      if (!phases || !Object.keys(phases).length) return { text: 'No hay programa de fuerza cargado.', structured: { descarga: false, items: [] } };
+      const r = prescriptions(db, phases, getActiveProgram(), args?.name);
+      return { text: formatPrescriptions(r, args?.name), structured: r };
+    }
+    const a = { ...(args || {}) };
+    if (Object.hasOwn(LIMITS, name)) a.limit = Math.max(1, Math.min(LIMITS[name].max, Number(a.limit) || LIMITS[name].def));
     const execute = makeToolExecutor(db, { getPrograms, getActiveProgram, ayudaIndice });
-    return String(await execute(name, args || {}));
+    return cap(String(await execute(name, a)));
   });
 }
 
@@ -340,6 +426,9 @@ const newId = (db, key) => {
   return id;
 };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Mismos ejercicios con las mismas series: el mismo entreno. Un cliente que reintenta tras un
+// corte de red no puede dejar dos (lo avisa el README de hevy-mcp: es el fallo típico).
+const huellaEntreno = (w) => JSON.stringify((w.exercises || []).map((e) => [String(e.name || '').trim().toLowerCase(), (e.sets || []).map((x) => `${x.kg ?? ''}x${x.reps ?? ''}`)]));
 
 /**
  * Aplica una tool de escritura a `db` (la muta). Devuelve { text } para el agente, o { error }.
@@ -356,8 +445,11 @@ export function applyWrite(db, name, args = {}, agentName = 'Agente', now = Date
   if (name === 'log_workout') {
     const raw = { ...args, date };
     const why = validateWorkout(raw);
-    if (why) return { error: `No se puede apuntar: ${why}.` };
-    const w = stamp({ id: newId(db, 'workouts'), ...normalizeWorkout(raw), phase: db.phase ?? 1, program: db.program || 'arete' });
+    if (why) return { error: `No se puede apuntar: ${why}. No se ha guardado nada.` };
+    const norm = normalizeWorkout(raw);
+    const igual = (db.workouts || []).find((x) => x?.date === norm.date && huellaEntreno(x) === huellaEntreno(norm));
+    if (igual) return { text: `Ya estaba apuntado (${igual.session} del ${igual.date}): no se ha duplicado. No hace falta repetir la llamada.`, unchanged: true };
+    const w = stamp({ id: newId(db, 'workouts'), ...norm, phase: db.phase ?? 1, program: db.program || 'arete' });
     (db.workouts ||= []).push(w);
     const series = w.exercises.reduce((n, e) => n + e.sets.length, 0);
     return { text: `Apuntado: ${w.session} del ${w.date}, ${w.exercises.length} ejercicio(s) y ${series} serie(s). Aparecerá en la app en su próxima sincronización.` };
@@ -365,28 +457,40 @@ export function applyWrite(db, name, args = {}, agentName = 'Agente', now = Date
   if (name === 'log_run') {
     const raw = { ...args, date };
     const why = validateRun(raw);
-    if (why) return { error: `No se puede apuntar: ${why}.` };
-    const r = stamp({ id: newId(db, 'runningLogs'), ...normalizeRun(raw), source: 'agent', program: db.runningProgram || '', week: db.runningWeek || 0 });
+    if (why) return { error: `No se puede apuntar: ${why}. No se ha guardado nada.` };
+    const norm = normalizeRun(raw);
+    const igual = (db.runningLogs || []).find((x) => x?.date?.slice(0, 10) === norm.date
+      && Math.abs((Number(x.distance) || 0) - norm.distance) < 0.05 && Math.abs((Number(x.duration) || 0) - norm.duration) < 5);
+    if (igual) return { text: `Ya estaba apuntada esa carrera del ${norm.date}: no se ha duplicado. No hace falta repetir la llamada.`, unchanged: true };
+    const r = stamp({ id: newId(db, 'runningLogs'), ...norm, source: 'agent', program: db.runningProgram || '', week: db.runningWeek || 0 });
     (db.runningLogs ||= []).push(r);
     return { text: `Apuntada: carrera del ${r.date}${r.distance ? `, ${r.distance} km` : ''}. Aparecerá en la app en su próxima sincronización.` };
   }
   // log_body
   const weight = Number(args.weight);
-  if (!(weight >= 20 && weight <= 400)) return { error: 'El peso tiene que estar en kg, entre 20 y 400.' };
-  const b = stamp({ id: newId(db, 'bodyLogs'), date, weight: Math.round(weight * 10) / 10 });
+  if (!(weight >= 20 && weight <= 400)) return { error: 'El peso tiene que estar en kg, entre 20 y 400. No se ha guardado nada.' };
+  const kg = Math.round(weight * 10) / 10;
+  if ((db.bodyLogs || []).some((x) => x?.date === date && Number(x.weight) === kg)) return { text: `Ya estaba apuntado: ${kg} kg el ${date}. No se ha duplicado.`, unchanged: true };
+  const b = stamp({ id: newId(db, 'bodyLogs'), date, weight: kg });
   (db.bodyLogs ||= []).push(b);
   return { text: `Apuntado: ${b.weight} kg el ${b.date}.` };
 }
 
 
 const TIPO = { propose_hybrid_plan: 'plan', propose_plan_edit: 'edit', propose_goal: 'goal' };
+const previewPayload = (db, tipo, args) => previewProposal(db, tipo, args, { getProgram: getProgramById }).payload ?? null;
 
 /** Las propuestas: validan contra el plan de esta db, se guardan pendientes y no tocan nada más. */
 function applyProposal(db, name, args, agentName, now) {
   if (name === 'withdraw_proposal') {
+    const ya = (db.planProposals || []).find((p) => p.id === String(args.id || '') && p.estado === 'retirada' && p.autor === agentName);
+    if (ya) return { text: `La propuesta ${ya.id} ya estaba retirada.`, unchanged: true };
     const r = withdrawProposal(db, String(args.id || ''), agentName, now);
     return r.error ? { error: `No se puede retirar: ${r.error}.` } : { text: `Retirada la propuesta ${r.proposal.id}.` };
   }
+  const igual = (db.planProposals || []).find((p) => p.autor === agentName && p.tipo === TIPO[name] && proposalState(p, now) === 'pendiente'
+    && JSON.stringify(p.payload) === JSON.stringify(previewPayload(db, TIPO[name], args)));
+  if (igual) return { text: `Esa propuesta ya está pendiente (${igual.id}): no se ha duplicado. Espera a que el atleta la revise; get_proposals dice qué pasó.`, unchanged: true };
   const r = addProposal(db, TIPO[name], args, { autor: agentName, now, getProgram: getProgramById });
   if (r.error) return { error: `No se puede proponer: ${r.error}.` };
   const p = r.proposal;

@@ -190,3 +190,36 @@ test('agente que planifica: lee el plan en estructura, propone y la propuesta qu
   const got = await rpc(e, token, 'prompts/get', { name: 'revision_semanal' });
   assert.match(got.body.result.messages[0].content.text, /get_week_review/);
 });
+
+test('anotaciones, salida estructurada, historiales cortos y escrituras que no duplican', async () => {
+  const e = env();
+  const a = await app(e);
+  const { token } = await mcpToken(e, a, { scopes: ['read', 'write'] });
+  const tools = Object.fromEntries((await rpc(e, token, 'tools/list')).body.result.tools.map((t) => [t.name, t]));
+  assert.equal(tools.get_snapshot.annotations.readOnlyHint, true);
+  assert.equal(tools.log_workout.annotations.readOnlyHint, false);
+  assert.equal(tools.log_workout.annotations.destructiveHint, false);
+  assert.equal(tools.propose_plan_edit.annotations.idempotentHint, true);
+  for (const n of ['get_next_prescription', 'get_load', 'get_week_review']) assert.ok(tools[n].outputSchema, n);
+  assert.match(tools.get_workouts.description, /Por defecto las 10 más recientes/);
+
+  const presc = await call(e, token, 'get_next_prescription');
+  assert.ok(!presc.isError, presc.content[0].text);
+  assert.ok(Array.isArray(presc.structuredContent.items) && presc.structuredContent.items.length > 0);
+  assert.ok(presc.structuredContent.items.every((i) => typeof i.porque === 'string'));
+  const load = await call(e, token, 'get_load');
+  assert.equal(load.structuredContent.semanas.length, 12);
+  assert.deepEqual(JSON.parse(load.content[0].text), load.structuredContent);
+
+  const w = { date: '2026-12-06', session: 'Sesión A', exercises: [{ name: 'Sentadilla', sets: [{ kg: '80', reps: '5' }] }] };
+  const antes = (await readBack(e, a)).workouts.length;
+  assert.ok(!(await call(e, token, 'log_workout', w)).isError);
+  const otra = await call(e, token, 'log_workout', w);
+  assert.match(otra.content[0].text, /no se ha duplicado/);
+  assert.equal((await readBack(e, a)).workouts.length, antes + 1);
+
+  const edit = { operations: [{ op: 'update_exercise', lane: 'strength', phase: 1, session: 'Sesión A', exercise_name: 'Sentadilla', changes: { sets: 4 } }], reason: 'Prueba.' };
+  assert.ok(!(await call(e, token, 'propose_plan_edit', edit)).isError);
+  assert.match((await call(e, token, 'propose_plan_edit', edit)).content[0].text, /ya está pendiente/);
+  assert.equal((await readBack(e, a)).planProposals.length, 1);
+});

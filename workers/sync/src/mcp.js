@@ -278,6 +278,7 @@ async function callTool(env, who, keys, name, args) {
       if (!db || !row) return text(NO_DATA, true);
       const r = await applyWrite(db, name, args, who.name);
       if (r.error) return text(r.error, true);
+      if (r.unchanged) return text(r.text);   // nada nuevo: ni cifrar ni guardar otra versión
       const body = await C.encrypt(keys, pid, JSON.stringify(rewrap(db)));
       const w = await writeBytes(env, { user: who.user, path: pid, name: row.name, body, size: body.length, ifMatch: row.etag, keepVersions: true });
       if (!w.error) return text(r.text);
@@ -290,6 +291,7 @@ async function callTool(env, who, keys, name, args) {
   if (!db) return text(NO_DATA, true);
   const out = await runRead(db, name, args);
   if (out == null) return text(`Tool desconocida: ${name}`, true);
+  if (typeof out === 'object') return { ...text(out.text), structuredContent: out.structured };
   return text(out);
 }
 

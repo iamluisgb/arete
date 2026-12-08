@@ -11,6 +11,48 @@ import { findExercises, explainExercise } from './exercise-catalog.js';
 import { listMemorias, upsertMemoria, deleteMemoria, loadMemorias, saveMemorias, MAX_MEMORIAS } from '../quiron-memory.js';
 import { buscarAyuda, cargarIndice, formatearAyuda } from './ayuda.js';
 
+/**
+ * Lo que toca hoy a cada ejercicio de la fase activa, en datos (el MCP lo devuelve estructurado;
+ * Quirón, en texto con formatPrescriptions). Un mismo ejercicio con el mismo objetivo en dos
+ * sesiones sale una vez: repetirlo es ruido.
+ * @returns {{ descarga: boolean, items: Array<{ sesion, ejercicio, plan, kg, reps, porque }> }}
+ */
+export function prescriptions(db, phases, program, nombre = '') {
+  const fase = phases?.[db.phase] || Object.values(phases || {})[0];
+  const q = String(nombre || '').toLowerCase().trim();
+  const descarga = isDeloadWeek(db);
+  const vistos = new Set();
+  const items = [];
+  for (const [sName, exercises] of Object.entries(fase?.sessions || {})) {
+    for (const ex of (exercises || [])) {
+      if (!ex.name || (q && !ex.name.toLowerCase().includes(q))) continue;
+      const clave = `${ex.name}|${ex.reps}`;
+      if (vistos.has(clave)) continue;
+      vistos.add(clave);
+      const p = nextPrescription(db, ex, program, descarga ? { deload: true, sets: deloadSets(ex.sets) } : {});
+      if (p.kind === 'off') continue;
+      items.push({ sesion: sName, ejercicio: ex.name, plan: `${ex.sets}×${ex.reps}`, kg: p.kg ?? null, reps: p.reps ?? null, porque: p.why });
+    }
+  }
+  return { descarga, items };
+}
+
+export function formatPrescriptions({ descarga, items }, nombre = '') {
+  if (!items.length) {
+    return nombre
+      ? `"${nombre}" no está en la fase activa del plan, o es un ejercicio sin objetivo de repeticiones (un aguante cronometrado, un AMRAP) al que no le corresponde una prescripción de carga.`
+      : 'Ningún ejercicio de la fase activa tiene una prescripción de carga.';
+  }
+  const L = [];
+  if (descarga) L.push('SEMANA DE DESCARGA del plan: menos series y algo menos de carga; la semana siguiente se retoma desde el peso de antes.');
+  for (const i of items) {
+    const carga = i.kg != null ? `${i.kg} kg` : 'sin carga externa';
+    const reps = i.reps != null ? ` × ${i.reps} reps` : '';
+    L.push(`[${i.sesion}] ${i.ejercicio} (plan ${i.plan}) → ${carga}${reps} — ${i.porque}`);
+  }
+  return L.join('\n');
+}
+
 export const QUIRON_TOOLS = [
   {
     type: 'function',
@@ -540,35 +582,8 @@ export function makeToolExecutor(db, deps = {}) {
     if (name === 'get_next_prescription') {
       const phases = progFns.getPrograms ? progFns.getPrograms() : null;
       if (!phases || !Object.keys(phases).length) return 'No hay programa de fuerza cargado.';
-      const fase = phases[db.phase] || Object.values(phases)[0];
-      const q = String(args.name || '').toLowerCase().trim();
       const program = progFns.getActiveProgram ? progFns.getActiveProgram() : undefined;
-
-      const L = [];
-      const vistos = new Set();
-      const deload = isDeloadWeek(db);
-      if (deload) L.push('SEMANA DE DESCARGA del plan: menos series y algo menos de carga; la semana siguiente se retoma desde el peso de antes.');
-      for (const [sName, exercises] of Object.entries(fase?.sessions || {})) {
-        for (const ex of (exercises || [])) {
-          if (!ex.name || (q && !ex.name.toLowerCase().includes(q))) continue;
-          // Un mismo ejercicio repetido en dos sesiones con el mismo objetivo tiene
-          // una sola prescripción: repetirla es ruido en el contexto.
-          const clave = `${ex.name}|${ex.reps}`;
-          if (vistos.has(clave)) continue;
-          vistos.add(clave);
-          const p = nextPrescription(db, ex, program, deload ? { deload: true, sets: deloadSets(ex.sets) } : {});
-          if (p.kind === 'off') continue;
-          const carga = p.kg != null ? `${p.kg} kg` : 'sin carga externa';
-          const reps = p.reps != null ? ` × ${p.reps} reps` : '';
-          L.push(`[${sName}] ${ex.name} (plan ${ex.sets}×${ex.reps}) → ${carga}${reps} — ${p.why}`);
-        }
-      }
-      if (!L.length) {
-        return q
-          ? `"${args.name}" no está en la fase activa del plan, o es un ejercicio sin objetivo de repeticiones (un aguante cronometrado, un AMRAP) al que no le corresponde una prescripción de carga.`
-          : 'Ningún ejercicio de la fase activa tiene una prescripción de carga.';
-      }
-      return L.join('\n');
+      return formatPrescriptions(prescriptions(db, phases, program, args.name), args.name);
     }
 
     if (name === 'get_program_detail') {

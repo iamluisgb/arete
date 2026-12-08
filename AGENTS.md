@@ -545,6 +545,12 @@ Polar, Worker de sync con cifrado de extremo a extremo, MCP con token). Lo que n
   de fábrica lo bifurca y `sameProgram` hace que el bloque y la semana sigan contando. Los prompts
   MCP `crear_plan_hibrido` y `revision_semanal` llevan el método; la revisión periódica la programa
   el agente, no la app.
+- **Herramientas del MCP pensadas para un LLM** (lo aprendido de intervals.icu, Runalyze, COROS y
+  hevy-mcp, 8-dic): cada tool lleva anotaciones (`readOnlyHint`; nada es destructivo); las escrituras
+  **no duplican** si el cliente reintenta (mismo entreno, carrera, peso o propuesta pendiente → «ya
+  estaba», sin guardar otra versión); `get_next_prescription`, `get_load` y `get_week_review` devuelven
+  `structuredContent` con su `outputSchema`; los historiales van más cortos que en Quirón (`LIMITS`) y
+  ninguna respuesta pasa de `MAX_CHARS` sin decir cómo acotarla.
 - **Tests**: `npm test` corre también `node --test workers/sync/test/`, y
   `tests/raiatech-sync.test.js` prueba el cliente contra el Worker real en proceso.
 - **Deploy del Worker**: `npx wrangler@4 deploy` en `workers/sync`. Secretos (`USER_SALT`, que no se
