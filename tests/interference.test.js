@@ -2,7 +2,7 @@
 // plan híbrido, paso 3). Puro: los programas se siembran con reindexCustomPrograms.
 // 2026-01-05 es lunes.
 import { describe, it, expect } from 'vitest';
-import { classifyStrength, classifyRun, typicalWeek, weekConflicts } from '../js/interference.js';
+import { classifyStrength, classifyRun, typicalWeek, weekConflicts, runOverflow } from '../js/interference.js';
 import { reindexCustomPrograms } from '../js/programs.js';
 
 const FUERZA = {
@@ -43,9 +43,9 @@ describe('clasificación por contenido', () => {
   });
 
   it('carrera: series o Z3+ es calidad; 75 min o 15 km seguidos es tirada larga; el calentamiento no cuenta', () => {
-    expect(classifyRun(CARRERA[1].sessions.Series)).toEqual({ quality: true, long: false });
-    expect(classifyRun(CARRERA[1].sessions.Suave)).toEqual({ quality: false, long: false });
-    expect(classifyRun(CARRERA[1].sessions['Rodaje largo'])).toEqual({ quality: false, long: true });
+    expect(classifyRun(CARRERA[1].sessions.Series)).toMatchObject({ quality: true, long: false });
+    expect(classifyRun(CARRERA[1].sessions.Suave)).toEqual({ quality: false, long: false, intervals: false });
+    expect(classifyRun(CARRERA[1].sessions['Rodaje largo'])).toEqual({ quality: false, long: true, intervals: false });
     expect(classifyRun([{ name: 'Calentamiento', mode: 'run-steady', duration: '20min', zone: 'Z4' }]).quality).toBe(false);
     expect(classifyRun([{ name: 'Tirada', mode: 'run-steady', distance: '18km', zone: 'Z2' }]).long).toBe(true);
   });
@@ -85,5 +85,16 @@ describe('weekConflicts', () => {
 
   it('sin programa de carrera no hay choques', () => {
     expect(weekConflicts(seedDb([1, 3, 5], [2], { runningProgram: '' }), LUN)).toEqual([]);
+  });
+});
+
+describe('runOverflow', () => {
+  it('avisa cuando la semana de carrera tiene más sesiones que días', () => {
+    expect(runOverflow(seedDb([1, 3, 5], [2, 6]))).toEqual({ sesiones: 3, dias: 2 });
+    expect(runOverflow(seedDb([1, 3, 5], [2, 4, 6]))).toBeNull();
+  });
+  it('sin plan de carrera o sin días, no hay nada que desbordar', () => {
+    expect(runOverflow(seedDb([1, 3, 5], [2], { runningProgram: '' }))).toBeNull();
+    expect(runOverflow(seedDb([1, 3, 5], []))).toBeNull();
   });
 });

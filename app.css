@@ -3551,15 +3551,24 @@ a:hover{opacity:.8}
 .goal-phase-now{grid-column:1/-1;justify-self:start;font:var(--type-label);letter-spacing:var(--track-label);text-transform:uppercase;
   background:var(--color-surface-1);color:var(--color-text-primary);border-radius:var(--radius-pill);padding:3px var(--sp-2)}
 .goal-proj{margin:0;font:var(--type-body)}
-.goal-week{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp-1);text-align:center}
-.goal-day{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
-.goal-day-letter{font:var(--type-label);color:var(--color-text-secondary)}
-.goal-day-chip{display:block;border-radius:var(--radius-sm);padding:var(--sp-2) 0;font:var(--type-caption);font-weight:600}
-.goal-day-chip--fuerza{background:var(--color-accent-wash)}
-.goal-day-chip--carrera{background:color-mix(in srgb,var(--color-domain-running) 10%,transparent)}
-.goal-day-chip--libre{background:var(--color-surface-2);color:var(--color-text-tertiary);font-weight:400}
-.goal-day-chip--fuerza.is-hard{background:var(--color-domain-strength);color:var(--color-action-ink-fg)}
-.goal-day-chip--carrera.is-hard{background:var(--color-domain-running);color:var(--color-action-ink-fg)}
+.week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;container-type:inline-size}
+.week-head{font:var(--type-label);color:var(--color-text-secondary);padding:var(--sp-1) 0;border-radius:var(--radius-sm)}
+.week-head.is-today{background:var(--color-surface-2);color:var(--color-text-primary);font-weight:700}
+.week-lane{grid-column:1/-1;font:var(--type-label);color:var(--color-text-secondary);text-align:left;margin-top:var(--sp-2)}
+.week-lane:empty{display:none}
+.week-cell{display:block;min-width:0;min-height:44px;border:0;border-radius:var(--radius-sm);padding:var(--sp-1) 0;font:var(--type-label);letter-spacing:0;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.week-cell--libre{background:var(--color-surface-2);cursor:default}
+.week-cell--fuerza{background:var(--color-accent-wash)}
+.week-cell--carrera{background:color-mix(in srgb,var(--color-domain-running) 10%,transparent)}
+.week-cell--fuerza.is-hard{background:var(--color-domain-strength);color:var(--color-action-ink-fg)}
+.week-cell--carrera.is-hard{background:var(--color-domain-running);color:var(--color-action-ink-fg)}
+.week-cell.is-clash{outline:2px dashed var(--color-state-warning);outline-offset:-2px}
+.week-cell.is-selected{box-shadow:0 0 0 2px var(--color-focus-ring)}
+.week-cell:focus-visible{outline:2px solid var(--color-focus-ring);outline-offset:1px}
+.week-empty{grid-column:1/-1;font:var(--type-caption);color:var(--color-text-secondary);background:var(--color-surface-2);border-radius:var(--radius-sm);padding:var(--sp-2) var(--sp-3);text-align:left}
+.week-detail{font:var(--type-caption);color:var(--color-text-secondary);margin:var(--sp-2) 0 0;min-height:1.45em}
+.week-warn{font:var(--type-caption);background:var(--color-warning-wash);border-radius:var(--radius-sm);padding:var(--sp-2) var(--sp-3);margin:var(--sp-2) 0 0}
+.week-warn .evidence-tag{margin-left:var(--sp-1)}
 
 /* Propuestas de un agente por MCP (js/ui/proposals-ui.js): el porqué arriba, el diff en
    lista y las acciones abajo. Sin barra lateral: la tarjeta es un panel más. */
@@ -3707,3 +3716,5 @@ a:hover{opacity:.8}
 /* Mini-preview de la próxima sesión en Ajustes → Programación semanal (F3). */
 .sched-preview{margin:calc(var(--sp-1)*-1) 0 var(--sp-2);font:var(--type-caption);
   font-weight:600;color:var(--color-accent-text)}
+/* Una cuadrícula de 7 columnas en 320 px deja celdas de ~35 px: la palabra baja un escalón y no se corta. */
+@container (max-width:300px){.week-cell{font-size:var(--fs-2xs);font-weight:500;letter-spacing:-.035em}}

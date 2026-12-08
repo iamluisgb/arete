@@ -271,15 +271,18 @@ Abre la hoja <code>.anim3d-sheet</code>: sala oscura, figura en mármol, ritmo y
   </section>
   <section class="panel">
     <h3 class="panel-title">Tu semana tipo</h3>
-    <ol class="goal-week" role="list">
-      <li class="goal-day"><span class="goal-day-letter">L</span><span class="goal-day-chip goal-day-chip--fuerza is-hard">F</span></li>
-      <li class="goal-day"><span class="goal-day-letter">M</span><span class="goal-day-chip goal-day-chip--carrera is-hard">C</span></li>
-      <li class="goal-day"><span class="goal-day-letter">X</span><span class="goal-day-chip goal-day-chip--carrera">R</span></li>
-      <li class="goal-day"><span class="goal-day-letter">J</span><span class="goal-day-chip goal-day-chip--fuerza">F</span></li>
-      <li class="goal-day"><span class="goal-day-letter">V</span><span class="goal-day-chip goal-day-chip--libre">–</span></li>
-      <li class="goal-day"><span class="goal-day-letter">S</span><span class="goal-day-chip goal-day-chip--carrera is-hard">L</span></li>
-      <li class="goal-day"><span class="goal-day-letter">D</span><span class="goal-day-chip goal-day-chip--libre">–</span></li>
-    </ol>
+    <div class="week-grid" role="table" aria-label="Semana por carriles">
+      <span class="week-lane" aria-hidden="true"></span>
+      <span class="week-head">L</span><span class="week-head is-today">M</span><span class="week-head">X</span><span class="week-head">J</span><span class="week-head">V</span><span class="week-head">S</span><span class="week-head">D</span>
+      <span class="week-lane">Fuerza</span>
+      <button type="button" class="week-cell week-cell--fuerza is-hard is-clash">Pierna</button><span class="week-cell week-cell--libre"></span><button type="button" class="week-cell week-cell--fuerza">Fuerza</button><span class="week-cell week-cell--libre"></span><button type="button" class="week-cell week-cell--fuerza is-selected">Fuerza</button><span class="week-cell week-cell--libre"></span><span class="week-cell week-cell--libre"></span>
+      <span class="week-lane">Carrera</span>
+      <span class="week-cell week-cell--libre"></span><button type="button" class="week-cell week-cell--carrera is-hard is-clash">Series</button><span class="week-cell week-cell--libre"></span><button type="button" class="week-cell week-cell--carrera">Suave</button><span class="week-cell week-cell--libre"></span><button type="button" class="week-cell week-cell--carrera is-hard">Larga</button><span class="week-cell week-cell--libre"></span>
+    </div>
+    <p class="week-detail">Viernes · Fuerza: Torso Hipertrofia</p>
+    <p class="week-warn">Tu plan de carrera tiene 4 sesiones esta semana y has elegido 3 días: una se pasa a la semana siguiente y la semana del plan dura más de siete días. <a href="#">Añade un día</a></p>
+    <p class="week-warn">«Pierna Fuerza» (pierna pesada) el día antes de «VAM - 12×200m»: muchos coaches dejan un día entre las dos. <span class="evidence-tag">Criterio de coach</span></p>
+    <p class="panel-note"><code>.week-*</code>: un carril por fila, lunes a domingo; lo duro con fondo lleno, el choque con contorno discontinuo; sin plan de carrera la fila es <code>.week-empty</code>.</p>
   </section>
   <p class="panel-note"><code>.goal-*</code>: fases con el fondo entero del color de su carril; el evento en tinta.</p>
 </div>

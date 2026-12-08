@@ -12,6 +12,7 @@
 
 import { getProgramById, getRunningPhases } from './programs.js';
 import { scheduleAll, PLAN_STRENGTH, PLAN_RUNNING } from './schedule.js';
+import { getScheduleConfig } from './schedule-config.js';
 
 // Ejercicios que vacían la pierna. Mismo criterio que el salto de 5 kg en
 // progression.js (HEAVY_PATTERN), más la prensa y la sentadilla búlgara.
@@ -51,13 +52,15 @@ export function classifyStrength(exercises) {
 /**
  * ¿Es una sesión de calidad (series, ritmo en Z3+) o una tirada larga
  * (75 min o 15 km en un solo bloque continuo)? Un rodaje suave no interfiere.
- * @returns {{ quality: boolean, long: boolean }}
+ * `intervals`: la calidad son series (y no un tempo o un ritmo sostenido).
+ * @returns {{ quality: boolean, long: boolean, intervals: boolean }}
  */
 export function classifyRun(segments) {
   const segs = (segments || []).filter(s => !CALMA.test(s?.name || ''));
   const quality = segs.some(s => s.mode === 'run-intervals' || ['Z3', 'Z4', 'Z5'].includes(s.zone) || !!s.pace);
   const long = segs.some(s => s.mode === 'run-steady' && (minutos(s.duration) >= 75 || km(s.distance) >= 15));
-  return { quality, long };
+  const intervals = segs.some(s => s.mode === 'run-intervals');
+  return { quality, long, intervals };
 }
 
 const DIA = 86400000;
@@ -116,4 +119,18 @@ export function weekConflicts(db, ref = new Date(), days = 7) {
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * ¿Tiene la semana de carrera más sesiones que días de carrera elegidos? La
+ * cola no pierde nada, pero lo que no cabe se va a la semana siguiente y la
+ * semana del plan dura más de siete días sin que nadie lo haya decidido.
+ * @returns {{ sesiones: number, dias: number } | null}
+ */
+export function runOverflow(db) {
+  if (!db?.runningProgram) return null;
+  const semana = getRunningPhases(db.runningProgram)?.[db.runningWeek || 1]?.sessions;
+  const sesiones = semana ? Object.keys(semana).length : 0;
+  const dias = getScheduleConfig(db)[PLAN_RUNNING].anchors.length;
+  return dias && sesiones > dias ? { sesiones, dias } : null;
 }

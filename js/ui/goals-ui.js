@@ -11,8 +11,9 @@ import {
   GOAL_TYPES, goalA, upcomingGoals, seasonPhases, currentPhase, weeksTo, limitingFit,
   projection, fmtTime, upsertGoal, removeGoal,
 } from '../goals.js';
-import { typicalWeek } from '../interference.js';
-import { PLAN_STRENGTH } from '../schedule.js';
+import { typicalWeek, weekConflicts, runOverflow } from '../interference.js';
+import { PLAN_STRENGTH, PLAN_RUNNING } from '../schedule.js';
+import { getScheduleConfig } from '../schedule-config.js';
 import { ROMAN } from '../domains.js';
 
 const DISTANCIAS = [[5, '5K'], [10, '10K'], [21.1, 'Media maratón'], [42.2, 'Maratón']];
@@ -140,32 +141,70 @@ function proyeccionHtml(db, g) {
   </section>`;
 }
 
-const LETRA = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+const DIAS = [['L', 'Lunes'], ['M', 'Martes'], ['X', 'Miércoles'], ['J', 'Jueves'], ['V', 'Viernes'], ['S', 'Sábado'], ['D', 'Domingo']];
 
-/** La semana tipo de los próximos 7 días: lo duro marcado. Recomendación: lo intenso, al principio. */
+/** Qué es la sesión, en una palabra que quepa en la celda, y si es dura. */
+function tipoSesion(e) {
+  if (e.plan === PLAN_STRENGTH) return e.heavyLegs ? ['Pierna', 'pierna pesada', true] : ['Fuerza', '', false];
+  if (e.long) return ['Larga', 'tirada larga', true];
+  if (e.quality) return e.intervals ? ['Series', 'series', true] : ['Ritmo', 'ritmo', true];
+  return ['Suave', 'rodaje suave', false];
+}
+
+/**
+ * «Tu semana tipo»: lunes a domingo, una fila por carril. Lo que cae en cada
+ * día de la semana son los siete días que vienen (un martes ya pasado enseña
+ * el del martes que viene), así que es la semana que se va a entrenar, no una
+ * plantilla teórica. Tocar una celda dice la sesión entera.
+ */
 function semanaHtml(db) {
-  let semana;
-  try { semana = typicalWeek(db); } catch { return ''; }
-  if (!semana.length) return '';
-  const dias = [];
-  const base = new Date(today() + 'T12:00:00');
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(base); d.setDate(base.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
-    const items = semana.filter(e => e.date === iso).map(e => {
-      const fuerza = e.plan === PLAN_STRENGTH;
-      const duro = fuerza ? e.heavyLegs : (e.quality || e.long);
-      const letra = fuerza ? 'F' : e.long ? 'L' : e.quality ? 'C' : 'R';
-      return `<span class="goal-day-chip goal-day-chip--${fuerza ? 'fuerza' : 'carrera'}${duro ? ' is-hard' : ''}" title="${esc(e.session)}">${letra}</span>`;
-    }).join('') || '<span class="goal-day-chip goal-day-chip--libre">–</span>';
-    dias.push(`<li class="goal-day"><span class="goal-day-letter">${LETRA[d.getDay()]}</span>${items}</li>`);
-  }
+  let semana, choques, desborde;
+  try { semana = typicalWeek(db); choques = weekConflicts(db); desborde = runOverflow(db); } catch { return ''; }
+  const cfg = getScheduleConfig(db);
+  const hayCarrera = !!db.runningProgram;
+  if (!semana.length && !hayCarrera) return '';
+  const hoy = new Date(today() + 'T12:00:00');
+  const hoyCol = (hoy.getDay() + 6) % 7;
+  const porCol = semana.reduce((m, e) => {
+    const d = new Date(e.date + 'T12:00:00');
+    (m[`${e.plan}:${(d.getDay() + 6) % 7}`] ||= []).push(e);
+    return m;
+  }, {});
+  const enChoque = new Set(choques.flatMap(c => [`${PLAN_STRENGTH}:${c.date}`, `${PLAN_RUNNING}:${c.runDate}`]));
+  const cabecera = DIAS.map(([l, nombre], i) => `<span class="week-head${i === hoyCol ? ' is-today' : ''}" role="columnheader" aria-label="${nombre}${i === hoyCol ? ', hoy' : ''}">${l}</span>`).join('');
+  const fila = (plan, nombre) => {
+    const celdas = DIAS.map(([, dia], i) => {
+      const es = porCol[`${plan}:${i}`] || [];
+      if (!es.length) return '<span class="week-cell week-cell--libre" role="cell"></span>';
+      const [corto, clase, duro] = tipoSesion(es[0]);
+      const choque = es.some(e => enChoque.has(`${plan}:${e.date}`));
+      const detalle = `${dia} · ${nombre}: ${es.map(e => e.session).join(' + ')}${clase ? ` · ${clase}` : ''}`;
+      return `<button type="button" class="week-cell week-cell--${plan === PLAN_STRENGTH ? 'fuerza' : 'carrera'}${duro ? ' is-hard' : ''}${choque ? ' is-clash' : ''}" role="cell" data-week-cell="${esc(detalle)}" aria-label="${esc(detalle)}">${corto}</button>`;
+    }).join('');
+    return `<span class="week-lane" role="rowheader">${nombre}</span>${celdas}`;
+  };
+  const vacio = (texto) => `<span class="week-lane" role="rowheader">Carrera</span><span class="week-empty" role="cell">${texto}</span>`;
+  const filaFuerza = cfg[PLAN_STRENGTH].anchors.length
+    ? fila(PLAN_STRENGTH, 'Fuerza')
+    : '<span class="week-lane" role="rowheader">Fuerza</span><span class="week-empty" role="cell">Sin días de fuerza. <a href="#ajustes/programacion">Elegir días</a></span>';
+  const filaCarrera = !hayCarrera ? vacio('Añade un plan de carrera para verlo aquí.')
+    : !cfg[PLAN_RUNNING].anchors.length ? vacio('Sin días de carrera. <a href="#ajustes/programacion">Elegir días</a>')
+      : fila(PLAN_RUNNING, 'Carrera');
+  const avisos = [
+    desborde ? `<p class="week-warn">Tu plan de carrera tiene ${desborde.sesiones} sesiones esta semana y has elegido ${desborde.dias} días: ${desborde.sesiones - desborde.dias === 1 ? 'una se pasa' : `${desborde.sesiones - desborde.dias} se pasan`} a la semana siguiente y la semana del plan dura más de siete días. <a href="#ajustes/programacion">Añade un día</a></p>` : '',
+    ...choques.map(c => `<p class="week-warn">${esc(c.text)} ${etiqueta(c.fuente)}</p>`),
+  ].join('');
   return `<section class="panel" aria-labelledby="goalWeekTitle">
     <h3 class="panel-title" id="goalWeekTitle">Tu semana tipo</h3>
-    <p class="panel-note">Lo intenso al principio de la semana y el volumen suave al final: llegas fresco a lo duro y lo largo no estropea la fuerza.</p>
-    <ol class="goal-week" role="list">${dias.join('')}</ol>
-    <p class="panel-note">F fuerza · C calidad (series, ritmo) · L tirada larga · R rodaje. Con fondo oscuro, lo duro. Los días se cambian en Ajustes → Programación semanal.</p>
-    ${etiqueta('coach')}
+    <div class="week-grid" role="table" aria-label="Semana por carriles">
+      <span class="week-lane" aria-hidden="true"></span>${cabecera}
+      ${filaFuerza}
+      ${filaCarrera}
+    </div>
+    <p class="week-detail" data-week-detail aria-live="polite">Toca un día para ver la sesión.</p>
+    ${avisos}
+    <p class="panel-note">Con fondo oscuro, lo duro: pierna pesada, series, ritmo y tirada larga. Mejor separados y al principio de la semana. Los días se cambian en <a href="#ajustes/programacion">Ajustes → Programación semanal</a>.</p>
+    ${choques.length ? '' : etiqueta('coach')}
   </section>`;
 }
 
@@ -228,6 +267,14 @@ export function handleGoalsEvent(e, db, rerender) {
   if (e.type === 'change' && form) {
     if (e.target.name === 'tipo') form.querySelector('[data-goal-carrera]').hidden = e.target.value !== 'carrera';
     if (e.target.name === 'distancia') form.querySelector('[data-goal-km]').hidden = e.target.value !== 'otra';
+    return true;
+  }
+  const celda = e.type === 'click' && e.target.closest?.('[data-week-cell]');
+  if (celda) {
+    const $d = celda.closest('.panel')?.querySelector('[data-week-detail]');
+    if ($d) $d.textContent = celda.dataset.weekCell;
+    celda.closest('.week-grid')?.querySelectorAll('.is-selected').forEach(x => x.classList.remove('is-selected'));
+    celda.classList.add('is-selected');
     return true;
   }
   const btn = e.target.closest?.('[data-goal]');

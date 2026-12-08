@@ -3,7 +3,7 @@ import { getActiveProgram, getCustomPrograms } from '../programs.js';
 import { formatRunDuration } from './running-helpers.js';
 import { getScheduleConfig, schedulePlan } from '../schedule.js';
 import { deloadEnabled, deloadShared } from '../plan.js';
-import { typicalWeek, weekConflicts } from '../interference.js';
+import { typicalWeek, weekConflicts, runOverflow } from '../interference.js';
 import { saveDB } from '../data.js';
 import * as LLM from '../ai/llm.js';
 import { isSyncConnected, syncProvider, getSyncDiag } from '../drive.js';
@@ -147,7 +147,9 @@ function renderTypicalWeek(db) {
       <div class="listrow-desc">${esc(partes.join(' — '))}</div></div>${aviso}</div>`;
   }).join('');
   const textos = choques.map(c => `<p class="panel-note">${esc(c.text)}</p>`).join('');
-  $el.innerHTML = filas + textos;
+  const d = runOverflow(db);
+  const desborde = d ? `<p class="week-warn">Tu plan de carrera tiene ${d.sesiones} sesiones esta semana y has elegido ${d.dias} días: ${d.sesiones - d.dias === 1 ? 'una se pasa' : `${d.sesiones - d.dias} se pasan`} a la semana siguiente. Marca otro día de carrera.</p>` : '';
+  $el.innerHTML = desborde + filas + textos;
 }
 
 /** Interruptor de la semana de descarga (db.settings.plan.deload, por defecto sí). */
