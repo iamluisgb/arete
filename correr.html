@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Areté Run</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Areté Run graba y guía las carreras de tu plan de Areté con el GPS del móvil.">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/icon-32.png">
+<!-- Ida a Areté Run (docs/PLAN-ARETE-RUN.md · R0). Con la app instalada, Android abre
+     esta URL en la app (App Link, /.well-known/assetlinks.json) y esta página no se ve.
+     Sin ella, se explica qué es y se enseña la sesión que llevaba el enlace (#s=). -->
+<style>
+  :root{--bg:#f4f2f0;--card:#fff;--ink:#1c1b1b;--soft:rgba(93,63,59,.70);--line:rgba(92,68,64,.12);--action:#1c1b1b;--action-ink:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#131313;--card:#1c1b1b;--ink:#e5e2e1;--soft:rgba(231,189,183,.66);--line:rgba(231,189,183,.12);--action:#e5e2e1;--action-ink:#131313}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:17px/1.6 'Inter',-apple-system,system-ui,sans-serif;padding:24px 16px}
+  main{max-width:34rem;width:100%}
+  img{width:64px;height:64px;border-radius:16px}
+  h1{font-size:clamp(1.75rem,6vw,2.5rem);line-height:1.15;letter-spacing:-.03em;margin:18px 0 8px}
+  p{color:var(--soft);margin:0 0 12px}
+  .sesion{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:20px 0}
+  .sesion h2{font-size:1.05rem;margin:0 0 4px;color:var(--ink)}
+  .sesion ol{margin:8px 0 0;padding-left:1.2em;color:var(--soft);font-size:.95rem}
+  .sesion li{overflow-wrap:anywhere}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  a{font-weight:600;text-decoration:none;border-radius:999px;padding:12px 22px}
+  .main{background:var(--action);color:var(--action-ink)}
+  .alt{color:var(--ink);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+  <main>
+    <img src="/assets/icons/icon-192.png" alt="">
+    <h1>Esta sesión se corre con Areté Run</h1>
+    <p>Areté Run es la app de Android que graba tus carreras con el GPS del móvil, también con la pantalla apagada, y te guía la sesión del plan por voz: series, recuperaciones y ritmos. Al terminar, la carrera vuelve sola a Areté.</p>
+    <p>Todavía no está publicada. Mientras tanto, registra la carrera a mano o importa el GPX de tu reloj en Entrenar → Carrera.</p>
+    <section class="sesion" id="sesion" hidden>
+      <h2 id="sesionNombre"></h2>
+      <p id="sesionMeta"></p>
+      <ol id="sesionTramos"></ol>
+    </section>
+    <div class="row">
+      <a class="main" href="/app.html#entrenar/carrera">Volver a Areté</a>
+    </div>
+  </main>
+<script type="module">
+  import { readHash, decodePayload, readSessionPayload, SESSION_PREFIX } from '/js/run-handoff.js';
+  const raw = readHash(location.hash, SESSION_PREFIX);
+  if (raw) {
+    try {
+      const s = readSessionPayload(await decodePayload(raw));
+      const tramo = t => [t.name, t.reps ? `${t.reps} ×` : '', t.distance || t.duration || '', t.pace || t.zone || '', t.recovery ? `rec. ${t.recovery}` : '']
+        .filter(Boolean).join(' ');
+      document.getElementById('sesionNombre').textContent = s.session;
+      document.getElementById('sesionMeta').textContent = [s.programName, s.weekName, s.deload ? 'descarga' : ''].filter(Boolean).join(' · ');
+      document.getElementById('sesionTramos').replaceChildren(...s.segments.map(t => Object.assign(document.createElement('li'), { textContent: tramo(t) })));
+      document.getElementById('sesion').hidden = false;
+    } catch { /* enlace roto: la página explica igual qué es Areté Run */ }
+  }
+</script>
+</body>
+</html>

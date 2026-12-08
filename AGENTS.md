@@ -235,6 +235,13 @@ tres sesiones al mismo peso. Dos fuentes de verdad para el mismo número es una 
 
 ## Running: se importa, no se trackea
 
+**Areté Run** (app nativa, [`docs/PLAN-ARETE-RUN.md`](docs/PLAN-ARETE-RUN.md)) habla con la PWA por
+el fragmento de la URL: ida `/correr#s=`, vuelta `app.html#run=`, formato en
+[`js/run-handoff.js`](js/run-handoff.js) y contrato en `tests/fixtures/run-handoff/` (la app tiene
+una copia: si cambias el formato, sube `v` y cambia los dos). Si la carrera no cabe en el enlace,
+llega como fichero por el `share_target` del manifiesto: el service worker guarda el POST en la
+caché `arete-compartido` (que la activación no borra) y abre `app.html#run-file`.
+
 Areté no compite en tracking GPS contra Strava y Garmin. El tracker se ofrece **solo donde el
 sistema operativo deja cumplirlo**, detrás de `canTrackRuns()` ([`js/platform.js`](js/platform.js)):
 en el wrapper nativo hay foreground service; en el navegador `watchPosition` se estrangula en

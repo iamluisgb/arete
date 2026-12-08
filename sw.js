@@ -1,6 +1,6 @@
 // Coherence: bump CACHE_NAME whenever ASSETS or the content of ANY file in it
 // changes — the SW is cache-first, so a stale name keeps serving old bytes.
-const CACHE_NAME = 'arete-v240';
+const CACHE_NAME = 'arete-v241';
 const ASSETS = [
   './',
   './app.html',
@@ -322,6 +322,8 @@ const ASSETS = [
   './js/goals.js',
   './js/ui/goals-ui.js',
   './js/week-review.js',
+  './js/run-handoff.js',
+  './js/ui/run-handoff-ui.js',
   './js/ui/week-review-ui.js',
   './js/plan-edit.js',
   './js/ui/proposals-ui.js',
@@ -363,7 +365,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== 'arete-compartido').map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -435,6 +437,25 @@ async function respuestaOffline(request) {
 self.addEventListener('fetch', event => {
   const url = event.request.url;
   if (!url.startsWith('http')) return;
+
+  // share_target (manifest.json): Areté Run comparte la carrera como fichero
+  // cuando no cabe en el enlace, y cualquier app puede compartir un GPX o TCX.
+  // El POST no llega a ningún servidor: se guarda el fichero en una caché propia
+  // y la app lo recoge en app.html#run-file (js/ui/run-handoff-ui.js).
+  if (event.request.method === 'POST' && new URL(url).pathname.endsWith('/compartir-carrera')) {
+    event.respondWith((async () => {
+      try {
+        const form = await event.request.formData();
+        const file = form.get('carrera');
+        if (file && typeof file.text === 'function') {
+          const cache = await caches.open('arete-compartido');
+          await cache.put('ultimo', new Response(await file.text(), { headers: { 'x-nombre': file.name || '' } }));
+        }
+      } catch { /* sin fichero: la app abre sin nada que recoger */ }
+      return Response.redirect(new URL('./app.html#run-file', self.location).href, 303);
+    })());
+    return;
+  }
 
   // Nunca cachear auth ni las APIs de Google (Drive lleva datos del usuario y
   // los tokens caducan).

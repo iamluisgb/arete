@@ -45,9 +45,38 @@ function revisarFuerza(db, w) {
   return { estado: completa ? 'hecha' : 'parcial', detalle: completa ? '' : `${hechos} de ${total} ejercicios` };
 }
 
+const ritmoSeg = (str) => {
+  const m = String(str || '').match(/(\d+):(\d{2})/);
+  return m ? +m[1] * 60 + +m[2] : null;
+};
+const fmtRitmo = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+/**
+ * Una sesión de series se juzga por series hechas y ritmo, no por volumen: diez
+ * 400 a ritmo con la recuperación andando duran menos de lo «planificado» y
+ * están hechas. Hace falta que la carrera traiga sus vueltas (Areté Run); un GPX
+ * no las trae y se juzga por volumen como cualquier carrera.
+ */
+function revisarSeries(segs, laps) {
+  const series = segs.filter(s => s?.mode === 'run-intervals');
+  const plan = series.reduce((n, s) => n + (Number(s.reps) || 1), 0);
+  const hechas = laps.filter(l => l.kind === 'work');
+  const n = hechas.length;
+  const metros = hechas.reduce((a, l) => a + (l.manual && l.planned ? l.planned : (l.distance || 0)), 0);
+  const tiempo = hechas.reduce((a, l) => a + (l.time || 0), 0);
+  const ritmo = metros > 0 ? tiempo / (metros / 1000) : null;
+  const objetivo = series.map(s => ritmoSeg(s.pace)).find(Boolean) || null;
+  const partes = [`${n} de ${plan} series`];
+  if (ritmo) partes.push(`a ${fmtRitmo(ritmo)} de media${objetivo ? ` (objetivo ${fmtRitmo(objetivo)})` : ''}`);
+  return { estado: n >= plan ? 'hecha' : 'parcial', detalle: partes.join(', ') };
+}
+
 /** Revisión de una carrera contra la sesión del plan que tiene asignada. */
-function revisarCarrera(db, l) {
+export function judgeRun(db, l) {
   const segs = l.session ? getRunningPhases(l.program || db.runningProgram || '')?.[l.week || db.runningWeek || 1]?.sessions?.[l.session] : null;
+  if (segs && Array.isArray(l.laps) && l.laps.some(x => x.kind === 'work') && segs.some(s => s?.mode === 'run-intervals')) {
+    return revisarSeries(segs, l.laps);
+  }
   const plan = segs ? plannedVolume(segs).min : 0;
   const real = Math.round((Number(l.duration) || 0) / 60);
   if (!plan || !real) return { estado: 'hecha', detalle: l.session ? '' : 'sin sesión del plan asignada' };
@@ -56,6 +85,7 @@ function revisarCarrera(db, l) {
   if (pct > REVIEW.tolerancia * 100) return { estado: 'hecha', detalle: `${real} min, +${pct} %: alargarla no la convierte en otra sesión` };
   return { estado: 'hecha', detalle: pct ? `${real} min (${pct > 0 ? '+' : ''}${pct} %), dentro de margen` : '' };
 }
+const revisarCarrera = judgeRun;
 
 /**
  * La semana natural anterior a la de `ref`: lo que se hizo con su estado y cuántas de las

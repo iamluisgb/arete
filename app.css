@@ -3725,3 +3725,6 @@ a:hover{opacity:.8}
 .plan-pair-name{font:var(--type-body);font-weight:600;overflow-wrap:anywhere}
 .plan-pair-meta{font:var(--type-caption);color:var(--color-text-secondary);overflow-wrap:anywhere}
 .plan-pair-days{white-space:nowrap}
+.handoff-dup{font:var(--type-caption);background:var(--color-warning-wash);border-radius:var(--radius-sm);padding:var(--sp-2) var(--sp-3);margin:0 0 var(--sp-2)}
+.handoff-actions{display:flex;gap:var(--sp-2);margin-top:var(--sp-4)}
+.handoff-actions .btn{flex:1}

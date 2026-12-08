@@ -66,7 +66,7 @@ sequenceDiagram
 
 ## Fases
 
-### R0 · La entrada en la PWA (2–3 días)
+### R0 · La entrada en la PWA (2–3 días) — hecha (8-dic)
 
 Lo que la PWA necesita para recibir a Areté Run. Se hace primero porque se prueba sin la app, con
 enlaces hechos a mano.
@@ -90,6 +90,16 @@ enlaces hechos a mano.
 
 *Hecho cuando*: un enlace `#run=` hecho a mano con una carrera de ejemplo entra en Areté asignado a
 la sesión del plan, y «Empezar» genera una sesión que se decodifica igual en un test.
+
+**Estado (8-dic):** hecho. `js/run-handoff.js` (codec, ida, vuelta; ruta en polilínea: una hora a
+un punto por segundo cabe bajo el tope) con los fixtures en `tests/fixtures/run-handoff/`, que son
+el contrato para Areté Run. `js/ui/run-handoff-ui.js` recibe `#run=` y el fichero compartido
+(`#run-file`, que deja el service worker al recibir el POST del `share_target`; acepta también GPX
+y TCX), propone la sesión y avisa de duplicados. Un GPX importado ofrece asignarse a la sesión que
+toca. «Empezar» de una carrera en Hoy abre `/correr#s=` **solo con `?run-preview=1`** hasta que la
+app exista (`=0` lo quita). `/.well-known/assetlinks.json` va con el paquete
+`com.raiatech.areterun` y **sin huella**: la del certificado de firma se pone en R1. La revisión
+semanal juzga las series por vueltas (`judgeRun` en `js/week-review.js`); sin vueltas, por volumen.
 
 ### R1 · Grabar (1 semana)
 

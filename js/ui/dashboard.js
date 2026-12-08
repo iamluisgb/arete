@@ -548,6 +548,11 @@ async function onScheduleClick(e) {
       if (trainBtn) nav.switchTab(trainBtn, db);
     };
     if (start.dataset.schedStart === PLAN_RUNNING) {
+      // Areté Run (vista previa): la sesión resuelta se va a la app nativa, que
+      // graba con el GPS en primer plano; el navegador lo estrangula en segundo plano.
+      let conApp = false;
+      try { conApp = localStorage.getItem('areteRunPreview') === '1'; } catch { /* sin almacenamiento */ }
+      if (conApp) { const handoff = await import('./run-handoff-ui.js'); await handoff.openInRunApp(db, session, today()); return; }
       // F1: la sesión exacta de hoy, por la misma ruta que "Iniciar esta
       // sesión" del plan de running (segmentos guiados + atribución).
       irAEntrenar('run');

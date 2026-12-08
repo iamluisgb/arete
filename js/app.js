@@ -1,5 +1,6 @@
 import { loadDB, saveDB, setOnSave, setOnQuotaError, setOnExternalChange, exportData, importData, applyImport, clearAllData } from './data.js';
 import { migrateFromHash } from './migrate-origin.js';
+import { initRunHandoff, takeRunHash, receiveRunHash, receiveSharedFile } from './ui/run-handoff-ui.js';
 import { requestPersistentStorage } from './persist.js';
 import { splitAndStoreRoutes } from './run-store.js';
 import { loadPrograms, setActiveProgram, getPrograms, getProgramList, validateProgram, importCustomProgram, deleteCustomProgram, getCustomPrograms } from './programs.js';
@@ -144,6 +145,12 @@ async function init() {
   // Datos que llegan del origen viejo (luisgonzalezbernal.com/arete) en el
   // fragmento de la URL. Va lo primero, antes de que nada dibuje: importar
   // después obligaría a recargar para que la pantalla dejara de mentir.
+  // Una carrera de Areté Run (#run=) o un fichero compartido (#run-file): se lee
+  // el fragmento ahora, antes de que la navegación por hash lo interprete, y se
+  // enseña al final, con los planes ya cargados.
+  const carreraRecibida = takeRunHash();
+  const ficheroCompartido = location.hash === '#run-file';
+  if (ficheroCompartido) history.replaceState(null, '', location.pathname + location.search);
   const migracion = await migrateFromHash(db, { applyImport });
   if (migracion.status === 'imported') {
     toast(`Datos traídos de la dirección anterior: ${migracion.detail}`, 'success');
@@ -395,6 +402,11 @@ async function init() {
   window.addEventListener('online', updateOnline);
   window.addEventListener('offline', updateOnline);
   updateOnline();
+
+  // Areté Run: la carrera recibida se enseña con todo ya pintado.
+  initRunHandoff(db);
+  if (carreraRecibida) receiveRunHash(db, carreraRecibida);
+  else if (ficheroCompartido) receiveSharedFile(db);
 }
 
 // === EVENT BINDING ===
@@ -489,6 +501,7 @@ function bindEvents() {
 
   restoreLastTab(db);
   irASeccionDesdeElHash(db);
+
   // Dentro de la app, cambiar solo el fragmento no recarga la página: sin este
   // oyente, un enlace a #perfil con la app ya abierta no llevaría a ningún sitio.
   window.addEventListener('hashchange', () => irASeccionDesdeElHash(db));

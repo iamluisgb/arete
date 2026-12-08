@@ -1,0 +1,223 @@
+{
+ "v": 1,
+ "kind": "run",
+ "id": "ar-2026-12-09-0715",
+ "date": "2026-12-09",
+ "start": "2026-12-09T07:15:00+01:00",
+ "distance": 8.48,
+ "duration": 2820,
+ "hr": 142,
+ "hrMax": 172,
+ "elevation": 18,
+ "cadence": 176,
+ "program": "mediaMaraton1h40",
+ "week": 3,
+ "session": "10×400m",
+ "laps": [
+  {
+   "kind": "segment",
+   "i": 0,
+   "name": "Calentamiento",
+   "time": 900,
+   "distance": 2700,
+   "pace": 333,
+   "hr": 128
+  },
+  {
+   "kind": "work",
+   "i": 1,
+   "name": "Serie",
+   "time": 100,
+   "distance": 395,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": true
+  },
+  {
+   "kind": "rest",
+   "i": 1,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 2,
+   "name": "Serie",
+   "time": 100,
+   "distance": 405,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": true
+  },
+  {
+   "kind": "rest",
+   "i": 2,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 3,
+   "name": "Serie",
+   "time": 100,
+   "distance": 395,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": true
+  },
+  {
+   "kind": "rest",
+   "i": 3,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 4,
+   "name": "Serie",
+   "time": 100,
+   "distance": 405,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": true
+  },
+  {
+   "kind": "rest",
+   "i": 4,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 5,
+   "name": "Serie",
+   "time": 100,
+   "distance": 395,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": false
+  },
+  {
+   "kind": "rest",
+   "i": 5,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 6,
+   "name": "Serie",
+   "time": 100,
+   "distance": 405,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": false
+  },
+  {
+   "kind": "rest",
+   "i": 6,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 7,
+   "name": "Serie",
+   "time": 100,
+   "distance": 395,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": false
+  },
+  {
+   "kind": "rest",
+   "i": 7,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "work",
+   "i": 8,
+   "name": "Serie",
+   "time": 100,
+   "distance": 405,
+   "planned": 400,
+   "pace": 250,
+   "hr": 165,
+   "hrMax": 172,
+   "manual": false
+  },
+  {
+   "kind": "rest",
+   "i": 8,
+   "name": "Recuperación",
+   "time": 90,
+   "distance": 180,
+   "hr": 135
+  },
+  {
+   "kind": "segment",
+   "i": 0,
+   "name": "Vuelta a la calma",
+   "time": 600,
+   "distance": 1500,
+   "pace": 400,
+   "hr": 120
+  }
+ ],
+ "rpe": 8,
+ "sensacion": "Piernas pesadas en las dos últimas: corté a 8.",
+ "hr5s": [
+  120,
+  125,
+  130,
+  140,
+  150,
+  160,
+  165,
+  170,
+  160,
+  140
+ ],
+ "gaps": [
+  [
+   1200,
+   1206
+  ]
+ ],
+ "partial": true,
+ "route": {
+  "lat": "{{tuFo@y@o@",
+  "lon": "tkrU_BqA{A",
+  "ele": "oxKOGH",
+  "t": "?III"
+ }
+}

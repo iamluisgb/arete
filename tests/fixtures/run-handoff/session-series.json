@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "kind": "session",
+  "program": "mediaMaraton1h40",
+  "programName": "Media Maratón 1h40",
+  "week": 3,
+  "weekName": "Semana 3",
+  "session": "10×400m",
+  "date": "2026-12-09",
+  "deload": false,
+  "segments": [
+    { "name": "Calentamiento", "mode": "run-steady", "duration": "15min", "zone": "Z2" },
+    { "name": "Series", "mode": "run-intervals", "reps": 10, "distance": "400m", "pace": "4:10/km", "recovery": "1min30 trote" },
+    { "name": "Vuelta a la calma", "mode": "run-steady", "duration": "10min", "zone": "Z1" }
+  ],
+  "zones": {
+    "pace": [{ "zone": "Z5", "max": 250 }, { "zone": "Z4", "max": 275 }, { "zone": "Z3", "max": 300 }, { "zone": "Z2", "max": 345 }, { "zone": "Z1", "max": null }],
+    "hr": [{ "zone": "Z1", "min": 0, "max": 114 }, { "zone": "Z2", "min": 114, "max": 133 }, { "zone": "Z3", "min": 133, "max": 152 }, { "zone": "Z4", "min": 152, "max": 171 }, { "zone": "Z5", "min": 171, "max": 190 }]
+  }
+}

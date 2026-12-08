@@ -1152,6 +1152,20 @@
   <button class="btn btn-outline" id="runManualCloseBtn" style="margin-top:8px;width:100%">Cancelar</button>
 </div></div>
 
+<!-- Carrera que llega de Areté Run (#run= o .json compartido): se asigna a su sesión
+     del plan antes de guardarla. js/ui/run-handoff-ui.js -->
+<div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="runHandoffTitle" id="runHandoffModal"><div class="modal">
+  <h3 id="runHandoffTitle">Carrera de Areté Run</h3>
+  <p class="modal-note" id="runHandoffSummary"></p>
+  <p class="handoff-dup" id="runHandoffDup" hidden></p>
+  <div class="mb"><label for="runHandoffSession">Sesión del plan</label><select id="runHandoffSession"></select></div>
+  <p class="modal-note" id="runHandoffHint"></p>
+  <div class="handoff-actions">
+    <button class="btn" type="button" id="runHandoffSave">Guardar carrera</button>
+    <button class="btn btn--ghost" type="button" id="runHandoffDiscard">Descartar</button>
+  </div>
+</div></div>
+
 <!-- Goal settings modal -->
 <div class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="runGoalModalTitle" id="runGoalModal"><div class="modal">
   <h3 id="runGoalModalTitle">Objetivo semanal</h3>

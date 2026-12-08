@@ -1535,10 +1535,7 @@ function initImport(db) {
 
   async function importOne(file) {
     try {
-      const act = parseActivity(await readFile(file), file.name);
-      const dup = findDuplicate(db, act);
-      if (dup && !confirm(`Ya tienes una carrera de ${act.date} de ${dup.distance.toFixed(2)} km. ¿Importarla igualmente?`)) return;
-      saveImportedRun(db, act);
+      importActivityText(db, await readFile(file), file.name);
     } catch (e) {
       toast(e instanceof ImportError ? e.message : 'No se pudo importar el fichero', 'error');
     }
@@ -1587,6 +1584,18 @@ function initImport(db) {
   }
 }
 
+/**
+ * Importa el texto de un GPX/TCX (desde el botón, al soltarlo o compartido con la
+ * PWA). Lanza ImportError si no se puede leer.
+ */
+export function importActivityText(db, text, name) {
+  const act = parseActivity(text, name);
+  const dup = findDuplicate(db, act);
+  if (dup && !confirm(`Ya tienes una carrera de ${act.date} de ${dup.distance.toFixed(2)} km. ¿Importarla igualmente?`)) return false;
+  saveImportedRun(db, act);
+  return true;
+}
+
 function saveImportedRun(db, act) {
   const log = {
     id: Date.now(),
@@ -1621,7 +1630,24 @@ function saveImportedRun(db, act) {
   track('Carrera importada', { formato: act.source || '?' });
 
   checkAndNotifyPRs(db, log);
-  toast(`Importada: ${act.distance.toFixed(2)} km`);
+  // Un GPX no dice qué sesión del plan era. Sin sesión no cuenta para la revisión
+  // semanal ni para pasar de semana: se propone la que toca, con un toque.
+  const toca = buildQueue(db, PLAN_RUNNING)[0];
+  if (toca) {
+    toast(`Importada: ${act.distance.toFixed(2)} km. ¿Era «${toca}»?`, 'info', {
+      action: 'Sí, asignar',
+      onAction: () => {
+        const segs = getRunningPhases(db.runningProgram)?.[db.runningWeek]?.sessions?.[toca];
+        log.session = toca;
+        if (segs) log.type = inferRunType(segs);
+        saveDB(db);
+        announceRunWeekAdvance(db, () => refreshRunning(db));
+        refreshRunning(db);
+      },
+    });
+  } else {
+    toast(`Importada: ${act.distance.toFixed(2)} km`);
+  }
   refreshRunning(db);
 }
 
@@ -2034,7 +2060,7 @@ function renderPRs(db) {
   });
 }
 
-function checkAndNotifyPRs(db, newLog) {
+export function checkAndNotifyPRs(db, newLog) {
   if (!newLog.distance || !newLog.pace) return;
 
   const oldPrs = computePersonalRecords({

@@ -41,6 +41,8 @@ const PUBLIC = [
   '_redirects', // /blueprints/* → /protocolos/* (301)
   'robots.txt',
   'sitemap.xml',
+  'correr.html',   // ida a Areté Run (App Link); sin la app, explica cómo tenerla
+  '.well-known',   // assetlinks.json: verifica el App Link de /correr
 ];
 
 const fromWorktree = process.argv.includes('--worktree');
@@ -102,7 +104,8 @@ await mkdir(dist, { recursive: true });
 for (const entry of PUBLIC) {
   await cp(join(src, entry), join(dist, entry), {
     recursive: true,
-    filter: (p) => !p.split('/').pop().startsWith('.'),
+    // Fuera los ficheros ocultos, salvo .well-known (assetlinks.json del App Link).
+    filter: (p) => { const n = p.split('/').pop(); return !n.startsWith('.') || n === '.well-known'; },
   });
 }
 
