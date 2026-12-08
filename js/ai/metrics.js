@@ -138,6 +138,26 @@ export function loadRatio(db, ref = new Date()) {
 }
 
 /**
+ * Minutos de carrera de los últimos 7 días contra la media semanal de los 28: el dato que
+ * enseña «Hoy» y la pantalla de carga. Es DESCRIPTIVO: el cociente agudo/crónico no predice
+ * lesiones (Impellizzeri 2020, https://pmc.ncbi.nlm.nih.gov/articles/PMC7534938); lo que se
+ * vigila para eso es la tirada más larga (js/run-spike.js).
+ * @returns {{ semana: number, media: number, pct: number|null }}
+ */
+export function runLoadDelta(db, ref = new Date()) {
+  let semana = 0, total = 0;
+  for (const r of (db.runningLogs || [])) {
+    const d = daysAgo(r.date, ref);
+    if (d < 0 || d >= 28) continue;
+    const min = (r.duration || 0) / 60;
+    total += min;
+    if (d < 7) semana += min;
+  }
+  const media = total / 4;
+  return { semana: Math.round(semana), media: Math.round(media), pct: media > 0 ? Math.round((semana / media - 1) * 100) : null };
+}
+
+/**
  * Agregados de un periodo de `days` días vs el periodo anterior de igual duración.
  * Para el informe: tonelaje, sesiones de fuerza, sesiones de running, km y minutos,
  * con el delta % de tonelaje y km respecto al periodo previo.

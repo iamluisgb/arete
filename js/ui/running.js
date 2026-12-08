@@ -19,7 +19,8 @@ import { renderRunProgress as _renderRunProgress } from './running-progress.js';
 import { initRunCalendar, renderRunCalendar } from './running-calendar.js';
 import { populateRunWeeks as _populateRunWeeks, renderAllWeekSessions as _renderAllWeekSessions, inferRunType, populateSumSessionSelect, updateRunContextBar, renderRunProgramModal, renderRunWeekModal, setOnStartSession, getNextPlanSession, buildSegmentBar, populateManualSessionSelect, announceRunWeekAdvance } from './running-plan.js';
 import { buildQueue, PLAN_RUNNING } from '../schedule.js';
-import { isRunDeloadWeek, deloadRunSegments } from '../plan.js';
+import { isRunDeloadWeek } from '../plan.js';
+import { planRunSegments } from './run-caps.js';
 
 // Re-export for backward compatibility
 export { formatPace, formatRunDuration, parseRunDuration, parseSegDuration, segModeToRunType };
@@ -2168,7 +2169,7 @@ export function startPlanSessionFromName(db, name) {
   const week = phases[db.runningWeek];
   const plan = week?.sessions?.[name];
   if (!plan || plan.length === 0) return false;
-  const segs = isRunDeloadWeek(db) ? deloadRunSegments(plan) : plan;
+  const segs = planRunSegments(db, db.runningWeek, name) || plan;
   activeSegments = segs;
   activeRunType = inferRunType(segs);
   activePlanSession = name;

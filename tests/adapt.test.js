@@ -295,11 +295,9 @@ describe('orden de las señales para la descarga (D4/D10)', () => {
     expect(adaptar({ db })).toEqual([]);
   });
 
-  it('ratio > 1,3 sostenido dos semanas, sin señales subjetivas, adelanta la descarga', () => {
+  it('un ratio > 1,3 sostenido ya NO propone descarga: el cociente no predice lesiones (Impellizzeri 2020)', () => {
     const db = { workouts: Array.from({ length: 14 }, (_, i) => entreno(i + 1)), runningLogs: [] };
-    const [a] = adaptar({ db });
-    expect(a.regla).toBe('descarga-ratio');
-    expect(a.propuesta.tipo).toBe('adelantar-descarga');
+    expect(adaptar({ db }).filter(a => a.nivel === 'plan')).toEqual([]);
   });
 });
 

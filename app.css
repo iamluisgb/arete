@@ -3445,6 +3445,21 @@ a:hover{opacity:.8}
 .dash-sched-hint-dismiss{background:none;border:none;padding:0 2px;cursor:pointer;
   font:inherit;font-weight:700;color:var(--color-text-tertiary);line-height:1}
 
+/* Aviso con explicación dentro de «Toca hoy» (tirada pico, interferencia): una tarjeta entera
+   con fondo, nunca una banda de acento. `--warn` para lo que pide decidir algo hoy. */
+.dash-alert{background:var(--color-surface-2);border-radius:var(--radius-md);padding:var(--sp-3);
+  display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-2)}
+.dash-alert--warn{background:var(--color-warning-wash)}
+.dash-alert-title{font:var(--type-body-strong);color:var(--color-text-primary)}
+.dash-alert-text{font:var(--type-caption);color:var(--color-text-primary);margin:0}
+.dash-alert-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.dash-sched-hint--stack{flex-direction:column;align-items:flex-start}
+.dash-sched-hint-note{color:var(--color-text-tertiary)}
+/* De dónde sale un consejo: «Evidencia» (estudios) o «Criterio de coach» (práctica). */
+.evidence-tag{align-self:flex-start;font:var(--type-label);letter-spacing:var(--track-label);text-transform:uppercase;
+  padding:3px var(--sp-2);border-radius:var(--radius-pill);background:var(--color-surface-1);color:var(--color-text-secondary)}
+.evidence-tag--evidencia{color:var(--color-domain-running)}
+
 /* Día pasado con ancla perdido (F4): contorno punteado rojo y chip tachado,
    distinto del punteado acento de los días futuros programados. */
 .cal-grid .cal-day.cal-day--missed{outline-color:var(--color-state-danger)}

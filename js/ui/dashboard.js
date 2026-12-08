@@ -6,6 +6,10 @@ import { maybeCelebrateLevelUp } from './share-editor.js';
 import { getProgramById, getRunningProgram } from '../programs.js';
 import { planStatus } from '../plan.js';
 import { weekConflicts } from '../interference.js';
+import { runSpike, fmtVolumen } from '../run-spike.js';
+import { runLoadDelta } from '../ai/metrics.js';
+import { planRunSegments, runCap, setRunCap } from './run-caps.js';
+import { toast } from './toast.js';
 import { scheduleDay, scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, usesDefaultAnchors, PLAN_STRENGTH, PLAN_RUNNING } from '../schedule.js';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34; // ~213.6 for r=34
@@ -301,8 +305,66 @@ function hintInterferencia(db) {
   const manana = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); })();
   const c = weekConflicts(db).find(x => [hoy, manana].includes(x.date) || [hoy, manana].includes(x.runDate));
   if (!c) return '';
-  return `<div class="dash-sched-hint">${esc(c.text)}
-    <button type="button" class="dash-sched-hint-link" data-sched-settings>Cambiar días</button>
+  const titulo = c.kind === 'mismo' ? 'Pierna pesada y carrera el mismo día' : 'Pierna pesada y carrera en días seguidos';
+  return `<div class="dash-alert">
+    <div class="dash-alert-title">${titulo}</div>
+    <p class="dash-alert-text">${esc(c.text)}</p>
+    ${etiquetaFuente(c.fuente)}
+    <div class="dash-alert-actions"><button type="button" class="btn btn--ghost btn--sm" data-sched-settings>Cambiar días</button></div>
+  </div>`;
+}
+
+/** Evidencia o criterio de coach: el atleta tiene que poder distinguir lo probado de lo opinado. */
+function etiquetaFuente(fuente) {
+  return fuente === 'evidencia'
+    ? '<span class="evidence-tag evidence-tag--evidencia">Evidencia</span>'
+    : '<span class="evidence-tag">Criterio de coach</span>';
+}
+
+/**
+ * Tirada pico (js/run-spike.js): la carrera de hoy o mañana pasa en más de un 10 % de la
+ * más larga del último mes. Propone recortarla al +10 %; aceptarlo cambia los segmentos de
+ * esa sesión (js/ui/run-caps.js) y se deshace con un toque. «Mantener» calla el aviso.
+ */
+function hintTiradaPico(db) {
+  if (!db.runningProgram) return '';
+  const hoy = today();
+  const e = scheduleAll(db, new Date(), { horizonDays: 1 }).find(x => x.plan === PLAN_RUNNING);
+  if (!e) return '';
+  const week = db.runningWeek || 1;
+  const cap = runCap(db, week, e.session);
+  const spike = runSpike(db, planRunSegments(db, week, e.session, { cap: false }) || []);
+  if (!spike || (cap && cap.mantener)) return '';
+  const cuando = e.date === hoy ? 'de hoy' : 'de mañana';
+  const sesion = esc(e.session);
+  if (cap) {
+    return `<div class="dash-sched-hint">«${sesion}» recortada a ${esc(fmtVolumen(cap.tope, cap.unidad))} por el salto sobre tu carrera más larga del mes.
+      <button type="button" class="dash-sched-hint-link" data-run-cap="quitar" data-session="${sesion}">Deshacer</button>
+    </div>`;
+  }
+  const que = spike.unidad === 'km' ? 'la más larga' : 'la más larga en duración';
+  return `<div class="dash-alert dash-alert--warn">
+    <div class="dash-alert-title">«${sesion}» ${cuando}: más larga que nada este mes</div>
+    <p class="dash-alert-text">Son ${esc(fmtVolumen(spike.plan, spike.unidad))}, un ${spike.pct} % más que ${que} de los últimos 30 días (${esc(fmtVolumen(spike.maxima, spike.unidad))}). Lo que más se asocia a lesión es ese salto en una sola salida, no el volumen de la semana.</p>
+    ${etiquetaFuente('evidencia')}
+    <div class="dash-alert-actions">
+      <button type="button" class="btn btn--sm" data-run-cap="recortar" data-session="${sesion}" data-unidad="${spike.unidad}" data-tope="${spike.tope}">Dejarla en ${esc(fmtVolumen(spike.tope, spike.unidad))}</button>
+      <button type="button" class="btn btn--ghost btn--sm" data-run-cap="mantener" data-session="${sesion}">Mantener</button>
+    </div>
+  </div>`;
+}
+
+/**
+ * Carga de carrera de la semana contra la media de cuatro: un dato, no una alarma. Solo se
+ * dice cuando el cambio es grande (±25 %) y hay historia con la que comparar.
+ */
+function hintCargaSemana(db) {
+  const d = runLoadDelta(db);
+  if (d.pct == null || d.media < 30 || Math.abs(d.pct) < 25) return '';
+  const mas = d.pct > 0;
+  return `<div class="dash-sched-hint dash-sched-hint--stack">
+    <span>Esta semana corres un ${Math.abs(d.pct)} % ${mas ? 'más' : 'menos'} que tu media de las últimas 4 semanas.</span>
+    ${mas ? '<span class="dash-sched-hint-note">Es un dato, no una alarma: ese cociente no predice lesiones. Lo que vigilamos es la tirada más larga.</span>' : ''}
   </div>`;
 }
 
@@ -430,12 +492,29 @@ function renderSchedule(db) {
       <div class="dash-card-label">Toca hoy</div>
       ${contexto ? `<div class="dash-sched-context">${esc(contexto)}</div>` : ''}
     </div>
-    ${cuerpo}${atraso}${pend}${hintInterferencia(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
+    ${cuerpo}${atraso}${pend}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
   </div>`;
 }
 
 async function onScheduleClick(e) {
   if (!_schedDb) return;
+  const cap = e.target.closest('[data-run-cap]');
+  if (cap) {
+    const db = _schedDb;
+    const week = db.runningWeek || 1;
+    const name = cap.dataset.session;
+    const accion = cap.dataset.runCap;
+    if (accion === 'recortar') {
+      setRunCap(db, week, name, { unidad: cap.dataset.unidad, tope: Number(cap.dataset.tope) });
+      toast(`«${name}» recortada.`, 'success', { action: 'Deshacer', onAction: () => { setRunCap(db, week, name, null); renderSchedule(db); } });
+    } else if (accion === 'mantener') {
+      setRunCap(db, week, name, { mantener: true });
+    } else {
+      setRunCap(db, week, name, null);
+    }
+    renderSchedule(db);
+    return;
+  }
   const start = e.target.closest('[data-sched-start]');
   if (start) {
     const db = _schedDb;

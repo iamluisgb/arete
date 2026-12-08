@@ -485,8 +485,13 @@ ajuste bloquea entrenar y ninguno se aplica solo.
 - **Los umbrales viven en `ADAPT`**, un solo objeto, como `DELOAD_AFTER` en la progresión. Cada
 regla tiene su test en [`tests/adapt.test.js`](tests/adapt.test.js).
 - **Las señales de descarga se miran en orden y la primera que decide, decide** (D10): check-in y
-RPE, luego atascos de dos o más básicos, luego el `loadRatio`. No se promedian: un `loadRatio`
-bueno no compensa un «estoy reventado».
+RPE, luego atascos de dos o más básicos. No se promedian. **El `loadRatio` ya no decide nada**
+(8-dic): su poder para predecir lesiones es un artefacto estadístico (Impellizzeri 2020). Se
+enseña como dato; para lesiones se vigila la **tirada pico** ([`js/run-spike.js`](js/run-spike.js):
+una salida más de un 10 % sobre la más larga de 30 días, Frandsen 2025), que «Hoy» avisa y
+propone recortar (el recorte vive en `areteRunCaps`, [`js/ui/run-caps.js`](js/ui/run-caps.js)).
+- **Cada consejo dice de dónde sale**: `.evidence-tag` «Evidencia» o «Criterio de coach». La
+interferencia del mismo día (< 3 h) es evidencia; la de días seguidos, criterio de coach.
 - **«No sobrerreaccionar» es criterio, no cortesía**: agujetas por debajo de 6 no cambian nada, y
 un check-in bueno tampoco. Una regla que toca la sesión por cualquier cosa se deja de creer.
 - **Sustituir no es cambiar de nombre.** `findExercises({ evita })` solo mira nombres y

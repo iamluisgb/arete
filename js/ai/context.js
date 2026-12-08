@@ -6,9 +6,11 @@
 
 import { formatPace, formatRunDuration, getPaceZones, getHRZones } from '../ui/running-helpers.js';
 import { computeProfile, ROMAN, LEVEL_NAMES, CALIBRATION_NOTE, levelText } from '../domains.js';
-import { scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig } from '../schedule.js';
-import { planStatus, planTimeline, deloadShared } from '../plan.js';
+import { scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, PLAN_RUNNING } from '../schedule.js';
+import { planStatus, planTimeline, deloadShared, isRunDeloadWeek, deloadRunSegments } from '../plan.js';
 import { weekConflicts } from '../interference.js';
+import { runSpike, fmtVolumen } from '../run-spike.js';
+import { getRunningPhases } from '../programs.js';
 import {
   e1rmByExercise, weeklySeries, loadRatio, recentPRs, bodyTrend,
   lastStrengthSessions, lastRuns, periodStats, runIntensitySplit, patternVolume,
@@ -176,6 +178,17 @@ export function buildSnapshot(db, prog = {}, ref = new Date()) {
     for (const c of choques) L.push(`  ${c.date}: ${c.text}`);
   }
 
+  // Tirada pico (js/run-spike.js): las carreras del plan de los próximos 7 días que pasan
+  // en más de un 10 % la más larga del último mes. Sin el recorte que el atleta pueda haber
+  // aceptado en la app (vive en su navegador): se dice el plan tal cual.
+  const semanaRun = getRunningPhases(db.runningProgram || '')?.[db.runningWeek || 1]?.sessions || {};
+  for (const e of scheduleAll(db, ref, { horizonDays: 6 }).filter(x => x.plan === PLAN_RUNNING)) {
+    const segs = semanaRun[e.session];
+    if (!segs) continue;
+    const sp = runSpike(db, isRunDeloadWeek(db, ref) ? deloadRunSegments(segs) : segs, ref);
+    if (sp) L.push(`TIRADA PICO ${e.date}: «${e.session}» son ${fmtVolumen(sp.plan, sp.unidad)}, +${sp.pct} % sobre la más larga de 30 días (${fmtVolumen(sp.maxima, sp.unidad)}). La app propone dejarla en ${fmtVolumen(sp.tope, sp.unidad)} (Frandsen 2025: el salto en una sola salida es lo que más se asocia a lesión).`);
+  }
+
   // Perfil de los 7 dominios — el núcleo del producto (ver AGENTS.md y js/domains.js).
   //
   // Estaba ausente del contexto: Quirón no tenía ni snapshot ni herramienta que lo
@@ -218,7 +231,7 @@ export function buildSnapshot(db, prog = {}, ref = new Date()) {
   // Carga aguda vs crónica
   const lr = loadRatio(db, ref);
   if (lr.ratio != null) {
-    L.push(`CARGA 7d vs media 28d: ratio ${lr.ratio} (${lr.ratio > 1.3 ? 'pico de carga — precaución' : lr.ratio < 0.8 ? 'semana suave' : 'rango normal'})`);
+    L.push(`CARGA 7d vs media 28d: ratio ${lr.ratio} (${lr.ratio > 1.3 ? 'semana más cargada de lo habitual' : lr.ratio < 0.8 ? 'semana suave' : 'rango normal'}; dato descriptivo, NO predice lesiones: no lo uses para avisar de riesgo)`);
   }
 
   // Volumen por patrón de movimiento (28d) — calculado en JS vía la ontología (F4).
@@ -344,7 +357,7 @@ export function buildReport(db, prog = {}, { period = 'week', ref = new Date() }
   // Señal de descarga
   const lr = loadRatio(db, ref);
   if (lr.ratio != null) {
-    L.push(`Carga aguda 7d vs media 28d: ratio ${lr.ratio} (${lr.ratio > 1.3 ? 'PICO — considerar descarga' : lr.ratio < 0.8 ? 'semana suave' : 'rango normal'})`);
+    L.push(`Carga aguda 7d vs media 28d: ratio ${lr.ratio} (${lr.ratio > 1.3 ? 'más cargada de lo habitual' : lr.ratio < 0.8 ? 'semana suave' : 'rango normal'}; descriptivo, no predice lesiones)`);
   }
 
   // PRs y peso

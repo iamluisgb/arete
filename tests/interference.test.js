@@ -57,11 +57,12 @@ describe('weekConflicts', () => {
     const c = weekConflicts(seedDb([1], [2]), LUN);
     expect(c).toHaveLength(1);
     expect(c[0]).toMatchObject({ kind: 'antes', date: '2026-01-05', strength: 'Pierna', run: 'Series', runDate: '2026-01-06' });
-    expect(c[0].text).toContain('Mejor dejar un día');
+    expect(c[0].text).toContain('muchos coaches dejan un día');
+    expect(c[0].fuente).toBe('coach');
   });
 
   it('el mismo día también avisa', () => {
-    expect(weekConflicts(seedDb([1], [1]), LUN)[0]).toMatchObject({ kind: 'mismo', date: '2026-01-05' });
+    expect(weekConflicts(seedDb([1], [1]), LUN)[0]).toMatchObject({ kind: 'mismo', fuente: 'evidencia', date: '2026-01-05' });
   });
 
   it('tirada larga el día antes de la pierna pesada: aviso de «después»', () => {

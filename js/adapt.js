@@ -31,7 +31,6 @@ export const ADAPT = {
   rpeFacil: 7,
   rpeDiaFacil: 4,
   durosSeguidos: 3,
-  ratioAlto: 1.3,
   ratioBajo: 0.8,
   semanasBajo: 2,
 };
@@ -370,15 +369,11 @@ function ratios(db, ref) {
   return { hoy, antes };
 }
 
-/** `loadRatio` > 1,3 dos semanas seguidas, cuando las subjetivas no han decidido (D10). */
-function reglaDescargaPorRatio(db, ref) {
-  const { hoy, antes } = ratios(db, ref);
-  if (hoy == null || antes == null) return null;
-  if (hoy <= ADAPT.ratioAlto || antes <= ADAPT.ratioAlto) return null;
-  return proposicion('descarga-ratio',
-    `Carga aguda/crónica en ${hoy} y ${antes}: por encima de ${ADAPT.ratioAlto} dos semanas seguidas. `
-    + 'Sin check-in ni RPE que digan lo contrario, toca descargar.');
-}
+// El `loadRatio` alto YA NO propone descarga (8-dic-2026): la capacidad del cociente
+// agudo/crónico para predecir lesiones es un artefacto estadístico (Impellizzeri 2020,
+// https://pmc.ncbi.nlm.nih.gov/articles/PMC7534938). Se enseña como dato en «Hoy» y en la
+// carga; las descargas las deciden el check-in, el RPE, los atascos y el calendario. Lo que se
+// vigila para lesiones es la tirada más larga (js/run-spike.js).
 
 /** Ratio < 0,8 dos semanas sin que ninguna sea de descarga: se pierde forma (D6). */
 function reglaPerdidaDeForma(db, ref) {
@@ -404,7 +399,7 @@ function reglaPerdidaDeForma(db, ref) {
 const proposicion = (regla, porque) => ({
   regla,
   nivel: 'plan',
-  origen: regla.includes('ratio') ? 'ratio' : regla.includes('atascos') ? 'historial' : 'checkin',
+  origen: regla.includes('atascos') ? 'historial' : 'checkin',
   porque,
   propuesta: { tipo: 'adelantar-descarga', resumen: 'Adelantar la descarga a esta semana.' },
 });
@@ -545,8 +540,7 @@ export function adaptPlan({ sesionHoy = [], estado = [], db = {}, ref = new Date
   // Las señales de descarga se miran en orden y la primera que decide, decide (D10):
   // nada de promediar ni de sumar dos propuestas que dicen lo mismo por vías distintas.
   const descarga = reglaDescargaPorRecuperacion(estado, db, hoy, ref)
-    || reglaDescargaPorAtascos(sesionHoy, db)
-    || reglaDescargaPorRatio(db, ref);
+    || reglaDescargaPorAtascos(sesionHoy, db);
   if (descarga) ajustes.push(descarga);
 
   const perdida = reglaPerdidaDeForma(db, ref);

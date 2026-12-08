@@ -81,12 +81,19 @@ export function typicalWeek(db, ref = new Date(), days = 7) {
   ));
 }
 
+// Lo que dice la evidencia (Petré 2021, Schumann 2022): la fuerza de pierna se resiente
+// cuando fuerza y carrera van en la misma sesión o casi seguidas; con más de 2-3 h de margen,
+// la pérdida desaparece. Los avisos de días seguidos son criterio de coach, no de ensayos, y
+// lo dicen (`fuente`).
+export const SEPARACION_H = 3;
+
 /**
- * Choques de la semana tipo. Tres reglas, las que aplicaría un preparador:
+ * Choques de la semana tipo. Tres reglas, las que aplicaría un preparador. `fuente`:
+ * 'evidencia' (mismo día) o 'coach' (días seguidos), y la app las enseña distinto.
  *  - 'antes':   pierna pesada el día antes de series o de la tirada larga.
  *  - 'mismo':   pierna pesada el mismo día que series o la tirada larga.
  *  - 'despues': tirada larga el día antes de la pierna pesada.
- * @returns {Array<{ kind, date, strength, run, runDate, text }>}
+ * @returns {Array<{ kind, fuente, date, strength, run, runDate, text }>}
  */
 export function weekConflicts(db, ref = new Date(), days = 7) {
   const semana = typicalWeek(db, ref, days);
@@ -97,14 +104,14 @@ export function weekConflicts(db, ref = new Date(), days = 7) {
     for (const c of carreras) {
       const que = c.long ? 'la tirada larga' : 'las series';
       if (c.date === f.date) {
-        out.push({ kind: 'mismo', date: f.date, strength: f.session, run: c.session, runDate: c.date,
-          text: `«${f.session}» (pierna pesada) y «${c.session}» el mismo día: si no puedes separarlas 6 horas o más, haz primero la que más te importe esta semana.` });
+        out.push({ kind: 'mismo', fuente: 'evidencia', date: f.date, strength: f.session, run: c.session, runDate: c.date,
+          text: `«${f.session}» (pierna pesada) y «${c.session}» el mismo día: haz primero la fuerza y deja al menos ${SEPARACION_H} horas antes de correr. Con menos margen, la que se resiente es la fuerza de pierna.` });
       } else if (c.date === sumaDias(f.date, 1)) {
-        out.push({ kind: 'antes', date: f.date, strength: f.session, run: c.session, runDate: c.date,
-          text: `«${f.session}» (pierna pesada) el día antes de «${c.session}»: llegarás a ${que} con las piernas cargadas. Mejor dejar un día entre las dos.` });
+        out.push({ kind: 'antes', fuente: 'coach', date: f.date, strength: f.session, run: c.session, runDate: c.date,
+          text: `«${f.session}» (pierna pesada) el día antes de «${c.session}»: muchos coaches dejan un día entre las dos para llegar a ${que} con piernas. Los estudios solo miden pérdida dentro del mismo día.` });
       } else if (c.long && c.date === sumaDias(f.date, -1)) {
-        out.push({ kind: 'despues', date: f.date, strength: f.session, run: c.session, runDate: c.date,
-          text: `«${c.session}» (tirada larga) el día antes de «${f.session}» (pierna pesada): la sentadilla llega sin piernas. Mejor dejar un día entre las dos.` });
+        out.push({ kind: 'despues', fuente: 'coach', date: f.date, strength: f.session, run: c.session, runDate: c.date,
+          text: `«${c.session}» (tirada larga) el día antes de «${f.session}» (pierna pesada): muchos coaches dejan un día entre las dos para que la sentadilla no llegue sin piernas. Los estudios solo miden pérdida dentro del mismo día.` });
       }
     }
   }
