@@ -15,6 +15,7 @@ import { renderPlanSheet } from './plan-sheet.js';
 import { anim3dButton } from './exercise-pict.js';
 import { planMapHtml } from './plan-map.js';
 import { goalsHtml, handleGoalsEvent } from './goals-ui.js';
+import { proposalsHtml, handleProposalsEvent } from './proposals-ui.js';
 import { reviewHtml, loadHtml } from './week-review-ui.js';
 
 /** Update the phase name in the context bar */
@@ -210,13 +211,13 @@ function renderStrPlan(db) {
     // Arriba, la meta y la temporada (js/ui/goals-ui.js); debajo, el mapa de fases.
     const pintar = () => {
       const como = reviewHtml(db) + loadHtml(db);
-      $map.innerHTML = goalsHtml(db) + (como ? `<div class="goals">${como}</div>` : '') + planMapHtml(db);
+      $map.innerHTML = proposalsHtml(db) + goalsHtml(db) + (como ? `<div class="goals">${como}</div>` : '') + planMapHtml(db);
     };
     pintar();
-    $map.onsubmit = (e) => handleGoalsEvent(e, db, pintar);
+    $map.onsubmit = (e) => handleProposalsEvent(e, db, pintar) || handleGoalsEvent(e, db, pintar);
     $map.onchange = (e) => handleGoalsEvent(e, db, pintar);
     $map.onclick = (e) => {
-      if (handleGoalsEvent(e, db, pintar)) return;
+      if (handleProposalsEvent(e, db, pintar) || handleGoalsEvent(e, db, pintar)) return;
       const fase = e.target.closest('[data-map-phase]')?.dataset.mapPhase;
       if (!fase || !progs[fase]) return;
       $phase.value = fase;

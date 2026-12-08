@@ -28,7 +28,7 @@
 // componentes Y/M/D) y devuelven 'YYYY-MM-DD' local. Con refs de mediodía —
 // como usan el snapshot y los tests— coincide con la fecha UTC de toISOString.
 
-import { getRunningProgram } from './programs.js';
+import { getRunningProgram, sameProgram } from './programs.js';
 import { PLAN_STRENGTH, PLAN_RUNNING, SCHEDULE_DEFAULTS, getScheduleConfig } from './schedule-config.js';
 import { weekQueue, blockQueue } from './plan.js';
 
@@ -92,7 +92,7 @@ export function buildQueue(db, plan = PLAN_STRENGTH, ref = new Date()) {
   for (const item of source) {
     const name = item?.session || '';
     if (!name || !enPlan.has(name)) continue;
-    if ((item.program || '') !== (db.runningProgram || '')) continue;
+    if (!sameProgram(item.program || '', db.runningProgram || '')) continue;
     if (item.week && item.week !== (db.runningWeek || 1)) continue;
     // Una carrera hecha en la descarga compartida no cierra su semana del
     // programa: la descarga se intercala y esa semana se hace después.
@@ -195,7 +195,7 @@ export function scheduleMissed(db, ref = new Date(), lookbackDays = OVERDUE_LOOK
   // el bloque: lo que hay antes de él no se perdió.
   const program = db?.program || 'arete';
   const ultimo = (db?.workouts || [])
-    .filter(w => w?.date && !w.sessionId && (w.program || 'arete') === program && w.date < hoy)
+    .filter(w => w?.date && !w.sessionId && sameProgram(w.program || 'arete', program) && w.date < hoy)
     .map(w => w.date).sort().pop() || null;
   let inicio = desde;
   if (ultimo && ultimo >= toISO(desde)) {
@@ -240,7 +240,7 @@ export function advanceRunWeek(db) {
   if (!prog[String(actual + 1)]) return null;
   if (buildQueue(db, PLAN_RUNNING).length) return null;
   const enEsta = (db.runningLogs || []).some(l =>
-    l?.session && !l.deload && l.week === actual && (l.program || '') === (db.runningProgram || ''));
+    l?.session && !l.deload && l.week === actual && sameProgram(l.program || '', db.runningProgram || ''));
   if (!enEsta) return null;
   db.runningWeek = actual + 1;
   return { from: actual, to: actual + 1 };

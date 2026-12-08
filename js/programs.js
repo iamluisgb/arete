@@ -167,6 +167,19 @@ export function getProgramById(id) {
   return ALL_PROGRAMS[id] || ALL_RUNNING_PROGRAMS[id] || null;
 }
 
+/**
+ * El plan del que sale un custom bifurcado (`_forkedFrom`), o el propio id. Bifurcar un plan de
+ * fábrica para ajustarlo (Quirón o un agente por MCP) no empieza un plan nuevo: los entrenos
+ * guardados con el id de fábrica siguen contando para el bloque y para la cola de carrera.
+ */
+export function programRoot(id) {
+  return getProgramById(id)?._forkedFrom || id;
+}
+/** ¿Son el mismo plan, contando las bifurcaciones? */
+export function sameProgram(a, b) {
+  return a === b || programRoot(a) === programRoot(b);
+}
+
 const META_KEYS = new Set(['_meta', '_customId', '_forkedFrom', '_revisions']);
 /** @returns {string[]} claves de fase de un objeto-programa (sin metadatos) */
 export function programPhaseKeys(program) {
@@ -196,6 +209,9 @@ export function applyProgramProposal(db, proposal) {
   if (!Array.isArray(db.customPrograms)) db.customPrograms = [];
   const { program, basedOn } = proposal;
   const isRunning = program._meta?.sport === 'running';
+  // Editar el plan que se está haciendo no vuelve al principio: se conserva la fase o la semana
+  // de carrera (recortada si el plan nuevo es más corto). Un plan distinto sí empieza de cero.
+  const sigue = Boolean(basedOn) && sameProgram(basedOn, isRunning ? db.runningProgram : db.program);
   let id, action;
 
   if (basedOn && !isBuiltinProgram(basedOn)) {
@@ -223,11 +239,13 @@ export function applyProgramProposal(db, proposal) {
   }
 
   // Activar el plan resultante para que el resto de la app lo use.
+  const claves = programPhaseKeys(program).map(Number).filter(Number.isInteger);
   if (isRunning) {
-    db.runningProgram = id; db.runningWeek = 1;
+    db.runningProgram = id;
+    db.runningWeek = sigue ? Math.min(db.runningWeek || 1, Math.max(1, ...claves)) : 1;
   } else {
     db.program = id;
-    db.phase = parseInt(programPhaseKeys(program)[0]) || 1;
+    db.phase = sigue && claves.includes(db.phase) ? db.phase : (claves[0] || 1);
     setActiveProgram(id);
   }
   saveDB(db);

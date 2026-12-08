@@ -420,8 +420,9 @@ function bindEvents() {
   document.getElementById('shortcutsBtn')?.addEventListener('click', toggleShortcutSheet);
   // Quirón puede crear/editar planes: al aplicar o deshacer, refrescar la UI que
   // depende del programa activo (selector, fase, sesiones, sección visible, lista custom).
-  initQuiron(db, {
-    onProgramsChanged: () => {
+  // Un plan cambió (Quirón lo aplicó, o se aceptó una propuesta de un agente por MCP:
+  // js/ui/proposals-ui.js lanza 'arete:programs-changed').
+  const programsChanged = () => {
       updatePhaseUI(db);
       renderProgramSelector();
       renderCustomProgramsList();
@@ -432,7 +433,10 @@ function bindEvents() {
         populateSessions(db);
         refreshActiveSection(db);
       }
-    },
+  };
+  window.addEventListener('arete:programs-changed', programsChanged);
+  initQuiron(db, {
+    onProgramsChanged: programsChanged,
     // Empezar una sesión propuesta: misma puerta que el botón del Plan (avisa si
     // hay un entreno a medias) y salto a Fuerza → Actividad.
     onStartSession: (ref) => {
@@ -471,6 +475,8 @@ function bindEvents() {
       switchTrainMode(sub === 'carrera' ? 'run' : 'str', db);
     }
     switchTab(btn, db);
+    // #entrenar/plan: el plan con las propuestas pendientes de un agente.
+    if (destino === 'secTrain' && sub === 'plan') switchStrTab('strPlan', db);
     if (destino === 'secSettings' && sub) {
       const pagina = {
         zonas: 'setZones', planes: 'setPlans', programacion: 'setSchedule',

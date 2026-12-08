@@ -3561,6 +3561,21 @@ a:hover{opacity:.8}
 .goal-day-chip--fuerza.is-hard{background:var(--color-domain-strength);color:var(--color-action-ink-fg)}
 .goal-day-chip--carrera.is-hard{background:var(--color-domain-running);color:var(--color-action-ink-fg)}
 
+/* Propuestas de un agente por MCP (js/ui/proposals-ui.js): el porqué arriba, el diff en
+   lista y las acciones abajo. Sin barra lateral: la tarjeta es un panel más. */
+.proposal{display:flex;flex-direction:column;gap:var(--sp-2)}
+.proposal .evidence-tag{align-self:flex-start;background:var(--color-surface-2)}
+.proposal-why{margin:0;font:var(--type-body-strong);overflow-wrap:anywhere}
+.proposal-diff,.proposal-lines{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:var(--sp-1)}
+.proposal-diff li,.proposal-lines li{font:var(--type-body);overflow-wrap:anywhere}
+.proposal-lines li{font:var(--type-caption)}
+.proposal-reject{display:flex;flex-direction:column;gap:var(--sp-2)}
+.proposal-history summary{cursor:pointer}
+.proposal-revs{list-style:none;margin:var(--sp-2) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-1)}
+.proposal-rev{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);
+  background:var(--color-surface-2);border-radius:var(--radius-md);padding:var(--sp-2) var(--sp-3)}
+.proposal-rev-main{display:flex;flex-direction:column;min-width:0}
+
 /* La semana pasada y la carga (js/ui/week-review-ui.js). Estado por fondo de fila y por
    icono + palabra, nunca solo por color. */
 .review-summary{margin:0;font:var(--type-body-strong)}

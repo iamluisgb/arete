@@ -284,6 +284,32 @@ Abre la hoja <code>.anim3d-sheet</code>: sala oscura, figura en mármol, ritmo y
   <p class="panel-note"><code>.goal-*</code>: fases con el fondo entero del color de su carril; el evento en tinta.</p>
 </div>
 
+<h3>Propuesta de un agente (Plan y Hoy)</h3>
+<div class="goals proposals" style="max-width:var(--measure-form)">
+  <section class="panel proposal" aria-label="Ajuste del plan de Claude">
+    <p class="goal-eyebrow">Ajuste del plan · Claude · 8 dic</p>
+    <p class="proposal-why">Dos semanas sin completar la quinta serie de sentadilla al mismo peso: bajo a cuatro y mantengo la carga.</p>
+    <span class="evidence-tag">Criterio de coach</span>
+    <ul class="proposal-diff">
+      <li>Fuerza · Fase 2 · Sesión A: Sentadilla 5×3 → Sentadilla 4×3</li>
+      <li>Carrera · Semana 6 · Tirada larga con un nombre muy largo para ver que envuelve: Rodaje 1h30 Z2 → Rodaje 1h20 Z2</li>
+      <li>Carrera · días: M·J·D → M·J·S</li>
+    </ul>
+    <div class="goal-actions"><button type="button" class="btn btn--sm">Aceptar</button><button type="button" class="btn btn--ghost btn--sm">Rechazar</button></div>
+  </section>
+  <details class="panel proposal-history" open>
+    <summary class="panel-title">Versiones del plan</summary>
+    <ol class="proposal-revs" role="list"><li class="proposal-rev"><span class="proposal-rev-main"><span class="review-name">Fuerza · antes del 8 dic</span><span class="review-detail">Cambio de Claude · Mi fuerza</span></span><button type="button" class="btn btn--ghost btn--sm">Volver a esta</button></li></ol>
+  </details>
+  <div class="dash-alert">
+    <div class="dash-alert-title">Claude te propone un cambio en el plan</div>
+    <ul class="proposal-lines"><li>Fuerza · Fase 2 · Sesión A: Sentadilla 5×3 → Sentadilla 4×3</li></ul>
+    <p class="dash-alert-text">No cambia nada hasta que lo aceptes.</p>
+    <div class="dash-alert-actions"><button type="button" class="btn btn--sm">Revisar</button></div>
+  </div>
+  <p class="panel-note"><code>.proposal*</code>: el porqué, la fuente y el diff en líneas que se leen solas; en Hoy, el aviso corto con <code>.proposal-lines</code>.</p>
+</div>
+
 <h3>La semana pasada y la carga (Plan)</h3>
 <div class="goals" style="max-width:var(--measure-form)">
   <section class="panel">

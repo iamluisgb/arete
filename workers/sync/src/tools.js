@@ -15,11 +15,17 @@
 // carga los programas de ESA db y ejecuta sin soltar el turno a otra.
 
 import { QUIRON_TOOLS, QUIRON_WRITE_TOOLS, makeToolExecutor } from '../../../js/ai/tools.js';
-import { buildSnapshot } from '../../../js/ai/context.js';
-import { planStatus, planTimeline, hybridWeeks } from '../../../js/plan.js';
+import { buildSnapshot, goalsBlock } from '../../../js/ai/context.js';
+import { planStatus, planTimeline, hybridWeeks, blockQueue } from '../../../js/plan.js';
+import { lastWeekReview, weeklyLoad } from '../../../js/week-review.js';
+import { longestRecent } from '../../../js/run-spike.js';
+import { weekConflicts } from '../../../js/interference.js';
+import { adaptPlan } from '../../../js/adapt.js';
+import { upcomingGoals } from '../../../js/goals.js';
+import { activePlan, currentPlan, addProposal, withdrawProposal, proposalState, PROPOSAL, SOURCES } from '../../../js/plan-edit.js';
 import {
   loadPrograms, setActiveProgram, getPrograms, getProgramList, getAllPhases,
-  getRunningProgramList, getRunningPhases, getActiveProgram,
+  getRunningProgramList, getRunningPhases, getActiveProgram, getProgramById, isBuiltinProgram,
 } from '../../../js/programs.js';
 import { validateWorkout, normalizeWorkout, validateRun, normalizeRun } from '../../../js/data.js';
 import { SYNC_FILE_FORMAT, SYNC_FORMAT_VERSION } from '../../../js/sync/engine.js';
@@ -55,6 +61,36 @@ const EXTRA_READ = [
     name: 'get_plan',
     description: 'En qué punto del plan está el atleta (fase, semana del bloque, descarga) y lo que queda, fase a fase con fechas proyectadas y semana a semana con fuerza y carrera. Las fechas son una proyección: una semana se cierra al hacer sus sesiones, no al pasar el calendario.',
     inputSchema: EMPTY,
+  },
+  {
+    name: 'get_plan_detail',
+    description: 'El plan híbrido activo EN ESTRUCTURA, para poder editarlo: el programa de fuerza (fases con sus sesiones y ejercicios), el de carrera (semanas con sus sesiones y tramos), los días de cada carril (1 = lunes … 7 = domingo) y dónde está el atleta (fase y semana de fuerza, semana de carrera). Las fases, semanas y nombres de sesión que devuelve son los que usan las operaciones de propose_plan_edit. Léelo siempre antes de proponer un cambio.',
+    inputSchema: EMPTY,
+  },
+  {
+    name: 'get_week_review',
+    description: 'Lo que se hizo en las últimas semanas contra lo planificado: cada sesión como hecha (carrera a ±20 % de lo previsto; fuerza con series en todos los ejercicios) o parcial (con detalle, p. ej. "32 de 45 min"), y cuántas previstas quedaron sin hacer. Lo no hecho NO se arrastra a la semana siguiente. Es la base de una revisión semanal.',
+    inputSchema: { type: 'object', properties: { weeks: { type: 'integer', minimum: 1, maximum: 8, description: 'Cuántas semanas cerradas hacia atrás (1 por defecto: la pasada)' } } },
+  },
+  {
+    name: 'get_load',
+    description: 'Carga de las últimas 12 semanas en dos carriles que no se suman: minutos de carrera y series de fuerza por semana (con las de descarga marcadas), y la carrera más larga de los últimos 30 días. Para lesiones, la regla es no pasar más de un 10 % de esa carrera más larga en una sola salida (Frandsen 2025); el ratio agudo:crónico NO predice lesiones y no debe usarse para decidir.',
+    inputSchema: EMPTY,
+  },
+  {
+    name: 'get_goals',
+    description: 'Las metas del atleta (con su id, para propose_goal): fecha, prioridad (una sola A ordena la temporada), fases contadas hacia atrás desde la fecha (base, específico, taper), en cuál está, semanas que faltan, proyección de tiempo y si la meta trabaja su dominio más bajo.',
+    inputSchema: EMPTY,
+  },
+  {
+    name: 'get_adjustment_signals',
+    description: 'Lo que dice hoy el motor de ajuste de la app: descarga por atascos en los básicos o por recuperación, pérdida de forma tras un parón, días duros seguidos, y choques de interferencia de los próximos 7 días (pierna pesada junto a series o tirada larga). Parte de esto en vez de inventarte umbrales; cada señal trae su porqué.',
+    inputSchema: EMPTY,
+  },
+  {
+    name: 'get_proposals',
+    description: 'Tus propuestas de cambio del plan y qué pasó con cada una: pendiente, aceptada, rechazada (con la respuesta del atleta si la dio), retirada o caducada (pasan ' + PROPOSAL.caducaDias + ' días sin respuesta). Míralas antes de proponer otra: no repitas una pendiente ni insistas en una rechazada.',
+    inputSchema: { type: 'object', properties: { estado: { type: 'string', enum: ['pendiente', 'aceptada', 'rechazada', 'retirada', 'caducada'], description: 'Solo las de este estado' } } },
   },
 ];
 
@@ -104,12 +140,69 @@ export const WRITE_TOOLS = [
     },
   },
 ];
-const WRITE_NAMES = new Set(WRITE_TOOLS.map((t) => t.name));
+
+// Propuestas de plan (docs/PLAN-AGENTE-ENTRENADOR.md): no tocan el plan, quedan pendientes y el
+// atleta las acepta o rechaza en la app. Por eso no hace falta confirmar antes con él.
+const EXERCISE = { type: 'object', description: 'Un ejercicio de fuerza { name, sets, reps, kg?, rest?, type? } con name EXACTO de find_exercises, o un tramo de carrera { name, mode: "run-steady"|"run-intervals", duration?, distance?, reps?, recovery?, zone?, pace? }' };
+export const PROPOSAL_TOOLS = [
+  {
+    name: 'propose_hybrid_plan',
+    description: 'Propone un plan NUEVO completo: fuerza y/o carrera, los días de cada carril y, si hay, la meta A. Queda como propuesta: el atleta la ve en la app con el resumen y la acepta o la rechaza; al aceptarla empieza desde la fase 1 y la semana 1. Antes: get_snapshot (nivel y dominio más bajo), get_goals, get_load y find_exercises para cada ejercicio. Un programa de fuerza es { "_meta": { "name", "desc" }, "1": { "name", "desc", "weeks": 4-6, "sessions": { "Sesión A": [ejercicios] } }, "2": … }; uno de carrera es { "_meta": { "name", "desc", "sport": "running" }, "1": { "name": "Semana 1", "sessions": { "Rodaje": [tramos] } }, … } con una clave por semana. También vale el id de un plan de fábrica (get_program_detail).',
+    inputSchema: {
+      type: 'object',
+      required: ['name', 'reason'],
+      properties: {
+        name: { type: 'string', description: 'Nombre del plan, p. ej. "Media de marzo sin perder fuerza"' },
+        strength: { type: ['object', 'string'], description: 'Programa de fuerza completo, o el id de uno de fábrica. Omitir si el plan es solo de carrera.' },
+        running: { type: ['object', 'string'], description: 'Programa de carrera completo, o el id de uno de fábrica. Omitir si el plan es solo de fuerza.' },
+        days: { type: 'object', description: 'Días de cada carril, 1 = lunes … 7 = domingo', properties: { strength: { type: 'array', items: { type: 'integer' } }, running: { type: 'array', items: { type: 'integer' } } } },
+        goal: { type: 'object', description: 'Meta A opcional: { nombre, tipo (carrera|hyrox|fuerza|otra), fecha YYYY-MM-DD, distanciaKm (carrera), objetivo "h:mm:ss" }' },
+        reason: { type: 'string', description: 'Por qué, en una o dos frases que lea el atleta. Cita el dato (de get_week_review, get_load, get_adjustment_signals…), no una regla genérica.' },
+        source: { type: 'string', enum: SOURCES, description: 'De dónde sale: evidencia (estudios), coach (criterio de entrenador) o estimacion. coach por defecto.' },
+      },
+    },
+  },
+  {
+    name: 'propose_plan_edit',
+    description: 'Propone ajustar el plan ACTIVO con operaciones pequeñas (lee antes get_plan_detail). Queda pendiente hasta que el atleta la acepta en la app; al aceptarla se vuelve a aplicar sobre el plan de ese momento y se conserva la fase y la semana en curso. Operaciones (lane = "strength" | "running"; phase = número de fase de fuerza o de semana de carrera; session = nombre exacto de la sesión): update_exercise {lane, phase, session, exercise_name | index, changes: {campo: valor, o null para quitarlo}}; add_exercise {lane, phase, session, exercise, position?}; remove_exercise {lane, phase, session, exercise_name | index}; set_session {lane, phase, session, exercises} (crea o reemplaza); remove_session; rename_session {…, name}; update_phase {lane, phase, changes: {name, desc, weeks, deload}}; set_phase {lane, phase, name, desc?, weeks?, sessions} (crea o reemplaza); remove_phase {lane, phase} (renumera las siguientes); rename_plan {lane, name, desc?}; set_days {lane, days}. Si algo no encaja, el error dice qué operación y por qué.',
+    inputSchema: {
+      type: 'object',
+      required: ['operations', 'reason'],
+      properties: {
+        operations: { type: 'array', maxItems: PROPOSAL.maxOps, items: { type: 'object', required: ['op'], properties: { op: { type: 'string' }, lane: { type: 'string', enum: ['strength', 'running'] }, phase: { type: ['integer', 'string'] }, session: { type: 'string' }, exercise_name: { type: 'string' }, index: { type: 'integer' }, changes: { type: 'object' }, exercise: EXERCISE, exercises: { type: 'array', items: EXERCISE }, position: { type: 'integer' }, name: { type: 'string' }, desc: { type: 'string' }, weeks: { type: 'integer' }, deload: { type: 'boolean' }, sessions: { type: 'object' }, days: { type: 'array', items: { type: 'integer' } } } } },
+        reason: { type: 'string', description: 'Por qué, en una o dos frases que lea el atleta. Cita el dato (de get_week_review, get_load, get_adjustment_signals…), no una regla genérica.' },
+        source: { type: 'string', enum: SOURCES, description: 'De dónde sale: evidencia (estudios), coach (criterio de entrenador) o estimacion. coach por defecto.' },
+      },
+    },
+  },
+  {
+    name: 'propose_goal',
+    description: 'Propone crear, cambiar o quitar una meta (ids en get_goals). Una meta A nueva pasa las demás A a B. Queda pendiente hasta que el atleta la acepta.',
+    inputSchema: {
+      type: 'object',
+      required: ['reason'],
+      properties: {
+        action: { type: 'string', enum: ['upsert', 'remove'], description: 'upsert (crear o cambiar) por defecto' },
+        id: { type: 'string', description: 'Id de la meta a cambiar o quitar; omitir para una nueva' },
+        goal: { type: 'object', description: '{ nombre, tipo (carrera|hyrox|fuerza|otra), fecha YYYY-MM-DD, prioridad A|B|C, distanciaKm, objetivo "h:mm:ss" }; al cambiar, solo los campos que cambian' },
+        reason: { type: 'string', description: 'Por qué, en una o dos frases que lea el atleta. Cita el dato (de get_week_review, get_load, get_adjustment_signals…), no una regla genérica.' },
+        source: { type: 'string', enum: SOURCES, description: 'De dónde sale: evidencia (estudios), coach (criterio de entrenador) o estimacion. coach por defecto.' },
+      },
+    },
+  },
+  {
+    name: 'withdraw_proposal',
+    description: 'Retira una propuesta tuya que sigue pendiente (p. ej. porque los datos nuevos la dejan sin sentido).',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+  },
+];
+const PROPOSAL_NAMES = new Set(PROPOSAL_TOOLS.map((t) => t.name));
+const WRITE_NAMES = new Set([...WRITE_TOOLS, ...PROPOSAL_TOOLS].map((t) => t.name));
 
 /** Las tools que se anuncian: las de escritura solo con un token que puede escribir. */
 export function toolsFor({ canWrite }) {
   const read = [...EXTRA_READ, ...[...QUIRON_TOOLS, ...QUIRON_WRITE_TOOLS].filter((t) => READ_NAMES.has(t.function.name)).map(toMcp)];
-  return canWrite ? [...read, ...WRITE_TOOLS] : read;
+  return canWrite ? [...read, ...WRITE_TOOLS, ...PROPOSAL_TOOLS] : read;
 }
 
 // ---- Exclusión mutua dentro del isolate -----------------------------------------------------
@@ -163,6 +256,65 @@ function planText(db, ref = new Date()) {
   return L.join('\n');
 }
 
+
+// ---- Lectura para planificar (docs/PLAN-AGENTE-ENTRENADOR.md) ---------------------------------
+
+const DIA = 864e5;
+const dump = (o) => JSON.stringify(o, null, 1);
+
+const PLAN_READS = {
+  get_plan_detail(db, args, ref) {
+    const ids = activePlan(db);
+    const cur = currentPlan(db);
+    const st = planStatus(db, ref);
+    const lane = (id, extra, program) => (id ? { id, de_fabrica: isBuiltinProgram(id), bifurcado_de: getProgramById(id)?._forkedFrom || null, ...extra, programa: program } : null);
+    return dump({
+      plan: db.plan || null,
+      fuerza: lane(ids.strength, { fase_actual: db.phase, posicion: st ? { semana: st.week, de: st.weeks, tipo: st.kind, vuelta: st.cycle, descarga_en: st.deloadIn } : null }, cur.strength),
+      carrera: lane(ids.running, { semana_actual: db.runningWeek || 1 }, cur.running),
+      dias: ids.days,
+      notas: [
+        'dias: 1 = lunes … 7 = domingo.',
+        'Editar un plan de fábrica lo bifurca a uno propio al aceptarse; el bloque y la semana siguen contando.',
+        'Las fases de fuerza duran `weeks` semanas (4 si no) y llevan descarga detrás si duran 4 o más (`deload` lo fuerza o lo quita).',
+      ],
+    });
+  },
+  get_week_review(db, args, ref) {
+    const n = Math.max(1, Math.min(8, Number(args.weeks) || 1));
+    const semanas = [];
+    for (let i = 0; i < n; i++) semanas.push(lastWeekReview(db, new Date(ref.getTime() - i * 7 * DIA)));
+    return dump({ semanas: semanas.filter(Boolean), criterio: 'carrera hecha a ±20 % de lo planificado; fuerza hecha con series en todos los ejercicios. Lo no hecho no se arrastra.' });
+  },
+  get_load(db, args, ref) {
+    return dump({
+      semanas: weeklyLoad(db, 12, ref).map((w) => ({ lunes: w.weekStart, carrera_min: w.runMin, series_fuerza: w.sets, descarga: w.deload })),
+      carrera_mas_larga_30_dias: longestRecent(db, ref),
+      nota: 'La última semana es la que está en curso: no la compares en porcentaje con las cerradas.',
+    });
+  },
+  get_goals(db, args, ref) {
+    const metas = upcomingGoals(db, ref).map((g) => ({ id: g.id, nombre: g.nombre, tipo: g.tipo, fecha: g.fecha, prioridad: g.prioridad, distanciaKm: g.distanciaKm, objetivo: g.objetivo || null }));
+    if (!metas.length) return 'El atleta no tiene metas con fecha. Puedes proponer una con propose_goal o dentro de propose_hybrid_plan.';
+    return [...goalsBlock(db, ref), '', 'METAS (datos):', dump(metas)].join('\n');
+  },
+  get_adjustment_signals(db, args, ref) {
+    const siguiente = blockQueue(db, ref)[0];
+    const sesionHoy = siguiente ? getProgramById(db.program || 'arete')?.[String(db.phase)]?.sessions?.[siguiente] || [] : [];
+    const ajustes = adaptPlan({ sesionHoy, estado: [], db, ref }).map(({ regla, nivel, porque }) => ({ regla, nivel, porque }));
+    const interferencia = weekConflicts(db, ref).map((c) => ({ fecha: c.date, fuerza: c.strength, carrera: c.run, fuente: c.fuente, texto: c.text }));
+    return dump({ siguiente_sesion_de_fuerza: siguiente || null, ajustes, interferencia, nota: ajustes.length || interferencia.length ? '' : 'Nada que ajustar: no cambies el plan sin un motivo en los datos.' });
+  },
+  get_proposals(db, args) {
+    const now = Date.now();
+    const out = (db.planProposals || [])
+      .map((p) => ({ id: p.id, autor: p.autor, creada: new Date(p.creada).toISOString().slice(0, 10), tipo: p.tipo, estado: proposalState(p, now), resumen: p.resumen, motivo: p.motivo, fuente: p.fuente, respuesta_del_atleta: p.respuesta || null }))
+      .filter((p) => !args.estado || p.estado === args.estado)
+      .sort((a, b) => b.creada.localeCompare(a.creada));
+    return out.length ? dump(out) : 'No hay propuestas' + (args.estado ? ` en estado ${args.estado}.` : '.');
+  },
+};
+
 // ---- Lectura ----------------------------------------------------------------------------------
 
 /** Ejecuta una tool de lectura sobre `db`. Devuelve texto. */
@@ -170,6 +322,7 @@ export async function runRead(db, name, args = {}, ref = new Date()) {
   return withPrograms(db, async () => {
     if (name === 'get_snapshot') return buildSnapshot(db, progContext(db), ref);
     if (name === 'get_plan') return planText(db, ref);
+    if (Object.hasOwn(PLAN_READS, name)) return PLAN_READS[name](db, args || {}, ref);
     if (!READ_NAMES.has(name)) return null;
     const execute = makeToolExecutor(db, { getPrograms, getActiveProgram, ayudaIndice });
     return String(await execute(name, args || {}));
@@ -195,6 +348,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 export function applyWrite(db, name, args = {}, agentName = 'Agente', now = Date.now()) {
   if (!WRITE_NAMES.has(name)) return { error: `Tool desconocida: ${name}` };
+  if (PROPOSAL_NAMES.has(name)) return withPrograms(db, async () => applyProposal(db, name, args || {}, agentName, now));
   const date = String(args.date || today()).slice(0, 10);
   if (!ISO_DATE.test(date)) return { error: 'La fecha tiene que ser YYYY-MM-DD.' };
   const stamp = (item) => ({ ...item, uid: String(item.id), updatedAt: now, agent: agentName });
@@ -222,6 +376,21 @@ export function applyWrite(db, name, args = {}, agentName = 'Agente', now = Date
   const b = stamp({ id: newId(db, 'bodyLogs'), date, weight: Math.round(weight * 10) / 10 });
   (db.bodyLogs ||= []).push(b);
   return { text: `Apuntado: ${b.weight} kg el ${b.date}.` };
+}
+
+
+const TIPO = { propose_hybrid_plan: 'plan', propose_plan_edit: 'edit', propose_goal: 'goal' };
+
+/** Las propuestas: validan contra el plan de esta db, se guardan pendientes y no tocan nada más. */
+function applyProposal(db, name, args, agentName, now) {
+  if (name === 'withdraw_proposal') {
+    const r = withdrawProposal(db, String(args.id || ''), agentName, now);
+    return r.error ? { error: `No se puede retirar: ${r.error}.` } : { text: `Retirada la propuesta ${r.proposal.id}.` };
+  }
+  const r = addProposal(db, TIPO[name], args, { autor: agentName, now, getProgram: getProgramById });
+  if (r.error) return { error: `No se puede proponer: ${r.error}.` };
+  const p = r.proposal;
+  return { text: [`Propuesta ${p.id} guardada para que el atleta la revise en la app (Hoy y Entrenar → Plan). No cambia nada hasta que la acepte. Lo que verá:`, ...p.resumen.map((l) => `- ${l}`), '', 'Consulta qué pasó con get_proposals.'].join('\n') };
 }
 
 /** El wrapper del motor de sync (js/sync/engine.js · buildPayload) con la db cambiada. */

@@ -6,11 +6,10 @@
 // (`db.goals`, SYNC_KEYS) y se borran con tombstone.
 
 import { esc, today } from '../utils.js';
-import { saveDB, markDeleted } from '../data.js';
-import { newUid } from '../sync/schema.js';
+import { saveDB } from '../data.js';
 import {
   GOAL_TYPES, goalA, upcomingGoals, seasonPhases, currentPhase, weeksTo, limitingFit,
-  projection, fmtTime, validateGoal,
+  projection, fmtTime, upsertGoal, removeGoal,
 } from '../goals.js';
 import { typicalWeek } from '../interference.js';
 import { PLAN_STRENGTH } from '../schedule.js';
@@ -196,28 +195,16 @@ function guardar(db, form) {
   const tipo = f.get('tipo');
   const dist = f.get('distancia') === 'otra' ? parseFloat(String(f.get('km')).replace(',', '.')) : Number(f.get('distancia'));
   const id = form.dataset.goalForm;
-  const previa = (db.goals || []).find(x => x.id === id);
-  const g = {
-    ...(previa || {}),
-    id: previa?.id || newUid(),
-    nombre: String(f.get('nombre') || '').trim(),
+  const r = upsertGoal(db, {
+    ...(id !== 'nueva' ? { id } : {}),
+    nombre: String(f.get('nombre') || ''),
     tipo,
     fecha: String(f.get('fecha') || ''),
     prioridad: String(f.get('prioridad') || 'A'),
-    objetivo: tipo === 'carrera' ? String(f.get('objetivo') || '').trim() : '',
+    objetivo: tipo === 'carrera' ? String(f.get('objetivo') || '') : '',
     distanciaKm: tipo === 'carrera' ? dist : null,
-    desde: previa?.desde || today(),
-  };
-  const err = validateGoal(g);
-  if (err) return err;
-  g.uid = g.uid || g.id;
-  g.updatedAt = Date.now();
-  if (!Array.isArray(db.goals)) db.goals = [];
-  // Solo una A: la nueva A pasa las demás a B.
-  if (g.prioridad === 'A') {
-    for (const o of db.goals) if (o.id !== g.id && o.prioridad === 'A') { o.prioridad = 'B'; o.updatedAt = g.updatedAt; }
-  }
-  db.goals = [...db.goals.filter(x => x.id !== g.id), g];
+  });
+  if (r.error) return r.error;
   saveDB(db);
   return null;
 }
@@ -253,8 +240,7 @@ export function handleGoalsEvent(e, db, rerender) {
     const id = form?.dataset.goalForm;
     const g = (db.goals || []).find(x => x.id === id);
     if (!g || !confirm(`¿Quitar «${g.nombre}»?`)) return true;
-    db.goals = db.goals.filter(x => x.id !== id);
-    markDeleted(db, g.uid || g.id, 'goals');
+    removeGoal(db, id);
     saveDB(db);
     editando = null;
   }

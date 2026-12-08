@@ -1,6 +1,6 @@
 # Plan — un agente por MCP que diseña y ajusta el plan híbrido
 
-Fecha: 2026-12-08 · Estado: **propuesta, sin empezar** · Depende de: Areté Plus F3/F4 (MCP con
+Fecha: 2026-12-08 · Estado: **A1–A4 hechas (8-dic)**; A5 pendiente: probarlo desde claude.ai, medir la CPU por llamada y la página de ayuda · Depende de: Areté Plus F3/F4 (MCP con
 OAuth, desplegado), metas y revisión semanal (tandas 2 y 3, desplegadas el 8-dic).
 
 ## Qué queremos
@@ -146,8 +146,9 @@ para que cualquier cliente lo siga igual:
 - **El agente no ve la app**: si rechazo sin motivo no sabe por qué. El rechazo pide una frase,
   opcional pero a la vista.
 
-## Por decidir (Luis)
+## Decidido (Luis, 8-dic)
 
-1. ¿D1 tal cual (propone y yo acepto), o escritura directa con deshacer desde el principio?
-2. ¿Revisión semanal programada cada lunes (Claude o Hermes) o solo a demanda?
-3. ¿Entra en Plus (solo con licencia, como el resto del MCP)? Propuesta: sí.
+1. **D1 tal cual**: el agente propone y yo acepto en la app.
+2. **La revisión periódica se configura en el agente** (tarea programada en Claude o Hermes). Areté
+   solo ofrece las tools y el prompt de revisión.
+3. **Entra en Plus**: mismas condiciones que el resto del MCP (licencia y token).

@@ -148,3 +148,45 @@ test('applyWrite valida antes de tocar la db', () => {
   assert.equal(db.workouts.length + db.bodyLogs.length, 0);
   assert.equal(toolsFor({ canWrite: false }).some((t) => t.name.startsWith('log_')), false);
 });
+
+test('agente que planifica: lee el plan en estructura, propone y la propuesta queda pendiente en la db', async () => {
+  const e = env();
+  const a = await app(e);
+  const { token } = await mcpToken(e, a, { scopes: ['read', 'write'] });
+  const names = (await rpc(e, token, 'tools/list')).body.result.tools.map((t) => t.name);
+  for (const n of ['get_plan_detail', 'get_week_review', 'get_load', 'get_goals', 'get_adjustment_signals', 'get_proposals', 'propose_plan_edit', 'propose_hybrid_plan']) assert.ok(names.includes(n), n);
+
+  const detalle = await call(e, token, 'get_plan_detail');
+  assert.ok(!detalle.isError, detalle.content[0].text);
+  const plan = JSON.parse(detalle.content[0].text);
+  assert.equal(plan.fuerza.id, 'arete');
+  assert.ok(plan.fuerza.programa['1'].sessions['Sesión A']);
+  for (const n of ['get_week_review', 'get_load', 'get_goals', 'get_adjustment_signals']) {
+    const r = await call(e, token, n);
+    assert.ok(!r.isError, `${n}: ${r.content[0].text}`);
+  }
+
+  const mala = await call(e, token, 'propose_plan_edit', { operations: [{ op: 'add_exercise', lane: 'strength', phase: 1, session: 'Sesión A', exercise: { name: 'Trabajo de pierna', sets: 3, reps: '10' } }], reason: 'x' });
+  assert.equal(mala.isError, true);
+  assert.match(mala.content[0].text, /no está en el catálogo/);
+
+  const buena = await call(e, token, 'propose_plan_edit', {
+    operations: [{ op: 'update_exercise', lane: 'strength', phase: 1, session: 'Sesión A', exercise_name: 'Sentadilla', changes: { sets: 4 } }],
+    reason: 'Completó todas las series dos semanas seguidas.', source: 'coach',
+  });
+  assert.ok(!buena.isError, buena.content[0].text);
+  assert.match(buena.content[0].text, /Sentadilla 3×5 → Sentadilla 4×5/);
+
+  const db = await readBack(e, a);
+  assert.equal(db.planProposals.length, 1);
+  assert.equal(db.planProposals[0].estado, 'pendiente');
+  assert.equal(db.planProposals[0].autor, 'Claude');
+  assert.equal(db.program, 'arete');   // proponer no toca el plan
+
+  const lista = await call(e, token, 'get_proposals', { estado: 'pendiente' });
+  assert.match(lista.content[0].text, /pendiente/);
+  const prompts = (await rpc(e, token, 'prompts/list')).body.result.prompts.map((p) => p.name);
+  assert.deepEqual(prompts, ['crear_plan_hibrido', 'revision_semanal']);
+  const got = await rpc(e, token, 'prompts/get', { name: 'revision_semanal' });
+  assert.match(got.body.result.messages[0].content.text, /get_week_review/);
+});

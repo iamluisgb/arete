@@ -14,6 +14,8 @@
 // Módulo puro: sin DOM. La UI es js/ui/goals-ui.js y Quirón lo lee en el snapshot.
 
 import { computeProfile } from './domains.js';
+import { markDeleted } from './data.js';
+import { newUid } from './sync/schema.js';
 
 const DIA = 86400000;
 const SEMANA = 7 * DIA;
@@ -184,4 +186,43 @@ export function validateGoal(g, ref = new Date()) {
   if (g.tipo === 'carrera' && !(Number(g.distanciaKm) > 0)) return 'Falta la distancia.';
   if (g.objetivo && parseTime(g.objetivo) == null) return 'El tiempo objetivo va como 1:45:00 o 45:00.';
   return null;
+}
+
+/**
+ * Guarda una meta nueva o cambiada (la usan el formulario y las propuestas de un agente).
+ * Solo hay una A: la nueva A pasa las demás a B. Devuelve { error } o { goal }. No persiste.
+ */
+export function upsertGoal(db, datos, { ref = new Date(), now = Date.now() } = {}) {
+  const previa = datos.id ? (db.goals || []).find(x => x.id === datos.id) : null;
+  if (datos.id && !previa) return { error: `No hay ninguna meta con id ${datos.id}.` };
+  const tipo = datos.tipo ?? previa?.tipo;
+  const g = {
+    ...(previa || {}),
+    ...datos,
+    id: previa?.id || newUid(),
+    nombre: String(datos.nombre ?? previa?.nombre ?? '').trim(),
+    prioridad: datos.prioridad || previa?.prioridad || 'A',
+    objetivo: tipo === 'carrera' ? String(datos.objetivo ?? previa?.objetivo ?? '').trim() : '',
+    distanciaKm: tipo === 'carrera' ? Number(datos.distanciaKm ?? previa?.distanciaKm) || null : null,
+    desde: previa?.desde || hoyISO(ref),
+  };
+  const err = validateGoal(g, ref);
+  if (err) return { error: err };
+  g.uid = g.uid || g.id;
+  g.updatedAt = now;
+  if (!Array.isArray(db.goals)) db.goals = [];
+  if (g.prioridad === 'A') {
+    for (const o of db.goals) if (o.id !== g.id && o.prioridad === 'A') { o.prioridad = 'B'; o.updatedAt = now; }
+  }
+  db.goals = [...db.goals.filter(x => x.id !== g.id), g];
+  return { goal: g };
+}
+
+/** Quita una meta (con tombstone para el sync). Devuelve la meta quitada o null. No persiste. */
+export function removeGoal(db, id) {
+  const g = (db.goals || []).find(x => x.id === id);
+  if (!g) return null;
+  db.goals = db.goals.filter(x => x.id !== id);
+  markDeleted(db, g.uid || g.id, 'goals');
+  return g;
 }

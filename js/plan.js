@@ -22,7 +22,7 @@
 //
 // Las sesiones sueltas (`w.sessionId`) no son del plan: ni cuentan ni cortan.
 
-import { getProgramById, programPhaseKeys } from './programs.js';
+import { getProgramById, programPhaseKeys, sameProgram } from './programs.js';
 import { getScheduleConfig, PLAN_STRENGTH } from './schedule-config.js';
 
 /** Semanas de carga de una fase que no declara `weeks`. */
@@ -126,7 +126,7 @@ export function blockWorkouts(db, ref = new Date()) {
     const w = ws[i];
     if (w.date > siguiente) continue;            // entreno futuro: no es del bloque aún
     if (daysBetween(w.date, siguiente) > BREAK_DAYS) break;
-    if ((w.program || 'arete') !== program) break;
+    if (!sameProgram(w.program || 'arete', program)) break;
     if (w.phase != null && w.phase !== db.phase) break;
     out.push(w);
     siguiente = w.date;

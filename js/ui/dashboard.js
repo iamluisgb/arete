@@ -11,6 +11,7 @@ import { runLoadDelta } from '../ai/metrics.js';
 import { planRunSegments, runCap, setRunCap } from './run-caps.js';
 import { toast } from './toast.js';
 import { comebackHtml, dismissComeback } from './week-review-ui.js';
+import { proposalsAlertHtml } from './proposals-ui.js';
 import { saveDB } from '../data.js';
 import { scheduleDay, scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, usesDefaultAnchors, PLAN_STRENGTH, PLAN_RUNNING } from '../schedule.js';
 
@@ -494,12 +495,18 @@ function renderSchedule(db) {
       <div class="dash-card-label">Toca hoy</div>
       ${contexto ? `<div class="dash-sched-context">${esc(contexto)}</div>` : ''}
     </div>
-    ${cuerpo}${atraso}${pend}${comebackHtml(db)}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
+    ${cuerpo}${atraso}${pend}${proposalsAlertHtml(db)}${comebackHtml(db)}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
   </div>`;
 }
 
 async function onScheduleClick(e) {
   if (!_schedDb) return;
+  if (e.target.closest('[data-proposals-open]')) {
+    // Con el hash ya puesto no hay hashchange: se vacía primero.
+    if (location.hash === '#entrenar/plan') history.replaceState(null, '', location.pathname + location.search);
+    location.hash = '#entrenar/plan';
+    return;
+  }
   const vuelta = e.target.closest('[data-comeback]');
   if (vuelta) {
     const db = _schedDb;

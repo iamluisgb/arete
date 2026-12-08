@@ -45,6 +45,11 @@ const INSTRUCTIONS = [
   'excavar. Los pesos de hoy salen de `get_next_prescription`: no los calcules tú. Para',
   'prescribir, solo ejercicios que devuelva `find_exercises`. Si el token puede escribir,',
   '`log_workout`, `log_run` y `log_body` apuntan lo ya hecho: confirma con el atleta antes.',
+  'Para diseñar o ajustar el plan híbrido (fuerza + carrera): lee `get_plan_detail`,',
+  '`get_week_review`, `get_load`, `get_goals` y `get_adjustment_signals`, y usa',
+  '`propose_hybrid_plan`, `propose_plan_edit` o `propose_goal`. Nada se aplica solo: el atleta',
+  'acepta o rechaza cada propuesta en la app, y `get_proposals` dice qué pasó. Los prompts',
+  '`crear_plan_hibrido` y `revision_semanal` traen el método.',
   'Son datos de salud: no los copies a otros sitios sin que el atleta lo pida.',
 ].join(' ');
 
@@ -195,6 +200,65 @@ async function readDb(env, user, keys) {
   return { db: dbOf(wrapper), row, pid };
 }
 
+
+// ---- Prompts: el método para planificar (docs/PLAN-AGENTE-ENTRENADOR.md) -----------------------
+// Las reglas son las del SOUL de Quirón: si un cliente las sigue, propone lo mismo que propondría
+// el coach de la app.
+
+const REGLAS = [
+  'Reglas que no se negocian:',
+  '- No sobrerreacciones: una semana floja no cambia el plan; dos seguidas, sí se mira.',
+  '- Ninguna salida más de un 10 % por encima de la carrera más larga de los últimos 30 días (Frandsen 2025). El ratio agudo:crónico no predice lesiones: no lo uses para decidir.',
+  '- Lo no hecho no se recupera: no metas las sesiones perdidas en la semana siguiente.',
+  '- La descarga la deciden la recuperación y los atascos (get_adjustment_signals), no el calendario ni el ratio de carga.',
+  '- Pierna pesada y series o tirada larga, nunca el mismo día con menos de 3 h entre medias (evidencia); en días seguidos es criterio de coach, avísalo como tal.',
+  '- Solo ejercicios que devuelva find_exercises, con su nombre exacto.',
+  '- Cada propuesta lleva su porqué con el dato que la justifica y su fuente (evidencia, coach o estimacion).',
+].join('\n');
+
+export const PROMPTS = [
+  {
+    name: 'crear_plan_hibrido',
+    description: 'Diseña un plan completo de fuerza y carrera hacia una meta y lo deja como propuesta en Areté.',
+    arguments: [
+      { name: 'meta', description: 'La meta, p. ej. "media maratón el 7 de marzo en 1:45 sin perder fuerza"', required: false },
+      { name: 'dias', description: 'Días disponibles y restricciones, p. ej. "5 días, nunca el miércoles"', required: false },
+    ],
+    text: (a) => [
+      `Diseña un plan híbrido de fuerza y carrera para el atleta de Areté.${a.meta ? ` Meta: ${a.meta}.` : ''}${a.dias ? ` Disponibilidad: ${a.dias}.` : ''}`,
+      '',
+      'Método:',
+      '1. Lee get_snapshot (nivel, dominio más bajo, marcas), get_goals, get_load y get_plan_detail (lo que hace ahora). Si falta la meta o los días, pregunta antes de diseñar.',
+      '2. Estructura hacia atrás desde la fecha de la meta: taper de 1–3 semanas, bloque específico de 6–12 y base con lo que quede. La fuerza va en fases de 4–6 semanas con descarga detrás; en el específico, fuerza de mantenimiento (menos series, misma intensidad).',
+      '3. Semana tipo: lo intenso al principio de la semana y el volumen suave al final; pierna pesada lejos de series y tirada larga.',
+      '4. Arranca desde lo que el atleta ya hace (get_load): el volumen de carrera de la primera semana parecido a su media de 4 semanas.',
+      '5. Resuelve cada ejercicio con find_exercises. Si el dominio más bajo es uno que la meta no trabaja, dale una sesión.',
+      '6. Llama a propose_hybrid_plan con los dos programas, los días y la meta. Si devuelve un error, corrígelo y vuelve a proponer.',
+      '7. Cuéntale al atleta en pocas líneas la estructura y por qué, y que lo tiene para revisar en la app.',
+      '',
+      REGLAS,
+    ].join('\n'),
+  },
+  {
+    name: 'revision_semanal',
+    description: 'Revisa la semana pasada contra el plan y, si hace falta, propone ajustes pequeños.',
+    arguments: [],
+    text: () => [
+      'Haz la revisión semanal del plan del atleta de Areté.',
+      '',
+      'Método:',
+      '1. Lee get_proposals: no repitas una pendiente ni insistas en una rechazada (lee su respuesta).',
+      '2. Lee get_week_review (2 semanas), get_load, get_adjustment_signals, get_goals y get_plan_detail.',
+      '3. Decide si hace falta tocar algo. Motivos válidos: sesiones parciales o sin hacer dos semanas seguidas, una señal de get_adjustment_signals, una tirada que se pasaría del 10 %, la fase de la meta (base, específico, taper) que pide otro trabajo, o un choque de interferencia que se repite.',
+      '4. Si no hace falta, no propongas nada: dile al atleta qué tal fue la semana en tres líneas.',
+      '5. Si hace falta, como mucho tres cambios en una sola propose_plan_edit, cada uno pequeño, con el dato que lo justifica en reason.',
+      '6. Resume al atleta qué propones y por qué; lo acepta o lo rechaza en la app.',
+      '',
+      REGLAS,
+    ].join('\n'),
+  },
+];
+
 const text = (t, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError ? { isError: true } : {}) });
 const NO_DATA = 'Aún no hay datos de Areté en la nube: el atleta tiene que abrir la app con el sync de Raiatech activado para que se suban.';
 
@@ -212,7 +276,7 @@ async function callTool(env, who, keys, name, args) {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
       const { db, row, pid } = await readDb(env, who.user, keys);
       if (!db || !row) return text(NO_DATA, true);
-      const r = applyWrite(db, name, args, who.name);
+      const r = await applyWrite(db, name, args, who.name);
       if (r.error) return text(r.error, true);
       const body = await C.encrypt(keys, pid, JSON.stringify(rewrap(db)));
       const w = await writeBytes(env, { user: who.user, path: pid, name: row.name, body, size: body.length, ifMatch: row.etag, keepVersions: true });
@@ -243,7 +307,7 @@ async function handleMessage(msg, ctx) {
         jsonrpc: '2.0', id: msg.id,
         result: {
           protocolVersion: PROTOCOLS.includes(p.protocolVersion) ? p.protocolVersion : PROTOCOLS[0],
-          capabilities: { tools: { listChanged: false } },
+          capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
           serverInfo: SERVER_INFO,
           instructions: INSTRUCTIONS,
         },
@@ -252,6 +316,13 @@ async function handleMessage(msg, ctx) {
       return { jsonrpc: '2.0', id: msg.id, result: {} };
     case 'tools/list':
       return { jsonrpc: '2.0', id: msg.id, result: { tools: toolsFor({ canWrite: ctx.canWrite }) } };
+    case 'prompts/list':
+      return { jsonrpc: '2.0', id: msg.id, result: { prompts: PROMPTS.map(({ name, description, arguments: args }) => ({ name, description, arguments: args })) } };
+    case 'prompts/get': {
+      const pr = PROMPTS.find((x) => x.name === p.name);
+      if (!pr) return rpcError(msg.id, -32602, 'Prompt desconocido: ' + p.name);
+      return { jsonrpc: '2.0', id: msg.id, result: { description: pr.description, messages: [{ role: 'user', content: { type: 'text', text: pr.text(p.arguments || {}) } }] } };
+    }
     case 'tools/call': {
       if (ctx.overLimit && await ctx.overLimit()) return { jsonrpc: '2.0', id: msg.id, result: text(TOO_MANY_CALLS, true) };
       try {

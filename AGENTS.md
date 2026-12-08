@@ -536,6 +536,15 @@ Polar, Worker de sync con cifrado de extremo a extremo, MCP con token). Lo que n
   de «Permitir» es la app (`#mcp-connect=<id>`, la consume `plus-ui.js`): solo ella tiene la clave.
   Se anuncian los dos permisos (si solo se anuncia `read`, claude.ai solo pide `read`). Un
   `client_id` que es una URL https es CIMD y nunca pasa por `/register`.
+- **Un agente planifica por propuestas** ([`js/plan-edit.js`](js/plan-edit.js),
+  [`docs/PLAN-AGENTE-ENTRENADOR.md`](docs/PLAN-AGENTE-ENTRENADOR.md)): `propose_hybrid_plan`,
+  `propose_plan_edit` (operaciones pequeñas) y `propose_goal` solo escriben en `db.planProposals`; el
+  plan cambia cuando el atleta acepta en la app (`js/ui/proposals-ui.js`, Hoy y Entrenar → Plan),
+  con deshacer y versiones (`_revisions` con autor). Se guardan las **operaciones**, no el resultado:
+  al aceptar se reaplican sobre el plan de ese momento y, si ya no encajan, se dice. Editar un plan
+  de fábrica lo bifurca y `sameProgram` hace que el bloque y la semana sigan contando. Los prompts
+  MCP `crear_plan_hibrido` y `revision_semanal` llevan el método; la revisión periódica la programa
+  el agente, no la app.
 - **Tests**: `npm test` corre también `node --test workers/sync/test/`, y
   `tests/raiatech-sync.test.js` prueba el cliente contra el Worker real en proceso.
 - **Deploy del Worker**: `npx wrangler@4 deploy` en `workers/sync`. Secretos (`USER_SALT`, que no se
