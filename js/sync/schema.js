@@ -28,6 +28,7 @@ export const SYNC_KEYS = {
   domainTests: 'array',
   goals: 'array',
   planProposals: 'array',
+  hrvLogs: 'array',
   tombstones: 'array',
   settings: 'object',
   runningGoal: 'object',

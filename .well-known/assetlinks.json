@@ -1,10 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.raiatech.areterun",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": [
+        "89:44:0F:1E:5F:F0:15:34:FB:9A:C9:DD:A3:A1:63:5C:43:18:A4:CB:44:19:CD:E5:1C:FA:A4:D8:1B:A9:47:30"
+      ]
     }
   }
 ]

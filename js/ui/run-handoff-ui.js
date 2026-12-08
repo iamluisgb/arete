@@ -24,6 +24,7 @@ import {
   decodePayload, encodePayload, validateRun, runToLog, zoneTimesFrom, findRunDuplicate,
   buildSessionPayload, readHash, RUN_PREFIX, RUN_APP_URL, SESSION_PREFIX,
 } from '../run-handoff.js';
+import { validateHrv, addHrv, HRV_PREFIX } from '../hrv.js';
 
 // ── Vista previa ─────────────────────────────────────────
 
@@ -199,6 +200,36 @@ export async function receiveSharedFile(db) {
   }
 }
 
+// ── VFC por la mañana (R5) ───────────────────────────────
+
+/** Lee `#hrv=` si lo hay y limpia el fragmento. */
+export function takeHrvHash() {
+  const raw = readHash(location.hash, HRV_PREFIX);
+  if (raw) history.replaceState(null, '', location.pathname + location.search);
+  return raw;
+}
+
+const ESTADO_HRV = {
+  estimacion: n => `Medición guardada. Línea base: ${n} de 7 mañanas.`,
+  baja: () => 'VFC por debajo de tu semana: hoy, mejor suave.',
+  normal: () => 'VFC dentro de tu semana.',
+  alta: () => 'VFC por encima de tu semana.',
+};
+
+export async function receiveHrvHash(db, raw) {
+  if (!raw) return false;
+  let obj;
+  try { obj = await decodePayload(raw); } catch { toast('No he podido leer la medición del enlace.', 'error'); return false; }
+  const r = validateHrv(obj);
+  if (r.error) { toast(r.error, 'error'); return false; }
+  const base = addHrv(db, r.hrv);
+  saveDB(db);
+  track('hrv_received');
+  toast(ESTADO_HRV[base?.estado || 'estimacion'](base?.n ?? 0));
+  window.dispatchEvent(new CustomEvent('arete:programs-changed'));
+  return true;
+}
+
 export function initRunHandoff(db) {
   document.getElementById('runHandoffSave')?.addEventListener('click', () => guardar(db));
   const descartar = () => { pendiente = null; document.getElementById('runHandoffModal').classList.remove('open'); };
@@ -208,6 +239,8 @@ export function initRunHandoff(db) {
   window.addEventListener('hashchange', () => {
     if (location.hash === '#run-file') { history.replaceState(null, '', location.pathname); receiveSharedFile(db); return; }
     const raw = takeRunHash();
-    if (raw) receiveRunHash(db, raw);
+    if (raw) { receiveRunHash(db, raw); return; }
+    const hrv = takeHrvHash();
+    if (hrv) receiveHrvHash(db, hrv);
   });
 }

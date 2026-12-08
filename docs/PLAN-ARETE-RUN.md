@@ -1,6 +1,6 @@
 # Plan — Areté Run: una app mínima para grabar y guiar las carreras del plan
 
-Fecha: 2026-12-08 · Estado: **decidido (8-dic), sin empezar** · Plataforma: Android (el móvil de Luis; corre
+Fecha: 2026-12-08 · Estado: **R0–R5 programadas (8-dic); falta probarlas en el móvil** · Plataforma: Android (el móvil de Luis; corre
 sin reloj).
 
 ## Por qué
@@ -98,7 +98,7 @@ el contrato para Areté Run. `js/ui/run-handoff-ui.js` recibe `#run=` y el fiche
 y TCX), propone la sesión y avisa de duplicados. Un GPX importado ofrece asignarse a la sesión que
 toca. «Empezar» de una carrera en Hoy abre `/correr#s=` **solo con `?run-preview=1`** hasta que la
 app exista (`=0` lo quita). `/.well-known/assetlinks.json` va con el paquete
-`com.raiatech.areterun` y **sin huella**: la del certificado de firma se pone en R1. La revisión
+`com.raiatech.areterun` y la huella SHA-256 del certificado de firma (desde R1). La revisión
 semanal juzga las series por vueltas (`judgeRun` en `js/week-review.js`); sin vueltas, por volumen.
 
 ### R1 · Grabar (1 semana)
@@ -210,6 +210,26 @@ series y ritmo. Y un 3+3+1 km por bloques, y un rodaje con aviso de zona por pul
   el motor de ajuste ya contempla (D10 de `odd/tasks/planificacion.md`) y que aún no existe en la
   interfaz. Marcado como «Estimación» hasta tener línea base.
 
+### Estado de R1–R5 (8-dic)
+
+Programadas en el repo privado `arete-run` (Kotlin, Compose, minSdk 29). Compilan, el APK de
+release va firmado y los tests de JVM pasan (los de handoff decodifican los fixtures que codifica
+la PWA: el contrato se prueba por los dos lados). **Nada se ha probado en un móvil**: en el lab
+no hay KVM ni emulador. Desviaciones del plan:
+
+- **SQLite a pelo en vez de Room**: la grabación solo añade filas por lotes cada 10 s; no hacía
+  falta el generador de código.
+- **GPS de la plataforma** (`LocationManager`, 1 s), sin Google Play Services.
+- **Botones de auriculares** con `MediaSession` y un `AudioTrack` mudo para recibirlos: sin
+  probar, es lo más frágil.
+- **R5 en la PWA**: `js/hrv.js` valida y guarda en `db.hrvLogs` (se sincroniza) y compara ln
+  rMSSD con la media ± 1 DE de las 7 mañanas anteriores (ventana de 10 días). Aviso en Hoy, nunca
+  cambia la sesión. Llega por `app.html#hrv=`.
+
+Por probar en el móvil: GPS con la pantalla apagada una hora, recuperación tras matar el
+servicio, banda de pecho (pulso y RR), podómetro RSC, botones de auriculares, voz con música, y
+`adb shell pm get-app-links com.raiatech.areterun` para el App Link.
+
 ### Después
 
 - **Health Connect**: escribir las carreras para que salgan en Google Fit y Samsung Health. Exige
@@ -231,7 +251,8 @@ series y ritmo. Y un 3+3+1 km por bloques, y un rodaje con aviso de zona por pul
   hace falta sincronizar sin la PWA, la vía es el MCP de Plus (`log_run`, que ya no duplica).
 - **D5 · Solo castellano y sistema métrico** al principio.
 - **D6 · Repo privado hasta que haya release**, por la regla de no subir WIP a repos públicos.
-  El keystore de firma, en `~/workspace/.env`, nunca en git.
+  El keystore de firma, en `~/workspace/.secrets/arete-run.jks` y su clave en `~/workspace/.env`,
+  nunca en git.
 
 ## Riesgos
 

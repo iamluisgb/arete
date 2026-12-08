@@ -13,6 +13,7 @@ import { toast } from './toast.js';
 import { comebackHtml, dismissComeback } from './week-review-ui.js';
 import { proposalsAlertHtml } from './proposals-ui.js';
 import { saveDB } from '../data.js';
+import { hrvBaseline } from '../hrv.js';
 import { scheduleDay, scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, usesDefaultAnchors, PLAN_STRENGTH, PLAN_RUNNING } from '../schedule.js';
 
 const CIRCUMFERENCE = 2 * Math.PI * 34; // ~213.6 for r=34
@@ -325,6 +326,23 @@ function etiquetaFuente(fuente) {
 }
 
 /**
+ * VFC de esta mañana (js/hrv.js, medida con Areté Run). Solo si hay medición de hoy. Avisa,
+ * no cambia la sesión: con la VFC por debajo de la semana, propone ir suave.
+ */
+function hintVfc(db) {
+  const b = hrvBaseline(db.hrvLogs, today());
+  if (!b) return '';
+  const ms = `${Math.round(b.hoy.rmssd)} ms`;
+  if (b.estado === 'estimacion') {
+    return `<div class="dash-sched-hint">VFC de hoy: ${ms}. Estimación: faltan ${7 - b.n} mañanas para tener tu línea base.</div>`;
+  }
+  const media = `${Math.round(Math.exp(b.media))} ms`;
+  const que = { baja: `por debajo de tu semana (${media}). Hoy, mejor suave o descanso.`,
+    normal: `dentro de tu semana (${media}).`, alta: `por encima de tu semana (${media}).` }[b.estado];
+  return `<div class="dash-sched-hint">VFC de hoy: ${ms}, ${que}</div>`;
+}
+
+/**
  * Tirada pico (js/run-spike.js): la carrera de hoy o mañana pasa en más de un 10 % de la
  * más larga del último mes. Propone recortarla al +10 %; aceptarlo cambia los segmentos de
  * esa sesión (js/ui/run-caps.js) y se deshace con un toque. «Mantener» calla el aviso.
@@ -495,7 +513,7 @@ function renderSchedule(db) {
       <div class="dash-card-label">Toca hoy</div>
       ${contexto ? `<div class="dash-sched-context">${esc(contexto)}</div>` : ''}
     </div>
-    ${cuerpo}${atraso}${pend}${proposalsAlertHtml(db)}${comebackHtml(db)}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
+    ${cuerpo}${atraso}${pend}${proposalsAlertHtml(db)}${comebackHtml(db)}${hintVfc(db)}${hintTiradaPico(db)}${hintInterferencia(db)}${hintCargaSemana(db)}${hintFaseSiguiente(db)}${hintRunsFantasma(db)}${hintDefaults(db)}${pieTarjeta(db)}
   </div>`;
 }
 

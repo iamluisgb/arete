@@ -1,6 +1,6 @@
 import { loadDB, saveDB, setOnSave, setOnQuotaError, setOnExternalChange, exportData, importData, applyImport, clearAllData } from './data.js';
 import { migrateFromHash } from './migrate-origin.js';
-import { initRunHandoff, takeRunHash, receiveRunHash, receiveSharedFile } from './ui/run-handoff-ui.js';
+import { initRunHandoff, takeRunHash, receiveRunHash, receiveSharedFile, takeHrvHash, receiveHrvHash } from './ui/run-handoff-ui.js';
 import { requestPersistentStorage } from './persist.js';
 import { splitAndStoreRoutes } from './run-store.js';
 import { loadPrograms, setActiveProgram, getPrograms, getProgramList, validateProgram, importCustomProgram, deleteCustomProgram, getCustomPrograms } from './programs.js';
@@ -149,6 +149,7 @@ async function init() {
   // el fragmento ahora, antes de que la navegación por hash lo interprete, y se
   // enseña al final, con los planes ya cargados.
   const carreraRecibida = takeRunHash();
+  const vfcRecibida = takeHrvHash();
   const ficheroCompartido = location.hash === '#run-file';
   if (ficheroCompartido) history.replaceState(null, '', location.pathname + location.search);
   const migracion = await migrateFromHash(db, { applyImport });
@@ -407,6 +408,7 @@ async function init() {
   initRunHandoff(db);
   if (carreraRecibida) receiveRunHash(db, carreraRecibida);
   else if (ficheroCompartido) receiveSharedFile(db);
+  if (vfcRecibida) receiveHrvHash(db, vfcRecibida);
 }
 
 // === EVENT BINDING ===
