@@ -19,6 +19,32 @@ let ui = { step: null, pair: null, newToken: null, recovery: '', agents: null, o
 
 const $ = (id) => document.getElementById(id);
 
+// QR del enlace de emparejamiento (qrcode-generator 1.4.4, MIT, el mismo que BookReader). Se pide
+// solo al crear un enlace. Módulos negros sobre blanco SIEMPRE, también en tema oscuro, con el
+// margen de 4 módulos que piden los lectores: un QR invertido o sin margen falla en muchas cámaras.
+let qrLib = null;
+function loadQr() {
+  if (window.qrcode) return Promise.resolve(window.qrcode);
+  return (qrLib ||= new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = new URL('../vendor/qrcode-generator-1.4.4.min.js', import.meta.url).href;
+    s.onload = () => resolve(window.qrcode);
+    s.onerror = () => { qrLib = null; reject(new Error('qr')); };
+    document.head.appendChild(s);
+  }));
+}
+export async function qrSvg(text) {
+  const qr = (await loadQr())(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  const q = 4;
+  const size = n + 2 * q;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + q} ${r + q}h1v1h-1z`;
+  return `<svg class="plus-qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="Código QR para añadir un dispositivo" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="white"/><path d="${d}" fill="black"/></svg>`;
+}
+
 function say(msg, kind = '') {
   const el = $('plusStatus');
   if (!el) return;
@@ -88,8 +114,9 @@ function pairHtml() {
   if (p.state === 'claimed') return `<p class="panel-note">Emparejado: ${esc(p.device || 'otro dispositivo')}.</p>`;
   if (p.state === 'expired') return '<p class="panel-note">El enlace caducó. Crea otro si lo necesitas.</p>';
   return `
-    <p class="panel-note">Abre este enlace en el otro dispositivo antes de 10 minutos. Sirve una sola vez:
-      no lo mandes a nadie más.</p>
+    <p class="panel-note">Escanea el código con la cámara del otro dispositivo, o abre allí el enlace, antes de
+      10 minutos. Sirve una sola vez: no lo mandes a nadie más.</p>
+    ${p.qr ? `<div class="plus-qr-box">${p.qr}</div>` : ''}
     <pre class="plus-secret" id="plusPairLink">${esc(p.link)}</pre>
     <div class="plus-actions"><button class="btn btn--secondary btn--sm" type="button" data-plus="copy" data-copy="plusPairLink">Copiar enlace</button></div>`;
 }
@@ -294,6 +321,8 @@ const actions = {
   }),
   pair: () => run(async () => {
     ui.pair = { state: 'pending', ...(await Raiatech.createPairCode()) };
+    // Sin el QR (la librería no cargó) queda el enlace: no se pierde nada.
+    try { ui.pair.qr = await qrSvg(ui.pair.link); } catch { ui.pair.qr = ''; }
     watchPair(ui.pair.id);
   }),
   recovery: () => run(async () => {
