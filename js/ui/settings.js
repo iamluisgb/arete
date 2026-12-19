@@ -1,6 +1,7 @@
 import { formatDate, esc } from '../utils.js';
 import { getActiveProgram, getCustomPrograms } from '../programs.js';
 import { formatRunDuration } from './running-helpers.js';
+import { isOldVersionResult } from '../workout-versions.js';
 import { getScheduleConfig, schedulePlan } from '../schedule.js';
 import { deloadEnabled, deloadShared } from '../plan.js';
 import { typicalWeek, weekConflicts, runOverflow } from '../interference.js';
@@ -57,6 +58,7 @@ function renderRecords(db, prog) {
   const records = {};
   workouts.forEach(w => {
     w.exercises.forEach(ex => {
+      if (isOldVersionResult(w, ex)) return;
       if (!records[ex.name]) records[ex.name] = { maxKg: 0, bestResult: '', bestNum: 0, kgDate: '', resDate: '', count: 0 };
       const rec = records[ex.name];
       rec.count++;

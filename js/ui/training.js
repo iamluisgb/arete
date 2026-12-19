@@ -1,6 +1,7 @@
 import { saveDB, getSaveRevision } from '../data.js';
 import { ROMAN } from '../constants.js';
 import { getPrograms, getActiveProgram, getAllPhases, currentSessionOf } from '../programs.js';
+import { isOldVersionResult, workoutVersion } from '../workout-versions.js';
 import { listCustomSessions, getCustomSession, isSessionRef, refToId, sessionRef, touchCustomSession } from '../sessions.js';
 import { esc, formatDateShort, phaseChipLabel } from '../utils.js';
 import { toast } from './toast.js';
@@ -663,7 +664,7 @@ function renderWorkoutCard(ex, i, prevEx, shouldPrefill, db) {
   const cp = pv ? ' prefilled' : '';
   const prevRaw = prevEx?.sets[0]?.reps || '';
   const nRounds = (ex.rounds || []).length;
-  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, getExerciseBestTime(db, ex.name, nRounds), true) : '';
+  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, getExerciseBestTime(db, ex.name), true) : '';
   const pi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${bestBadge}</div>` : '';
   const roundsHtml = (ex.rounds || []).map(r => {
     const exItems = (r.exercises || []).map(e => {
@@ -791,7 +792,9 @@ function getPrevSession(db, sess) {
   if (!sess) return null;
   const f = sess.customId
     ? db.workouts.filter(w => w.sessionId === sess.customId)
-    : db.workouts.filter(w => !w.sessionId && (w.program || 'arete') === getActiveProgram() && esDeSesion(w, sess.name, db.phase));
+    : db.workouts.filter(w => !w.sessionId && (w.program || 'arete') === getActiveProgram() && esDeSesion(w, sess.name, db.phase)
+      // Un tiempo de la versión anterior del workout no es referencia de la de hoy.
+      && !(w.exercises || []).some(e => isOldVersionResult(w, e)));
   return f.length ? f[f.length - 1] : null;
 }
 
@@ -856,8 +859,7 @@ function getExerciseBestReps(db, name) {
   return count >= 2 ? { best, date: bestDate } : null;
 }
 
-/** `maxRounds`: un resultado con más rondas es de una versión anterior del workout y no compite. */
-function getExerciseBestTime(db, name, maxRounds = Infinity) {
+function getExerciseBestTime(db, name) {
   // For entries like "4R · 18:32" or plain "18:32"
   function parseEntry(str) {
     if (!str) return null;
@@ -877,7 +879,7 @@ function getExerciseBestTime(db, name, maxRounds = Infinity) {
       if (e.name !== name) continue;
       const val = e.sets[0]?.reps;
       const parsed = parseEntry(val);
-      if (!parsed || parsed.rounds > maxRounds) continue;
+      if (!parsed || isOldVersionResult(w, e)) continue;
       count++;
       if (!best || isBetter(parsed, best)) { best = parsed; bestStr = val; bestDate = w.date; }
     }
@@ -1097,6 +1099,7 @@ export function saveWorkout(db, { fromRunner = false } = {}) {
   if (!sess) return;
   const session = sess.name;
   const exercises = sess.exercises;
+  const original = editingId ? db.workouts.find(w => w.id === editingId) : null;
 
   const exData = exercises.map((ex, i) => {
     const mode = ex.mode || (ex.type === 'hiit' || ex.type === 'density' ? 'result' : 'sets');
@@ -1117,6 +1120,10 @@ export function saveWorkout(db, { fromRunner = false } = {}) {
         if (ex.rest)      exObj.rest      = ex.rest;
         if (ex.exercises) exObj.exercises = ex.exercises;
       }
+      // Con qué versión del workout se hizo. Editar no la cambia: corregir hoy un tiempo
+      // antiguo no lo convierte en uno de la versión nueva.
+      const version = original ? original.exercises?.[i]?.version : workoutVersion(ex);
+      if (version) exObj.version = version;
       return exObj;
     }
   });

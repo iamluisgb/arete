@@ -1,6 +1,6 @@
 // Coherence: bump CACHE_NAME whenever ASSETS or the content of ANY file in it
 // changes — the SW is cache-first, so a stale name keeps serving old bytes.
-const CACHE_NAME = 'arete-v243';
+const CACHE_NAME = 'arete-v244';
 const ASSETS = [
   './',
   './app.html',
@@ -322,6 +322,7 @@ const ASSETS = [
   './js/goals.js',
   './js/ui/goals-ui.js',
   './js/week-review.js',
+  './js/workout-versions.js',
   './js/run-handoff.js',
   './js/hrv.js',
   './js/ui/run-handoff-ui.js',
