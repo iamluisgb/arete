@@ -165,20 +165,6 @@ describe('plan de Freeletics: el historial anterior', () => {
     expect(document.getElementById('sessionOverview').textContent).toContain('Última vez');
   });
 
-  it('un resultado con más rondas de las que tiene hoy no es el récord a batir', () => {
-    const db = DB([
-      guardado(1, '2026-11-01', 3, 'Thanatos', '6R · 20:00'),
-      guardado(2, '2026-12-01', 3, 'Thanatos', '4R · 22:00'),
-      guardado(3, '2026-12-08', 3, 'Thanatos', '4R · 25:00'),
-    ], 3);
-    training.populateSessions(db, { expand: true });
-    document.getElementById('trainSession').value = 'Thanatos';
-    training.loadSessionTemplate(db, true);
-    const card = document.getElementById('exerciseList').textContent;
-    expect(card).toContain('récord: 4R · 22:00');
-    expect(card).not.toContain('6R');
-  });
-
   it('el resumen enseña qué tiene el workout antes de empezar', () => {
     const db = DB([], 1);
     training.populateSessions(db);

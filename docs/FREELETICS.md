@@ -52,6 +52,16 @@ lista 88; Areté lleva los clásicos que se han podido contrastar, no todos.
 - **Nemesis** y **Venus**: las versiones antiguas usaban sit-ups; las actuales, crunches.
 - **Zeus**: la versión antigua llevaba 120 s entre rondas; la actual no pone descanso.
 
+## Tiempos hechos antes de la corrección
+
+Los 11 workouts corregidos conservan el nombre, pero un tiempo de la versión anterior es de otro
+workout. [`js/workout-versions.js`](../js/workout-versions.js) lo reconoce y lo deja fuera de
+récords, progreso y referencia; el historial no se toca. Lo nuevo se guarda con `version: 2` en el
+ejercicio. Sin esa marca, solo cuenta si se guardó (`id`) y se hizo a partir de la publicación de la
+corrección (2026-12-19, 10:03 UTC), trae un tiempo y sus rondas son las de hoy. Límite: un tiempo
+hecho después de esa fecha en un dispositivo sin actualizar, con las mismas rondas que el workout de
+hoy, no se distingue de uno bueno.
+
 ## Lo que no entra
 
 - **Triton**: retirado. Solo se encuentran totales, no las rondas. El circuito que Areté llamaba así
