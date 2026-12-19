@@ -1,235 +1,187 @@
 {
-  "_meta": {
-    "name": "Freeletics",
-    "desc": "Bodyweight HIIT · Greek Gods · Sin equipamiento"
-  },
-
+  "_meta": { "name": "Freeletics y calistenia", "desc": "No afiliado a Freeletics · Gods, técnica y HIIT" },
   "1": {
     "name": "Gods — Clásicos",
-    "desc": "Workouts con rondas · Reps decrecientes",
+    "desc": "Rondas que suben o bajan de repeticiones",
     "sessions": {
-      "Aphrodite": [{
-        "name": "Aphrodite", "mode": "workout",
-        "rounds": [
-          { "name": "Ronda 1", "exercises": [
-            { "name": "Burpees", "reps": 50 },
-            { "name": "Sentadillas", "reps": 50 },
-            { "name": "Sit-ups", "reps": 50 }
-          ]},
-          { "name": "Ronda 2", "exercises": [
-            { "name": "Burpees", "reps": 40 },
-            { "name": "Sentadillas", "reps": 40 },
-            { "name": "Sit-ups", "reps": 40 }
-          ]},
-          { "name": "Ronda 3", "exercises": [
-            { "name": "Burpees", "reps": 30 },
-            { "name": "Sentadillas", "reps": 30 },
-            { "name": "Sit-ups", "reps": 30 }
-          ]},
-          { "name": "Ronda 4", "exercises": [
-            { "name": "Burpees", "reps": 20 },
-            { "name": "Sentadillas", "reps": 20 },
-            { "name": "Sit-ups", "reps": 20 }
-          ]},
-          { "name": "Ronda 5", "exercises": [
-            { "name": "Burpees", "reps": 10 },
-            { "name": "Sentadillas", "reps": 10 },
-            { "name": "Sit-ups", "reps": 10 }
-          ]}
-        ]
-      }],
-      "Prometheus": [{
-        "name": "Prometheus", "mode": "workout",
-        "rounds": [
-          { "name": "Ronda 1", "exercises": [
-            { "name": "Escaladores", "reps": 30 },
-            { "name": "Flexiones", "reps": 10 },
-            { "name": "Sit-ups", "reps": 30 },
-            { "name": "Sentadillas", "reps": 30 },
-            { "name": "Jumping Jacks", "reps": 50 }
-          ]},
-          { "name": "Ronda 2", "exercises": [
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Flexiones", "reps": 7 },
-            { "name": "Sit-ups", "reps": 20 },
-            { "name": "Sentadillas", "reps": 20 },
-            { "name": "Jumping Jacks", "reps": 50 }
-          ]},
-          { "name": "Ronda 3", "exercises": [
-            { "name": "Escaladores", "reps": 10 },
-            { "name": "Flexiones", "reps": 5 },
-            { "name": "Sit-ups", "reps": 10 },
-            { "name": "Sentadillas", "reps": 10 },
-            { "name": "Jumping Jacks", "reps": 50 }
-          ]},
-          { "name": "Ronda 4", "exercises": [
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Flexiones", "reps": 7 },
-            { "name": "Sit-ups", "reps": 20 },
-            { "name": "Sentadillas", "reps": 20 },
-            { "name": "Jumping Jacks", "reps": 50 }
-          ]},
-          { "name": "Ronda 5", "exercises": [
-            { "name": "Escaladores", "reps": 30 },
-            { "name": "Flexiones", "reps": 10 },
-            { "name": "Sit-ups", "reps": 30 },
-            { "name": "Sentadillas", "reps": 30 },
-            { "name": "Jumping Jacks", "reps": 50 }
-          ]}
-        ]
-      }],
-      "Nemesis": [{
-        "name": "Nemesis", "mode": "workout",
-        "desc": "Progresivo: cada ronda sit-ups -2, escaladores +2",
-        "rounds": [
-          { "name": "Ronda 1", "exercises": [
-            { "name": "Sit-ups", "reps": 20 },
-            { "name": "Escaladores", "reps": 10 }
-          ]},
-          { "name": "Ronda 2", "exercises": [
-            { "name": "Sit-ups", "reps": 18 },
-            { "name": "Escaladores", "reps": 12 }
-          ]},
-          { "name": "Ronda 3", "exercises": [
-            { "name": "Sit-ups", "reps": 16 },
-            { "name": "Escaladores", "reps": 14 }
-          ]},
-          { "name": "Ronda 4", "exercises": [
-            { "name": "Sit-ups", "reps": 14 },
-            { "name": "Escaladores", "reps": 16 }
-          ]},
-          { "name": "Ronda 5", "exercises": [
-            { "name": "Sit-ups", "reps": 12 },
-            { "name": "Escaladores", "reps": 18 }
-          ]}
-        ]
-      }],
+      "Aphrodite": [
+        {
+          "name": "Aphrodite",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 50}, {"name": "Sentadillas", "reps": 50}, {"name": "Sit-ups", "reps": 50}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 40}, {"name": "Sentadillas", "reps": 40}, {"name": "Sit-ups", "reps": 40}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "reps": 30}, {"name": "Sentadillas", "reps": 30}, {"name": "Sit-ups", "reps": 30}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Burpees", "reps": 20}, {"name": "Sentadillas", "reps": 20}, {"name": "Sit-ups", "reps": 20}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Sentadillas", "reps": 10}, {"name": "Sit-ups", "reps": 10}] }
+          ]
+        }
+      ],
+      "Prometheus": [
+        {
+          "name": "Prometheus",
+          "mode": "workout",
+          "rest": "30s",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Escaladores", "reps": 30}, {"name": "Flexiones", "reps": 10}, {"name": "Sit-ups", "reps": 30}, {"name": "Sentadillas", "reps": 30}, {"name": "Jumping Jacks", "reps": 50}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Escaladores", "reps": 20}, {"name": "Flexiones", "reps": 7}, {"name": "Sit-ups", "reps": 20}, {"name": "Sentadillas", "reps": 20}, {"name": "Jumping Jacks", "reps": 50}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Escaladores", "reps": 10}, {"name": "Flexiones", "reps": 5}, {"name": "Sit-ups", "reps": 10}, {"name": "Sentadillas", "reps": 10}, {"name": "Jumping Jacks", "reps": 50}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Escaladores", "reps": 20}, {"name": "Flexiones", "reps": 7}, {"name": "Sit-ups", "reps": 20}, {"name": "Sentadillas", "reps": 20}, {"name": "Jumping Jacks", "reps": 50}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Escaladores", "reps": 30}, {"name": "Flexiones", "reps": 10}, {"name": "Sit-ups", "reps": 30}, {"name": "Sentadillas", "reps": 30}, {"name": "Jumping Jacks", "reps": 50}] }
+          ]
+        }
+      ],
+      "Nemesis": [
+        {
+          "name": "Nemesis",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Crunches", "reps": 50}, {"name": "Escaladores", "reps": 10}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Crunches", "reps": 40}, {"name": "Escaladores", "reps": 20}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Crunches", "reps": 30}, {"name": "Escaladores", "reps": 30}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Crunches", "reps": 20}, {"name": "Escaladores", "reps": 40}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Crunches", "reps": 10}, {"name": "Escaladores", "reps": 50}] }
+          ]
+        }
+      ],
       "Morpheus": [
         {
-          "name": "Morpheus", "mode": "rounds", "count": 3, "rest": "60s",
-          "exercises": [
-            { "name": "Flexiones", "reps": 12 },
-            { "name": "Zancadas", "reps": 12 },
-            { "name": "Jumping Jacks", "reps": 20 }
+          "name": "Morpheus",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Flexiones", "reps": 5}, {"name": "Zancadas", "reps": 10}, {"name": "Jumping Jacks", "reps": 20}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Flexiones", "reps": 7}, {"name": "Zancadas", "reps": 15}, {"name": "Jumping Jacks", "reps": 30}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Flexiones", "reps": 10}, {"name": "Zancadas", "reps": 20}, {"name": "Jumping Jacks", "reps": 40}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Flexiones", "reps": 7}, {"name": "Zancadas", "reps": 15}, {"name": "Jumping Jacks", "reps": 30}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Flexiones", "reps": 5}, {"name": "Zancadas", "reps": 10}, {"name": "Jumping Jacks", "reps": 20}] }
           ]
         }
       ],
       "Nyx": [
         {
-          "name": "Nyx", "mode": "rounds", "count": 3, "rest": "60s",
-          "exercises": [
-            { "name": "Sit-ups", "reps": 15 },
-            { "name": "Elevación de piernas", "reps": 12 },
-            { "name": "Standups", "reps": 10 }
+          "name": "Nyx",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Sit-ups", "reps": 10}, {"name": "Elevación de piernas", "reps": 10}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Sit-ups", "reps": 25}, {"name": "Elevación de piernas", "reps": 25}, {"name": "Standups", "reps": 25}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Sit-ups", "reps": 10}, {"name": "Elevación de piernas", "reps": 10}, {"name": "Standups", "reps": 10}] }
           ]
         }
       ],
       "Athena": [
         {
-          "name": "Athena", "mode": "rounds", "count": 5, "rest": "30s",
-          "exercises": [
-            { "name": "Escaladores", "reps": 15 },
-            { "name": "Sit-ups", "reps": 15 },
-            { "name": "Sentadillas", "reps": 15 }
+          "name": "Athena",
+          "mode": "workout",
+          "desc": "Entre rondas descansas tantos segundos como repeticiones tenía la ronda.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Escaladores", "reps": 25}, {"name": "Sit-ups", "reps": 25}, {"name": "Sentadillas", "reps": 25}, {"name": "Descanso", "duration": "25s", "isRest": true}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Escaladores", "reps": 20}, {"name": "Sit-ups", "reps": 20}, {"name": "Sentadillas", "reps": 20}, {"name": "Descanso", "duration": "20s", "isRest": true}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Escaladores", "reps": 15}, {"name": "Sit-ups", "reps": 15}, {"name": "Sentadillas", "reps": 15}, {"name": "Descanso", "duration": "15s", "isRest": true}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Escaladores", "reps": 10}, {"name": "Sit-ups", "reps": 10}, {"name": "Sentadillas", "reps": 10}, {"name": "Descanso", "duration": "10s", "isRest": true}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Escaladores", "reps": 5}, {"name": "Sit-ups", "reps": 5}, {"name": "Sentadillas", "reps": 5}] }
           ]
         }
       ],
       "Krios": [
         {
-          "name": "Krios", "mode": "rounds", "count": 3, "rest": "60s",
-          "exercises": [
-            { "name": "Dominadas", "reps": 8 },
-            { "name": "Sentadillas", "reps": 15 },
-            { "name": "Sit-ups", "reps": 15 }
+          "name": "Krios",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Dominadas", "reps": 10}, {"name": "Sentadillas", "reps": 10}, {"name": "Sit-ups", "reps": 10}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Dominadas", "reps": 25}, {"name": "Sentadillas", "reps": 25}, {"name": "Sit-ups", "reps": 25}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Dominadas", "reps": 10}, {"name": "Sentadillas", "reps": 10}, {"name": "Sit-ups", "reps": 10}] }
           ]
         }
       ]
     }
   },
-
   "2": {
-    "name": "Titans — Intensidad",
-    "desc": "Workouts de volumen alto",
+    "name": "Gods — Intensidad",
+    "desc": "Burpees, dominadas y sprints",
     "sessions": {
       "Persephone": [
         {
-          "name": "Persephone", "mode": "rounds", "count": 3, "rest": "90s",
-          "exercises": [
-            { "name": "Zancadas", "reps": 15 },
-            { "name": "Burpees", "reps": 10 },
-            { "name": "Elevación de piernas", "reps": 15 }
+          "name": "Persephone",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Zancadas", "reps": 30}, {"name": "Burpees", "reps": 30}, {"name": "Elevación de piernas", "reps": 30}, {"name": "Descanso", "duration": "30s", "isRest": true}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Zancadas", "reps": 20}, {"name": "Burpees", "reps": 20}, {"name": "Elevación de piernas", "reps": 20}, {"name": "Descanso", "duration": "20s", "isRest": true}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Zancadas", "reps": 10}, {"name": "Burpees", "reps": 10}, {"name": "Elevación de piernas", "reps": 10}] }
           ]
         }
       ],
-      "Triton": [
+      "Poseidon": [
         {
-          "name": "Triton", "mode": "rounds", "count": 3, "rest": "90s",
-          "exercises": [
-            { "name": "Flexiones de manos", "reps": 8 },
-            { "name": "Dominadas", "reps": 8 },
-            { "name": "Flexiones", "reps": 15 }
+          "name": "Poseidon",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Dominadas", "reps": 20}, {"name": "Flexiones", "reps": 20}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Dominadas", "reps": 15}, {"name": "Flexiones", "reps": 15}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Dominadas", "reps": 10}, {"name": "Flexiones", "reps": 10}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Dominadas", "reps": 5}, {"name": "Flexiones", "reps": 5}] }
           ]
         }
       ],
       "Hermes": [
         {
-          "name": "Hermes", "mode": "rounds", "count": 4, "rest": "60s",
-          "exercises": [
-            { "name": "Flexiones", "reps": 12 },
-            { "name": "Sprint", "duration": "30s" },
-            { "name": "Caminar", "duration": "30s" }
+          "name": "Hermes",
+          "mode": "workout",
+          "rest": "60s",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}, {"name": "Flexiones", "reps": 10}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Sprint", "reps": "2×20 m"}] }
           ]
         }
       ]
     }
   },
-
   "3": {
-    "name": "Olympus — Máximo",
-    "desc": "Los workouts más duros",
+    "name": "Gods — Máximo",
+    "desc": "Volumen alto",
     "sessions": {
-      "Thanatos": [{
-        "name": "Thanatos", "mode": "rounds", "count": 6, "rest": "30s",
-        "exercises": [
-          { "name": "Flexiones", "reps": 12 },
-          { "name": "Sit-ups", "reps": 12 },
-          { "name": "Escaladores", "reps": 12 },
-          { "name": "Standups", "reps": 12 },
-          { "name": "Burpees", "reps": 12 }
-        ]
-      }],
+      "Thanatos": [
+        {
+          "name": "Thanatos",
+          "mode": "workout",
+          "rest": "60s",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Flexiones", "reps": 20}, {"name": "Sit-ups", "reps": 15}, {"name": "Escaladores", "reps": 25}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Standups", "reps": 10}, {"name": "Burpees", "reps": 15}, {"name": "Escaladores", "reps": 25}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Flexiones", "reps": 20}, {"name": "Sit-ups", "reps": 15}, {"name": "Escaladores", "reps": 25}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Standups", "reps": 10}, {"name": "Burpees", "reps": 15}, {"name": "Escaladores", "reps": 25}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Flexiones", "reps": 20}, {"name": "Sit-ups", "reps": 15}, {"name": "Escaladores", "reps": 25}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Standups", "reps": 10}, {"name": "Burpees", "reps": 15}, {"name": "Escaladores", "reps": 25}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Flexiones", "reps": 20}, {"name": "Sit-ups", "reps": 15}, {"name": "Escaladores", "reps": 25}, {"name": "Descanso", "duration": "30s", "isRest": true}, {"name": "Standups", "reps": 10}, {"name": "Burpees", "reps": 15}, {"name": "Escaladores", "reps": 25}] }
+          ]
+        }
+      ],
       "Atlas": [
         {
-          "name": "Atlas", "mode": "rounds", "count": 3, "rest": "90s",
-          "exercises": [
-            { "name": "Flexiones diamante", "reps": 10 },
-            { "name": "Sentadilla pistol", "reps": 5 },
-            { "name": "Dominadas pronas", "reps": 8 },
-            { "name": "Pike push-ups", "reps": 8 },
-            { "name": "Burpees", "reps": 12 },
-            { "name": "Sit-ups", "reps": 20 }
+          "name": "Atlas",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Carrera", "reps": "2 km"}, {"name": "Sentadillas", "reps": 50}, {"name": "Burpees", "reps": 50}, {"name": "Escaladores", "reps": 50}, {"name": "Elevación de piernas", "reps": 50}, {"name": "Saltos", "reps": 100}] }
           ]
         }
       ],
       "Hades": [
         {
-          "name": "Hades", "mode": "rounds", "count": 3, "rest": "90s",
-          "exercises": [
-            { "name": "Sentadillas con salto", "reps": 15 },
-            { "name": "Flexiones con palmada", "reps": 10 },
-            { "name": "Burpees", "reps": 12 },
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Zancadas con salto", "reps": 10 },
-            { "name": "Plancha", "duration": "45s" }
+          "name": "Hades",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 25}, {"name": "Dominadas", "reps": 15}, {"name": "Flexiones", "reps": 15}, {"name": "Burpees", "reps": 25}, {"name": "Sprint", "reps": "2×40 m"}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 25}, {"name": "Dominadas", "reps": 15}, {"name": "Flexiones", "reps": 15}, {"name": "Burpees", "reps": 25}, {"name": "Sprint", "reps": "2×40 m"}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "reps": 25}, {"name": "Dominadas", "reps": 15}, {"name": "Flexiones", "reps": 15}, {"name": "Burpees", "reps": 25}, {"name": "Sprint", "reps": "2×40 m"}] }
           ]
         }
       ]
     }
   },
-
   "4": {
-    "name": "Technique — Técnica",
-    "desc": "Sesiones de práctica de movimiento",
+    "name": "Calistenia — Técnica",
+    "desc": "Práctica de movimiento · No es de Freeletics",
     "sessions": {
       "Tec-Burpee": [
         { "name": "Burpee (técnica)", "mode": "sets", "sets": 5, "reps": "5", "type": "technique" },
@@ -260,138 +212,287 @@
       ]
     }
   },
-
   "5": {
-    "name": "HIIT — Calistenia",
-    "desc": "Complejos HIIT de alta intensidad",
+    "name": "Calistenia — HIIT",
+    "desc": "Circuitos de alta intensidad · No son de Freeletics",
     "sessions": {
-      "HIIT-1 (Clásico)": [{
-        "name": "HIIT-1 (Clásico)", "mode": "workout", "rest": "90s",
-        "rounds": [
-          { "name": "Ronda 1", "exercises": [
-            { "name": "Burpees", "reps": 10 },
-            { "name": "Sentadillas", "reps": 15 },
+      "HIIT-1 (Clásico)": [
+        {
+          "name": "HIIT-1 (Clásico)",
+          "mode": "workout",
+          "rest": "90s",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Sentadillas", "reps": 15}, {"name": "Flexiones", "reps": 10}, {"name": "Escaladores", "reps": 20}, {"name": "Sit-ups", "reps": 15}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Sentadillas", "reps": 15}, {"name": "Flexiones", "reps": 10}, {"name": "Escaladores", "reps": 20}, {"name": "Sit-ups", "reps": 15}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Sentadillas", "reps": 15}, {"name": "Flexiones", "reps": 10}, {"name": "Escaladores", "reps": 20}, {"name": "Sit-ups", "reps": 15}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Sentadillas", "reps": 15}, {"name": "Flexiones", "reps": 10}, {"name": "Escaladores", "reps": 20}, {"name": "Sit-ups", "reps": 15}] }
+          ]
+        }
+      ],
+      "HIIT-2 (Aguja)": [
+        {
+          "name": "HIIT-2 (Aguja)",
+          "mode": "workout",
+          "rest": "60s",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 8}, {"name": "Sentadillas con salto", "reps": 12}, {"name": "Flexiones diamante", "reps": 10}, {"name": "Standups", "reps": 8}, {"name": "Mountain Climbers", "reps": 15}, {"name": "Plancha", "duration": "30s"}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 8}, {"name": "Sentadillas con salto", "reps": 12}, {"name": "Flexiones diamante", "reps": 10}, {"name": "Standups", "reps": 8}, {"name": "Mountain Climbers", "reps": 15}, {"name": "Plancha", "duration": "30s"}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "reps": 8}, {"name": "Sentadillas con salto", "reps": 12}, {"name": "Flexiones diamante", "reps": 10}, {"name": "Standups", "reps": 8}, {"name": "Mountain Climbers", "reps": 15}, {"name": "Plancha", "duration": "30s"}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Burpees", "reps": 8}, {"name": "Sentadillas con salto", "reps": 12}, {"name": "Flexiones diamante", "reps": 10}, {"name": "Standups", "reps": 8}, {"name": "Mountain Climbers", "reps": 15}, {"name": "Plancha", "duration": "30s"}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Burpees", "reps": 8}, {"name": "Sentadillas con salto", "reps": 12}, {"name": "Flexiones diamante", "reps": 10}, {"name": "Standups", "reps": 8}, {"name": "Mountain Climbers", "reps": 15}, {"name": "Plancha", "duration": "30s"}] }
+          ]
+        }
+      ],
+      "HIIT-3 (Tempo)": [
+        {
+          "name": "HIIT-3 (Tempo)",
+          "mode": "workout",
+          "rest": "120s",
+          "desc": "40s trabajo · 20s descanso entre ejercicios",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "duration": "40s"}, {"name": "Sentadillas", "duration": "40s"}, {"name": "Flexiones", "duration": "40s"}, {"name": "Sit-ups", "duration": "40s"}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "duration": "40s"}, {"name": "Sentadillas", "duration": "40s"}, {"name": "Flexiones", "duration": "40s"}, {"name": "Sit-ups", "duration": "40s"}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "duration": "40s"}, {"name": "Sentadillas", "duration": "40s"}, {"name": "Flexiones", "duration": "40s"}, {"name": "Sit-ups", "duration": "40s"}] }
+          ]
+        }
+      ],
+      "HIIT-4 (EMOM 10min)": [
+        {
+          "name": "EMOM 10min",
+          "mode": "emom",
+          "duration": "10min",
+          "exercises": [
+            { "name": "Min 1: Burpees", "reps": 8 },
+            { "name": "Min 2: Sentadillas", "reps": 15 },
+            { "name": "Min 3: Flexiones", "reps": 12 },
+            { "name": "Min 4: Escaladores", "reps": 20 },
+            { "name": "Min 5: Descanso" },
+            { "name": "Min 6: Zancadas", "reps": 16 },
+            { "name": "Min 7: Sit-ups", "reps": 15 },
+            { "name": "Min 8: Plancha", "reps": "30s" },
+            { "name": "Min 9: Jumping Jacks", "reps": 30 },
+            { "name": "Min 10: Descanso" }
+          ]
+        }
+      ],
+      "HIIT-5 (AMRAP)": [
+        {
+          "name": "HIIT-5",
+          "sets": 1,
+          "reps": "Tiempo",
+          "type": "hiit",
+          "mode": "amrap",
+          "duration": "12min",
+          "exercises": [
+            { "name": "Burpees", "reps": 5 },
+            { "name": "Sentadillas", "reps": 10 },
             { "name": "Flexiones", "reps": 10 },
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Sit-ups", "reps": 15 }
-          ]},
-          { "name": "Ronda 2", "exercises": [
-            { "name": "Burpees", "reps": 10 },
-            { "name": "Sentadillas", "reps": 15 },
-            { "name": "Flexiones", "reps": 10 },
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Sit-ups", "reps": 15 }
-          ]},
-          { "name": "Ronda 3", "exercises": [
-            { "name": "Burpees", "reps": 10 },
-            { "name": "Sentadillas", "reps": 15 },
-            { "name": "Flexiones", "reps": 10 },
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Sit-ups", "reps": 15 }
-          ]},
-          { "name": "Ronda 4", "exercises": [
-            { "name": "Burpees", "reps": 10 },
-            { "name": "Sentadillas", "reps": 15 },
-            { "name": "Flexiones", "reps": 10 },
-            { "name": "Escaladores", "reps": 20 },
-            { "name": "Sit-ups", "reps": 15 }
-          ]}
-        ]
-      }],
-      "HIIT-2 (Aguja)": [{
-        "name": "HIIT-2 (Aguja)", "mode": "workout", "rest": "60s",
-        "rounds": [
-          { "name": "Ronda 1", "exercises": [
-            { "name": "Burpees", "reps": 8 },
-            { "name": "Sentadillas con salto", "reps": 12 },
-            { "name": "Flexiones diamante", "reps": 10 },
-            { "name": "Standups", "reps": 8 },
-            { "name": "Mountain Climbers", "reps": 15 },
-            { "name": "Plancha", "duration": "30s" }
-          ]},
-          { "name": "Ronda 2", "exercises": [
-            { "name": "Burpees", "reps": 8 },
-            { "name": "Sentadillas con salto", "reps": 12 },
-            { "name": "Flexiones diamante", "reps": 10 },
-            { "name": "Standups", "reps": 8 },
-            { "name": "Mountain Climbers", "reps": 15 },
-            { "name": "Plancha", "duration": "30s" }
-          ]},
-          { "name": "Ronda 3", "exercises": [
-            { "name": "Burpees", "reps": 8 },
-            { "name": "Sentadillas con salto", "reps": 12 },
-            { "name": "Flexiones diamante", "reps": 10 },
-            { "name": "Standups", "reps": 8 },
-            { "name": "Mountain Climbers", "reps": 15 },
-            { "name": "Plancha", "duration": "30s" }
-          ]},
-          { "name": "Ronda 4", "exercises": [
-            { "name": "Burpees", "reps": 8 },
-            { "name": "Sentadillas con salto", "reps": 12 },
-            { "name": "Flexiones diamante", "reps": 10 },
-            { "name": "Standups", "reps": 8 },
-            { "name": "Mountain Climbers", "reps": 15 },
-            { "name": "Plancha", "duration": "30s" }
-          ]},
-          { "name": "Ronda 5", "exercises": [
-            { "name": "Burpees", "reps": 8 },
-            { "name": "Sentadillas con salto", "reps": 12 },
-            { "name": "Flexiones diamante", "reps": 10 },
-            { "name": "Standups", "reps": 8 },
-            { "name": "Mountain Climbers", "reps": 15 },
-            { "name": "Plancha", "duration": "30s" }
-          ]}
-        ]
-      }],
-      "HIIT-3 (Tempo)": [{
-        "name": "HIIT-3 (Tempo)", "mode": "workout", "rest": "120s",
-        "desc": "40s trabajo · 20s descanso entre ejercicios",
-        "rounds": [
-          { "name": "Ronda 1", "exercises": [
-            { "name": "Burpees", "duration": "40s" },
-            { "name": "Sentadillas", "duration": "40s" },
-            { "name": "Flexiones", "duration": "40s" },
-            { "name": "Sit-ups", "duration": "40s" }
-          ]},
-          { "name": "Ronda 2", "exercises": [
-            { "name": "Burpees", "duration": "40s" },
-            { "name": "Sentadillas", "duration": "40s" },
-            { "name": "Flexiones", "duration": "40s" },
-            { "name": "Sit-ups", "duration": "40s" }
-          ]},
-          { "name": "Ronda 3", "exercises": [
-            { "name": "Burpees", "duration": "40s" },
-            { "name": "Sentadillas", "duration": "40s" },
-            { "name": "Flexiones", "duration": "40s" },
-            { "name": "Sit-ups", "duration": "40s" }
-          ]}
-        ]
-      }],
-      "HIIT-4 (EMOM 10min)": [{
-        "name": "EMOM 10min", "mode": "emom", "duration": "10min",
-        "exercises": [
-          { "name": "Min 1: Burpees", "reps": 8 },
-          { "name": "Min 2: Sentadillas", "reps": 15 },
-          { "name": "Min 3: Flexiones", "reps": 12 },
-          { "name": "Min 4: Escaladores", "reps": 20 },
-          { "name": "Min 5: Descanso" },
-          { "name": "Min 6: Zancadas", "reps": 16 },
-          { "name": "Min 7: Sit-ups", "reps": 15 },
-          { "name": "Min 8: Plancha", "reps": "30s" },
-          { "name": "Min 9: Jumping Jacks", "reps": 30 },
-          { "name": "Min 10: Descanso" }
-        ]
-      }],
-      "HIIT-5 (AMRAP)": [{
-        "name": "HIIT-5", "sets": 1, "reps": "Tiempo", "type": "hiit", "mode": "amrap", "duration": "12min",
-        "exercises": [
-          { "name": "Burpees", "reps": 5 },
-          { "name": "Sentadillas", "reps": 10 },
-          { "name": "Flexiones", "reps": 10 },
-          { "name": "Sit-ups", "reps": 10 },
-          { "name": "Escaladores", "reps": 20 }
-        ]
-      }]
+            { "name": "Sit-ups", "reps": 10 },
+            { "name": "Escaladores", "reps": 20 }
+          ]
+        }
+      ],
+      "Pino y dominadas": [
+        {
+          "name": "Pino y dominadas",
+          "mode": "rounds",
+          "count": 3,
+          "rest": "90s",
+          "exercises": [
+            { "name": "Flexiones de manos", "reps": 8 },
+            { "name": "Dominadas", "reps": 8 },
+            { "name": "Flexiones", "reps": 15 }
+          ]
+        }
+      ]
+    }
+  },
+  "6": {
+    "name": "Gods — Sin material",
+    "desc": "Solo peso corporal",
+    "sessions": {
+      "Metis": [
+        {
+          "name": "Metis",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Escaladores", "reps": 10}, {"name": "Saltos", "reps": 10}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 25}, {"name": "Escaladores", "reps": 25}, {"name": "Saltos", "reps": 25}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "reps": 10}, {"name": "Escaladores", "reps": 10}, {"name": "Saltos", "reps": 10}] }
+          ]
+        }
+      ],
+      "Venus": [
+        {
+          "name": "Venus",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Flexiones", "reps": 50}, {"name": "Crunches", "reps": 20}, {"name": "Sentadillas", "reps": 50}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Flexiones", "reps": 50}, {"name": "Crunches", "reps": 20}, {"name": "Sentadillas", "reps": 50}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Flexiones", "reps": 50}, {"name": "Crunches", "reps": 20}, {"name": "Sentadillas", "reps": 50}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Flexiones", "reps": 50}, {"name": "Crunches", "reps": 20}, {"name": "Sentadillas", "reps": 50}] }
+          ]
+        }
+      ],
+      "Gaia": [
+        {
+          "name": "Gaia",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 6", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 7", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 8", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 9", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] },
+            { "name": "Ronda 10", "exercises": [{"name": "Jumping Jacks", "reps": 40}, {"name": "Saltos", "reps": 30}, {"name": "Escaladores", "reps": 20}, {"name": "Standups", "reps": 10}] }
+          ]
+        }
+      ],
+      "Dione": [
+        {
+          "name": "Dione",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Jumping Jacks", "reps": 75}, {"name": "Burpees", "reps": 25}, {"name": "Elevación de piernas", "reps": 50}, {"name": "Jumping Jacks", "reps": 75}, {"name": "Sit-ups", "reps": 50}, {"name": "Burpees", "reps": 25}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Jumping Jacks", "reps": 75}, {"name": "Burpees", "reps": 25}, {"name": "Elevación de piernas", "reps": 50}, {"name": "Jumping Jacks", "reps": 75}, {"name": "Sit-ups", "reps": 50}, {"name": "Burpees", "reps": 25}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Jumping Jacks", "reps": 75}, {"name": "Burpees", "reps": 25}, {"name": "Elevación de piernas", "reps": 50}, {"name": "Jumping Jacks", "reps": 75}, {"name": "Sit-ups", "reps": 50}, {"name": "Burpees", "reps": 25}] }
+          ]
+        }
+      ],
+      "Kentauros": [
+        {
+          "name": "Kentauros",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Zancadas caminando", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}, {"name": "Burpees con salto de rana", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Zancadas caminando", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}, {"name": "Burpees con salto de rana", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Zancadas caminando", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}, {"name": "Burpees con salto de rana", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Zancadas caminando", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}, {"name": "Burpees con salto de rana", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Zancadas caminando", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}, {"name": "Burpees con salto de rana", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}] },
+            { "name": "Ronda 6", "exercises": [{"name": "Zancadas caminando", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}, {"name": "Burpees con salto de rana", "reps": "2×20 m"}, {"name": "Saltos", "reps": 10}] }
+          ]
+        }
+      ],
+      "Helios": [
+        {
+          "name": "Helios",
+          "mode": "workout",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 100}, {"name": "Zancadas", "reps": 125}, {"name": "Escaladores", "reps": 150}, {"name": "Sit-ups", "reps": 125}, {"name": "Escaladores", "reps": 150}, {"name": "Zancadas", "reps": 125}, {"name": "Burpees", "reps": 100}] }
+          ]
+        }
+      ]
+    }
+  },
+  "7": {
+    "name": "Gods — Con carrera",
+    "desc": "Necesitas sitio para correr",
+    "sessions": {
+      "Apollon": [
+        {
+          "name": "Apollon",
+          "mode": "workout",
+          "rest": "60s",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 20}, {"name": "Sprint", "reps": "400 m"}, {"name": "Sentadillas", "reps": 20}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 20}, {"name": "Sprint", "reps": "400 m"}, {"name": "Sentadillas", "reps": 20}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Burpees", "reps": 20}, {"name": "Sprint", "reps": "400 m"}, {"name": "Sentadillas", "reps": 20}] }
+          ]
+        }
+      ],
+      "Ares": [
+        {
+          "name": "Ares",
+          "mode": "workout",
+          "rest": "60s",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] }
+          ]
+        }
+      ],
+      "Hera": [
+        {
+          "name": "Hera",
+          "mode": "workout",
+          "rest": "60s",
+          "desc": "Retirado por Freeletics en 2018.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
+            { "name": "Ronda 5", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] }
+          ]
+        }
+      ],
+      "Iris": [
+        {
+          "name": "Iris",
+          "mode": "workout",
+          "desc": "Retirado por Freeletics en 2018.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Carrera", "reps": "1 km"}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Carrera", "reps": "1 km"}] }
+          ]
+        }
+      ],
+      "Uranos": [
+        {
+          "name": "Uranos",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Carrera", "reps": "2 km"}, {"name": "Burpees", "reps": 50}, {"name": "Dominadas", "reps": 50}, {"name": "Escaladores", "reps": 50}, {"name": "Flexiones", "reps": 50}, {"name": "Saltos", "reps": 100}] }
+          ]
+        }
+      ]
+    }
+  },
+  "8": {
+    "name": "Gods — Barra",
+    "desc": "Necesitas barra de dominadas",
+    "sessions": {
+      "Zeus": [
+        {
+          "name": "Zeus",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Flexiones de manos", "reps": 10}, {"name": "Dominadas", "reps": 20}, {"name": "Flexiones", "reps": 30}, {"name": "Sit-ups", "reps": 40}, {"name": "Sentadillas", "reps": 50}] },
+            { "name": "Ronda 2", "exercises": [{"name": "Flexiones de manos", "reps": 10}, {"name": "Dominadas", "reps": 20}, {"name": "Flexiones", "reps": 30}, {"name": "Sit-ups", "reps": 40}, {"name": "Sentadillas", "reps": 50}] },
+            { "name": "Ronda 3", "exercises": [{"name": "Flexiones de manos", "reps": 10}, {"name": "Dominadas", "reps": 20}, {"name": "Flexiones", "reps": 30}, {"name": "Sit-ups", "reps": 40}, {"name": "Sentadillas", "reps": 50}] },
+            { "name": "Ronda 4", "exercises": [{"name": "Flexiones de manos", "reps": 10}, {"name": "Dominadas", "reps": 20}, {"name": "Flexiones", "reps": 30}, {"name": "Sit-ups", "reps": 40}, {"name": "Sentadillas", "reps": 50}] }
+          ]
+        }
+      ],
+      "Artemis": [
+        {
+          "name": "Artemis",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 50}, {"name": "Dominadas", "reps": 50}, {"name": "Flexiones", "reps": 100}, {"name": "Sentadillas", "reps": 150}, {"name": "Burpees", "reps": 50}] }
+          ]
+        }
+      ],
+      "Kronos": [
+        {
+          "name": "Kronos",
+          "mode": "workout",
+          "desc": "Necesitas barra de dominadas.",
+          "rounds": [
+            { "name": "Ronda 1", "exercises": [{"name": "Flexiones", "reps": 100}, {"name": "Sit-ups", "reps": 200}, {"name": "Sentadillas", "reps": 300}, {"name": "Elevación de piernas", "reps": 200}, {"name": "Dominadas", "reps": 100}] }
+          ]
+        }
+      ]
     }
   }
 }

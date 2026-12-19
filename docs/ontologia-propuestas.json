@@ -331,7 +331,8 @@
     "progression": "Fondo con lastre",
     "arete": "fondo",
     "aliases": [
-      "Fondos"
+      "Fondos",
+      "Fondos Paralelas"
     ]
   },
   {
@@ -352,9 +353,9 @@
     ],
     "regression": "Fondo en banco con rodillas flexionadas",
     "progression": "Fondo en paralelas completas",
-    "arete": "fondo paralela",
+    "arete": "fondo banco",
     "aliases": [
-      "Fondos Paralelas"
+      "Fondos en Banco"
     ]
   },
   {
@@ -2408,7 +2409,157 @@
     "arete": "zancada",
     "aliases": [
       "Desplantes",
-      "Zancadas"
+      "Zancadas",
+      "Zancadas caminando"
+    ]
+  },
+  {
+    "source": "propia",
+    "confianza": "confirmada",
+    "equipment": [
+      "ninguno"
+    ],
+    "unilateral": false,
+    "mechanic": "compound",
+    "id": "standup",
+    "sinImagen": true,
+    "arete": "standup",
+    "aliases": [
+      "Standups"
+    ],
+    "pattern": "core",
+    "domains": [
+      "core"
+    ],
+    "primary": [
+      "abdominales",
+      "cuádriceps"
+    ],
+    "secondary": [
+      "glúteo"
+    ],
+    "contraindications": [
+      "Rodilla: flexión profunda al levantarse sin manos"
+    ],
+    "regression": "Levantarse apoyando una mano",
+    "progression": "Standup con salto final",
+    "nota": "tumbado boca arriba y de pie sin ayuda de las manos; fedb no lo tiene"
+  },
+  {
+    "source": "propia",
+    "confianza": "confirmada",
+    "equipment": [
+      "ninguno"
+    ],
+    "unilateral": false,
+    "mechanic": "compound",
+    "id": "burpee-rana",
+    "sinImagen": true,
+    "arete": "burpee rana salto",
+    "aliases": [
+      "Burpees con salto de rana"
+    ],
+    "pattern": "loco",
+    "domains": [
+      "cardio",
+      "glyco"
+    ],
+    "primary": [
+      "cuádriceps",
+      "pectoral"
+    ],
+    "secondary": [
+      "glúteo",
+      "tríceps",
+      "abdominales"
+    ],
+    "contraindications": [
+      "Impacto: tobillos, rodillas y muñecas sanos"
+    ],
+    "regression": "Burpee sin avanzar",
+    "progression": "Más distancia por salto",
+    "nota": "burpee que avanza con un salto de rana; se mide en metros"
+  },
+  {
+    "source": "propia",
+    "confianza": "confirmada",
+    "equipment": [
+      "ninguno"
+    ],
+    "unilateral": false,
+    "mechanic": "compound",
+    "id": "sprint",
+    "sinImagen": true,
+    "arete": "sprint",
+    "aliases": [
+      "Sprint",
+      "Sprints"
+    ],
+    "pattern": "loco",
+    "domains": [
+      "cardio",
+      "glyco"
+    ],
+    "primary": [
+      "isquios",
+      "cuádriceps"
+    ],
+    "secondary": [
+      "glúteo",
+      "gemelos"
+    ],
+    "contraindications": [
+      "Isquios: calentar antes y acelerar de forma progresiva"
+    ],
+    "regression": "Progresivos al 70-80 %",
+    "progression": "Más repeticiones o distancia",
+    "nota": "distancias cortas a tope dentro de un circuito"
+  },
+  {
+    "source": "propia",
+    "confianza": "confirmada",
+    "equipment": [
+      "ninguno"
+    ],
+    "unilateral": false,
+    "mechanic": "compound",
+    "id": "carrera",
+    "sinImagen": true,
+    "arete": "carrera",
+    "aliases": [
+      "Carrera"
+    ],
+    "pattern": "loco",
+    "domains": [
+      "cardio"
+    ],
+    "primary": [
+      "cuádriceps",
+      "isquios"
+    ],
+    "secondary": [
+      "glúteo",
+      "gemelos"
+    ],
+    "contraindications": [
+      "Impacto: rodilla, tobillo y tendón de Aquiles sin dolor"
+    ],
+    "regression": "Caminar a paso vivo",
+    "progression": "Más distancia o ritmo",
+    "nota": "carrera dentro de un circuito; los planes de carrera viven en runningLogs"
+  },
+  {
+    "id": "crunches-alias",
+    "source": "alias",
+    "confianza": "confirmada",
+    "pattern": "core",
+    "domains": [
+      "core"
+    ],
+    "nota": "resuelve al nodo encogimiento, que en la ontología es el crunch abdominal",
+    "arete": "crunch",
+    "aliases": [
+      "Crunches"
     ]
   }
 ]

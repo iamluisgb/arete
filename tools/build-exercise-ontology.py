@@ -275,7 +275,7 @@ def emit_module(nodes):
     lines.append("//")
     lines.append("// Datos: free-exercise-db (github.com/yuhonas/free-exercise-db), Unlicense")
     lines.append("// (dominio público), cruzado con el catálogo de Areté (js/exercise-media.js).")
-    lines.append("// Solo entran los 89 con ilustración y tip propios; el resto del dataset queda")
+    lines.append("// Entran los que tienen ilustración y tip propios, y los `sinImagen`; el resto queda")
     lines.append("// como cantera en tools/cache/. El mapeo lo propone un LLM y lo confirma una")
     lines.append("// persona: docs/ontologia-propuestas.json es la fuente de verdad de las filas.")
     lines.append("//")
@@ -408,7 +408,9 @@ SEED_ALIASES = {
 
 
 def check_media_coverage(rows):
-    """Las 89 claves de js/exercise-media.js deben aparecer una vez exacta."""
+    """Cada clave de js/exercise-media.js debe aparecer una vez exacta. Un ejercicio
+    del que todavía no hay ilustración entra con `"sinImagen": true`: es la única
+    forma de estar aquí sin estar allí."""
     import re as _re
     src = Path("js/exercise-media.js").read_text()
     names = _re.findall(r'"((?:[^"\\]|\\.)+)":\s*\{',
@@ -418,9 +420,13 @@ def check_media_coverage(rows):
         counts[row["arete"]] = counts.get(row["arete"], 0) + 1
     missing = [n for n in names if n not in counts]
     dupes = [n for n, c in counts.items() if c > 1]
-    extra = [n for n in counts if n not in set(names)]
+    sin_imagen = {r["arete"] for r in rows if r.get("sinImagen")}
+    con_imagen_ya = sorted(sin_imagen & set(names))
+    if con_imagen_ya:
+        sys.exit(f"ya tienen ilustración, quita sinImagen: {con_imagen_ya}")
+    extra = [n for n in counts if n not in set(names) and n not in sin_imagen]
     if missing or dupes or extra:
-        sys.exit("cobertura de las 89 rota:\n"
+        sys.exit("cobertura de las ilustraciones rota:\n"
                  f"  faltan: {missing}\n  duplicadas: {dupes}\n  sobran: {extra}")
 
 
