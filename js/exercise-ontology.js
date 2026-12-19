@@ -4,7 +4,7 @@
 //
 // Datos: free-exercise-db (github.com/yuhonas/free-exercise-db), Unlicense
 // (dominio público), cruzado con el catálogo de Areté (js/exercise-media.js).
-// Solo entran los 89 con ilustración y tip propios; el resto del dataset queda
+// Entran los que tienen ilustración y tip propios, y los `sinImagen`; el resto queda
 // como cantera en tools/cache/. El mapeo lo propone un LLM y lo confirma una
 // persona: docs/ontologia-propuestas.json es la fuente de verdad de las filas.
 //
@@ -1250,7 +1250,63 @@ export const EXERCISE_ONTOLOGY = [
     progression: "Zancada con lastre",
     source: "fedb",
     fedb: "Bodyweight_Walking_Lunge",
-    aliases: ["Zancadas", "Bodyweight Walking Lunge"],
+    aliases: ["Zancadas", "Zancadas caminando", "Bodyweight Walking Lunge"],
+  },
+  {
+    id: "standup", name: "standup",
+    pattern: "core",
+    equipment: ["ninguno"],
+    primary: ["abdominales", "cuádriceps"],
+    secondary: ["glúteo"],
+    domains: ["core"],
+    mechanic: "compound",
+    contraindications: ["Rodilla: flexión profunda al levantarse sin manos"],
+    regression: "Levantarse apoyando una mano",
+    progression: "Standup con salto final",
+    source: "propia",
+    aliases: ["Standups"],
+  },
+  {
+    id: "burpee-rana", name: "burpee rana salto",
+    pattern: "loco",
+    equipment: ["ninguno"],
+    primary: ["cuádriceps", "pectoral"],
+    secondary: ["glúteo", "tríceps", "abdominales"],
+    domains: ["cardio", "glyco"],
+    mechanic: "compound",
+    contraindications: ["Impacto: tobillos, rodillas y muñecas sanos"],
+    regression: "Burpee sin avanzar",
+    progression: "Más distancia por salto",
+    source: "propia",
+    aliases: ["Burpees con salto de rana"],
+  },
+  {
+    id: "sprint", name: "sprint",
+    pattern: "loco",
+    equipment: ["ninguno"],
+    primary: ["isquios", "cuádriceps"],
+    secondary: ["glúteo", "gemelos"],
+    domains: ["cardio", "glyco"],
+    mechanic: "compound",
+    contraindications: ["Isquios: calentar antes y acelerar de forma progresiva"],
+    regression: "Progresivos al 70-80 %",
+    progression: "Más repeticiones o distancia",
+    source: "propia",
+    aliases: ["Sprint", "Sprints"],
+  },
+  {
+    id: "carrera", name: "carrera",
+    pattern: "loco",
+    equipment: ["ninguno"],
+    primary: ["cuádriceps", "isquios"],
+    secondary: ["glúteo", "gemelos"],
+    domains: ["cardio"],
+    mechanic: "compound",
+    contraindications: ["Impacto: rodilla, tobillo y tendón de Aquiles sin dolor"],
+    regression: "Caminar a paso vivo",
+    progression: "Más distancia o ritmo",
+    source: "propia",
+    aliases: ["Carrera"],
   },
 ];
 

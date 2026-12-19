@@ -1,7 +1,7 @@
 ---
 title: Elige tu plan y tu semana
 author: luis
-reviewed_on: 2026-11-15
+reviewed_on: 2026-12-19
 cuadrante: guias
 orden: 7
 cubre: "Entrenar · plan y fase"
@@ -10,7 +10,7 @@ resumen: El plan activo decide qué sesiones ves y qué pesos te propone. La pro
 ---
 
 Un plan es la lista de sesiones de la fase en la que estás. La app trae cuatro (Areté, Efecto
-Kettlebell, Freeletics y un plan de media maratón) y acepta los tuyos. **El plan activo** decide qué
+Kettlebell, Freeletics y calistenia, y un plan de media maratón) y acepta los tuyos. **El plan activo** decide qué
 te enseña **Entrenar** y contra qué se lee tu historial.
 
 ## Pasos
@@ -21,6 +21,10 @@ te enseña **Entrenar** y contra qué se lee tu historial.
    un lado y **Running** por otro.
 4. Vuelve a **Hoy**: la sesión que toca aparece en el panel de programación, con lo atrasado y las
    pendientes acumuladas.
+
+El plan **Freeletics y calistenia** mezcla dos cosas, y cada fase dice cuál es: las de *Gods* llevan
+los workouts con nombre de Freeletics, y las de *Calistenia* son circuitos y técnica de Areté. Areté
+no está afiliada a Freeletics.
 
 ## Cómo sabes que funcionó
 

@@ -180,6 +180,16 @@ export function sameProgram(a, b) {
   return a === b || programRoot(a) === programRoot(b);
 }
 
+// Sesiones de fábrica que cambiaron de nombre o de fase. El entreno guardado conserva los
+// suyos (el historial no se reescribe): esto solo dice qué sesión del plan de hoy es.
+const MOVED_SESSIONS = {
+  freeletics: { '2|Triton': { phase: 5, session: 'Pino y dominadas' } },
+};
+/** Fase y nombre que tiene hoy la sesión con la que se guardó el entreno `w`. */
+export function currentSessionOf(w) {
+  return MOVED_SESSIONS[w?.program]?.[`${w.phase}|${w.session}`] || { phase: w?.phase, session: w?.session };
+}
+
 const META_KEYS = new Set(['_meta', '_customId', '_forkedFrom', '_revisions']);
 /** @returns {string[]} claves de fase de un objeto-programa (sin metadatos) */
 export function programPhaseKeys(program) {

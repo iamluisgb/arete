@@ -477,7 +477,7 @@ export function stopExTimer(completed) {
       zone.innerHTML = `<div class="ex-timer ${doneCls}">
         <div class="ex-timer-phase">Completado</div>
         <div class="ex-timer-display">${exFmtTime(totalElapsed)}</div>
-        <div class="ex-timer-round">${hiitRounds} rondas</div>
+        <div class="ex-timer-round">${hiitRounds} ${hiitRounds === 1 ? 'ronda' : 'rondas'}</div>
       </div>`;
     } else {
       zone.innerHTML = '';

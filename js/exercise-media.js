@@ -135,6 +135,11 @@ export const EXERCISE_MEDIA = {
     frames: ["assets/exercises/one-arm-kettlebell-push-press-start.webp", "assets/exercises/one-arm-kettlebell-push-press-peak.webp"],
     tip: "Haz la flexión de piernas corta y rápida, sin inclinar el torso.",
   },
+  "crunch": {
+    alias: ["Crunches"],
+    frames: ["assets/exercises/crunches-start.webp", "assets/exercises/crunches-peak.webp"],
+    tip: "No tires del cuello con las manos al subir.",
+  },
   "curl invertido": {
     alias: ["Curl Invertido"],
     frames: ["assets/exercises/barbell-curl-start.webp", "assets/exercises/barbell-curl-peak.webp"],
@@ -445,7 +450,7 @@ export const EXERCISE_MEDIA = {
     tip: "No tires del cuello con las manos al subir.",
   },
   "zancada": {
-    alias: ["Desplantes", "Zancadas"],
+    alias: ["Desplantes", "Zancadas", "Zancadas caminando"],
     frames: ["assets/exercises/barbell-reverse-lunge-start.webp", "assets/exercises/barbell-reverse-lunge-peak.webp"],
     tip: "Da una zancada lo bastante larga para que la rodilla delantera quede sobre el tobillo.",
   },

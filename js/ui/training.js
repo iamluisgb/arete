@@ -1,6 +1,6 @@
 import { saveDB, getSaveRevision } from '../data.js';
 import { ROMAN } from '../constants.js';
-import { getPrograms, getActiveProgram, getAllPhases } from '../programs.js';
+import { getPrograms, getActiveProgram, getAllPhases, currentSessionOf } from '../programs.js';
 import { listCustomSessions, getCustomSession, isSessionRef, refToId, sessionRef, touchCustomSession } from '../sessions.js';
 import { esc, formatDateShort, phaseChipLabel } from '../utils.js';
 import { toast } from './toast.js';
@@ -295,13 +295,39 @@ function _setupExDots(count) {
   Array.from($exerciseList.children).forEach(card => _exObserver.observe(card));
 }
 
+const nRondas = n => `${n} ${n === 1 ? 'ronda' : 'rondas'}`;
+
+/**
+ * Total de cada ejercicio de un workout por rondas, en el orden en que aparecen. Suma
+ * repeticiones, metros («2×40 m», «400 m», «2 km») o segundos, y no cuenta los descansos.
+ * @returns {Array<{ name: string, total: string }>}
+ */
+export function workoutTotals(ex) {
+  const sumas = new Map();
+  for (const e of (ex.rounds || []).flatMap(r => r.exercises || [])) {
+    if (e.isRest) continue;
+    const s = sumas.get(e.name) || { reps: 0, m: 0, s: 0 };
+    const dist = String(e.reps ?? '').match(/^(?:(\d+)\s*×\s*)?(\d+(?:[.,]\d+)?)\s*(km|m)$/);
+    if (dist) s.m += (+dist[1] || 1) * parseFloat(dist[2].replace(',', '.')) * (dist[3] === 'km' ? 1000 : 1);
+    else if (e.duration) s.s += parseDurationStr(e.duration);
+    else s.reps += parseInt(e.reps) || 0;
+    sumas.set(e.name, s);
+  }
+  return [...sumas].map(([name, { reps, m, s }]) => ({
+    name,
+    total: [reps ? `${reps}` : '', m ? (m % 1000 ? `${m} m` : `${m / 1000} km`) : '', s ? `${s} s` : '']
+      .filter(Boolean).join(' + ') || '—',
+  }));
+}
+
 export function exTargetText(ex) {
   const mode = ex.mode || (ex.type === 'hiit' || ex.type === 'density' ? 'result' : 'sets');
   if (mode === 'sets') return `${ex.sets}×${ex.reps}`;
   if (mode === 'superset') return `${ex.sets || ex.rounds || ''}× superset`;
   if (mode === 'interval') return `${ex.intervals || ''}× intervalos`;
   if (mode === 'tabata') return 'Tabata';
-  if (mode === 'rounds') return `${ex.rounds || ''}× rondas`;
+  if (mode === 'rounds') return ex.count > 0 ? `${ex.count}× rondas` : 'Rondas';
+  if (mode === 'workout') return nRondas((ex.rounds || []).length);
   if (mode === 'ladder') return 'Escalera';
   if (mode === 'pyramid') return 'Pirámide';
   if (mode === 'amrap') return `AMRAP ${ex.duration || ''}`;
@@ -371,6 +397,13 @@ function renderSessionOverview(db, sess, exercises) {
           const roundsLabel = ex.rounds ? `${ex.rounds} rondas` : 'HIIT';
           return `<div class="so-ex so-ex-hiit">
             <div class="so-ex-hiit-header"><span class="so-ex-name">${esc(ex.name)}</span><span class="so-ex-target">${roundsLabel}</span></div>
+            <div class="so-hiit-list">${subList}</div>
+          </div>`;
+        }
+        if (ex.mode === 'workout') {
+          const subList = workoutTotals(ex).map(t => `<div class="so-hiit-ex"><span>${esc(t.name)}</span><span>${esc(t.total)}</span></div>`).join('');
+          return `<div class="so-ex so-ex-hiit">
+            <div class="so-ex-hiit-header"><span class="so-ex-name">${esc(ex.name)}</span><span class="so-ex-target">${exTargetText(ex)}</span></div>
             <div class="so-hiit-list">${subList}</div>
           </div>`;
         }
@@ -629,27 +662,25 @@ function renderWorkoutCard(ex, i, prevEx, shouldPrefill, db) {
   const pv = shouldPrefill && prevEx ? prevEx.sets[0]?.reps || '' : '';
   const cp = pv ? ' prefilled' : '';
   const prevRaw = prevEx?.sets[0]?.reps || '';
-  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, getExerciseBestTime(db, ex.name), true) : '';
+  const nRounds = (ex.rounds || []).length;
+  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, getExerciseBestTime(db, ex.name, nRounds), true) : '';
   const pi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${bestBadge}</div>` : '';
-  const totalReps = {};
   const roundsHtml = (ex.rounds || []).map(r => {
     const exItems = (r.exercises || []).map(e => {
       const label = e.duration ? e.duration : (e.perSide ? `${e.reps} c/lado` : `${e.reps}`);
-      const key = e.name;
-      totalReps[key] = (totalReps[key] || 0) + (parseInt(e.reps) || 0);
       return `<div class="round-item"><span class="ri-name">${esc(e.name)}</span><span class="ri-reps">${label}</span></div>`;
     }).join('');
     return `<details class="workout-round"><summary class="workout-round-title">${esc(r.name)}</summary><div class="round-list">${exItems}</div></details>`;
   }).join('');
-  const totalHtml = Object.entries(totalReps).map(([name, total]) =>
-    `<div class="round-item"><span class="ri-name">${esc(name)}</span><span class="ri-reps">${total}</span></div>`
+  const totalHtml = workoutTotals(ex).map(({ name, total }) =>
+    `<div class="round-item"><span class="ri-name">${esc(name)}</span><span class="ri-reps">${esc(total)}</span></div>`
   ).join('');
-  const nRounds = (ex.rounds || []).length;
+  const restLabel = ex.rest ? ` · Desc: ${esc(ex.rest)}` : '';
   const descHtml = ex.desc ? `<div class="ex-mode-desc">${esc(ex.desc)}</div>` : '';
   return `<div class="ex-card">
     <div class="ex-mode-badge workout">Workout</div>
     <div class="ex-name">${esc(ex.name)}</div>
-    <div class="ex-mode-info">${nRounds} rondas · For time</div>
+    <div class="ex-mode-info">${nRondas(nRounds)} · For time${restLabel}</div>
     ${descHtml}
     <div class="workout-totals"><div class="workout-totals-title">Total</div><div class="round-list">${totalHtml}</div></div>
     ${roundsHtml}
@@ -747,6 +778,12 @@ export function clearPrefill() {
   $exerciseList.querySelectorAll('input').forEach(inp => inp.value = '');
 }
 
+/** ¿Se guardó `w` con esta sesión del plan, con el nombre y la fase de hoy o con los de antes? */
+function esDeSesion(w, name, phase) {
+  const hoy = currentSessionOf(w);
+  return hoy.session === name && hoy.phase === phase;
+}
+
 // Entreno anterior de esta misma sesión. Una suelta se identifica por su id: no
 // pertenece a una fase ni a un plan, así que casar por (nombre, fase, programa)
 // la dejaría sin prefill en cuanto el atleta cambia de plan.
@@ -754,7 +791,7 @@ function getPrevSession(db, sess) {
   if (!sess) return null;
   const f = sess.customId
     ? db.workouts.filter(w => w.sessionId === sess.customId)
-    : db.workouts.filter(w => !w.sessionId && w.session === sess.name && w.phase === db.phase && (w.program || 'arete') === getActiveProgram());
+    : db.workouts.filter(w => !w.sessionId && (w.program || 'arete') === getActiveProgram() && esDeSesion(w, sess.name, db.phase));
   return f.length ? f[f.length - 1] : null;
 }
 
@@ -819,7 +856,8 @@ function getExerciseBestReps(db, name) {
   return count >= 2 ? { best, date: bestDate } : null;
 }
 
-function getExerciseBestTime(db, name) {
+/** `maxRounds`: un resultado con más rondas es de una versión anterior del workout y no compite. */
+function getExerciseBestTime(db, name, maxRounds = Infinity) {
   // For entries like "4R · 18:32" or plain "18:32"
   function parseEntry(str) {
     if (!str) return null;
@@ -839,7 +877,7 @@ function getExerciseBestTime(db, name) {
       if (e.name !== name) continue;
       const val = e.sets[0]?.reps;
       const parsed = parseEntry(val);
-      if (!parsed) continue;
+      if (!parsed || parsed.rounds > maxRounds) continue;
       count++;
       if (!best || isBetter(parsed, best)) { best = parsed; bestStr = val; bestDate = w.date; }
     }

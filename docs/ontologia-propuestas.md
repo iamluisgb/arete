@@ -22,8 +22,8 @@
 | 11 | flexion inclinada | Flexiones inclinadas | Incline_Push-Up | confirmada | ✅ sí | push_h | strength |  |
 | 12 | flexion mano | Flexiones de manos | Handstand_Push-Ups | confirmada | ✅ sí | push_v | strength |  |
 | 13 | flexion palmada | Flexiones con Palmada, Flexiones con palmada | Plyo_Push-up | confirmada | ✅ sí | push_h | strength, glyco |  |
-| 14 | fondo | Fondos | Parallel_Bar_Dip | confirmada | ✅ sí | push_v | strength |  |
-| 15 | fondo paralela | Fondos Paralelas | Bench_Dips | confirmada | ✅ sí | push_v | strength |  |
+| 14 | fondo | Fondos, Fondos Paralelas | Parallel_Bar_Dip | confirmada | ✅ sí | push_v | strength |  |
+| 15 | fondo banco | Fondos en Banco | Bench_Dips | confirmada | ✅ sí | push_v | strength |  |
 | 16 | frontal sentadilla | Sentadilla Frontal, Front Squat, frontal sentadilla | Front_Squat_Clean_Grip | confirmada | ✅ sí | squat | strength | variante declarada de la semilla F3, enriquecida con fedb |
 | 17 | invertido remo | Remo invertido | Inverted_Row | confirmada | ✅ sí | pull_h | pull, strength |  |
 | 18 | kettlebell molino | Windmill | Kettlebell_Windmill | confirmada | ✅ sí | hinge | kb, mobility |  |
@@ -97,4 +97,9 @@
 | 86 | elevacion pierna | Elevación de piernas | Flat_Bench_Lying_Leg_Raise | confirmada | ✅ sí | core | core | elevación de piernas en suelo; fedb la lista en banco plano. Aceptado: la variante en suelo se admite en el nodo de banco; regression/progression distinguen. |
 | 87 | elevacion talon | Elevación Talones | Standing_Calf_Raises | confirmada | ✅ sí | squat | strength | fedb la lista en máquina; en Areté es sin peso. Aceptado: la versión sin máquina se admite en el nodo; D12 ya fija pattern squat. |
 | 88 | flexion pike | Pike push-ups | Handstand_Push-Ups | confirmada | ✅ sí | push_v | strength | la pike es la regresión del HSPU; fedb no la distingue. Aceptado: la pike es la regresión formal del HSPU; pattern push_v idéntico, regression/progression distinguen la variante. |
-| 89 | zancada | Desplantes, Zancadas | Bodyweight_Walking_Lunge | confirmada | ✅ sí | lunge | strength | la zancada de Areté es alternada en sitio; fedb lista la caminada. Aceptado: la alternada en sitio se admite en el nodo caminado; pattern lunge/unilateral idénticos. |
+| 89 | zancada | Desplantes, Zancadas, Zancadas caminando | Bodyweight_Walking_Lunge | confirmada | ✅ sí | lunge | strength | la zancada de Areté es alternada en sitio; fedb lista la caminada. Aceptado: la alternada en sitio se admite en el nodo caminado; pattern lunge/unilateral idénticos. |
+| 90 | standup | Standups | propia | confirmada | ✅ sí | core | core | tumbado boca arriba y de pie sin ayuda de las manos; fedb no lo tiene |
+| 91 | burpee rana salto | Burpees con salto de rana | propia | confirmada | ✅ sí | loco | cardio, glyco | burpee que avanza con un salto de rana; se mide en metros |
+| 92 | sprint | Sprint, Sprints | propia | confirmada | ✅ sí | loco | cardio, glyco | distancias cortas a tope dentro de un circuito |
+| 93 | carrera | Carrera | propia | confirmada | ✅ sí | loco | cardio | carrera dentro de un circuito; los planes de carrera viven en runningLogs |
+| 94 | crunch | Crunches | — | confirmada | — | core | core | resuelve al nodo encogimiento, que en la ontología es el crunch abdominal |

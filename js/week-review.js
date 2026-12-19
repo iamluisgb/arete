@@ -11,7 +11,7 @@
 //
 // Módulo puro: sin DOM.
 
-import { getProgramById, getRunningPhases } from './programs.js';
+import { getProgramById, currentSessionOf, getRunningPhases } from './programs.js';
 import { getScheduleConfig } from './schedule-config.js';
 import { plannedVolume } from './run-spike.js';
 
@@ -38,7 +38,8 @@ const seriesDe = w => (w.exercises || []).reduce((n, ex) => n + (ex.sets || []).
 
 /** Revisión de una sesión de fuerza contra su prescripción. */
 function revisarFuerza(db, w) {
-  const presc = getProgramById(w.program || db.program || 'arete')?.[String(w.phase ?? db.phase)]?.sessions?.[w.session];
+  const { phase, session } = currentSessionOf(w);
+  const presc = getProgramById(w.program || db.program || 'arete')?.[String(phase ?? db.phase)]?.sessions?.[session];
   const hechos = (w.exercises || []).filter(ex => (ex.sets || []).some(serieHecha)).length;
   const total = Array.isArray(presc) && presc.length ? presc.length : (w.exercises || []).length;
   const completa = hechos >= total;
