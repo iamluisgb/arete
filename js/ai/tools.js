@@ -5,6 +5,7 @@
 
 import { workoutTonnage, epley } from './metrics.js';
 import { nextPrescription } from '../progression.js';
+import { oldVersionNote } from '../workout-versions.js';
 import { isDeloadWeek, deloadSets } from '../plan.js';
 import { computeProfile, nextTest, formatMetric, ROMAN, LEVEL_NAMES, CALIBRATION_NOTE, levelText } from '../domains.js';
 import { findExercises, explainExercise } from './exercise-catalog.js';
@@ -492,7 +493,7 @@ export function makeToolExecutor(db, deps = {}) {
             const rm = epley(s.kg, s.reps);
             if (rm != null && (!best || rm > best)) best = rm;
           }
-          rows.push({ date: w.date, line: `${w.date} [${ex.name}] ${sets}${best ? ` — e1RM ${best.toFixed(1)} kg` : ''}` });
+          rows.push({ date: w.date, line: `${w.date} [${ex.name}] ${sets}${best ? ` — e1RM ${best.toFixed(1)} kg` : ''}${oldVersionNote(w, ex)}` });
         }
       }
       if (!rows.length) return `Sin registros para "${args.name}".`;
@@ -509,7 +510,7 @@ export function makeToolExecutor(db, deps = {}) {
           const exs = (w.exercises || []).map(ex => {
             const sets = (ex.sets || []).filter(s => s.kg || s.reps)
               .map(s => (s.kg ? `${s.kg}×${s.reps || '?'}` : String(s.reps || ''))).join(' ');
-            return `${ex.name}: ${sets}`;
+            return `${ex.name}: ${sets}${oldVersionNote(w, ex)}`;
           }).join(' · ');
           return `${w.date} [${w.session || 'sesión'}] tonelaje ${workoutTonnage(w)} kg${w.notes ? ` (${w.notes})` : ''}\n  ${exs}`;
         });

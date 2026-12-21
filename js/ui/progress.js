@@ -1,6 +1,7 @@
 import { getActiveProgram } from '../programs.js';
 import { getSaveRevision } from '../data.js';
 import { epley } from '../domains.js';
+import { isOldVersionResult } from '../workout-versions.js';
 import { esc, formatDateShort } from '../utils.js';
 
 let _bound = false;
@@ -13,7 +14,7 @@ function masEntrenado(db, prog, candidatos) {
   const cuenta = new Map();
   for (const w of db.workouts) {
     if ((w.program || 'arete') !== prog) continue;
-    for (const e of w.exercises) cuenta.set(e.name, (cuenta.get(e.name) || 0) + 1);
+    for (const e of w.exercises) if (!isOldVersionResult(w, e)) cuenta.set(e.name, (cuenta.get(e.name) || 0) + 1);
   }
   let mejor = null, max = 0;
   for (const n of candidatos) {
@@ -66,7 +67,7 @@ export function initProgress(db) {
   const exercises = new Set();
   db.workouts
     .filter(w => (w.program || 'arete') === prog)
-    .forEach(w => w.exercises.forEach(e => exercises.add(e.name)));
+    .forEach(w => w.exercises.forEach(e => { if (!isOldVersionResult(w, e)) exercises.add(e.name); }));
   const sorted = [...exercises].sort();
   const prev = sel.value;
   sel.innerHTML = sorted.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -149,7 +150,7 @@ function buildPoints(db, prog, name) {
 
   for (const w of workouts) {
     const ex = (w.exercises || []).find(e => e.name === name);
-    if (!ex) continue;
+    if (!ex || isOldVersionResult(w, ex)) continue;
 
     const sets = [];
     for (const s of (ex.sets || [])) {

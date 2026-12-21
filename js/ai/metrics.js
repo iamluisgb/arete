@@ -4,6 +4,7 @@
 // ratio de carga aguda/crónica (7 días vs media de 28), no por RPE.
 
 import { resolveExercise } from '../exercise-ontology.js';
+import { oldVersionNote } from '../workout-versions.js';
 
 /**
  * Tope de reps para estimar un 1RM. Ver la nota en `js/domains.js`, que es donde
@@ -274,7 +275,7 @@ export function lastStrengthSessions(workouts, n = 8) {
       const exs = (w.exercises || []).map(ex => {
         const sets = (ex.sets || []).filter(s => s.kg || s.reps)
           .map(s => (s.kg ? `${s.kg}×${s.reps || '?'}` : String(s.reps || ''))).join(' ');
-        return `${ex.name}: ${sets}`;
+        return `${ex.name}: ${sets}${oldVersionNote(w, ex)}`;
       }).join(' · ');
       return `${w.date} [${w.session || 'sesión'}]${w.notes ? ` (${w.notes})` : ''} — ${exs}`;
     });
