@@ -324,6 +324,7 @@ const ASSETS = [
   './js/week-review.js',
   './js/workout-versions.js',
   './js/workout-records.js',
+  './js/exercise-text.js',
   './js/run-handoff.js',
   './js/hrv.js',
   './js/ui/run-handoff-ui.js',

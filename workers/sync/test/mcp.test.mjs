@@ -223,3 +223,17 @@ test('anotaciones, salida estructurada, historiales cortos y escrituras que no d
   assert.match((await call(e, token, 'propose_plan_edit', edit)).content[0].text, /ya está pendiente/);
   assert.equal((await readBack(e, a)).planProposals.length, 1);
 });
+
+test('get_program_detail: un workout por rondas llega con sus rondas, repeticiones y descansos', async () => {
+  const e = env();
+  const db = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  Object.assign(db, { program: 'freeletics', phase: 1 });
+  const a = await app(e, { db });
+  const { token } = await mcpToken(e, a);
+  const r = await call(e, token, 'get_program_detail');
+  assert.equal(r.structuredContent, undefined);
+  const t = r.content[0].text;
+  assert.match(t, /Nemesis: 5 rondas: Crunches 50-40-30-20-10, Escaladores 10-20-30-40-50/);
+  assert.match(t, /Thanatos: 4 rondas iguales: Flexiones 20, .*descanso 30s.*descanso 60s entre rondas/);
+  assert.doesNotMatch(t, /\?×\?|Respuesta cortada/);
+});

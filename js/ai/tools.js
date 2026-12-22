@@ -7,6 +7,7 @@ import { workoutTonnage, epley } from './metrics.js';
 import { nextPrescription } from '../progression.js';
 import { oldVersionNote } from '../workout-versions.js';
 import { isDeloadWeek, deloadSets } from '../plan.js';
+import { exerciseText } from '../exercise-text.js';
 import { computeProfile, nextTest, formatMetric, ROMAN, LEVEL_NAMES, CALIBRATION_NOTE, levelText } from '../domains.js';
 import { findExercises, explainExercise } from './exercise-catalog.js';
 import { listMemorias, upsertMemoria, deleteMemoria, loadMemorias, saveMemorias, MAX_MEMORIAS } from '../quiron-memory.js';
@@ -131,7 +132,7 @@ export const QUIRON_TOOLS = [
     type: 'function',
     function: {
       name: 'get_program_detail',
-      description: 'Detalle del programa de fuerza activo: fases, sesiones y ejercicios objetivo (sets×reps). Útil para saber qué toca hoy o comparar plan vs realidad.',
+      description: 'Detalle del programa de fuerza activo: fases, sesiones y ejercicios con su objetivo: series×repeticiones, o rondas, cantidades y descansos en un workout, un circuito o un HIIT («Crunches 50-40-30-20-10» son las repeticiones de cada ronda). Útil para saber qué toca hoy o comparar plan vs realidad.',
       parameters: { type: 'object', properties: {} },
     },
   },
@@ -594,8 +595,9 @@ export function makeToolExecutor(db, deps = {}) {
       for (const [k, phase] of Object.entries(phases)) {
         L.push(`FASE ${k} — ${phase.name || ''}${phase.desc ? ` (${phase.desc})` : ''}`);
         for (const [sName, exercises] of Object.entries(phase.sessions || {})) {
-          const exs = (exercises || []).map(ex => `${ex.name} ${ex.sets || '?'}×${ex.reps || '?'}`).join(' · ');
-          L.push(`  ${sName}: ${exs}`);
+          const exs = (exercises || []).map(exerciseText).join(' | ');
+          // Un workout suele llamarse como su sesión: una vez basta.
+          L.push(exs.startsWith(`${sName}: `) ? `  ${exs}` : `  ${sName}: ${exs}`);
         }
       }
       return L.join('\n');

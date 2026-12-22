@@ -20,6 +20,7 @@ import { getScheduleConfig, PLAN_STRENGTH, PLAN_RUNNING } from './schedule-confi
 import { upsertGoal, removeGoal, validateGoal, GOAL_TYPES } from './goals.js';
 import { markDeleted } from './data.js';
 import { newUid } from './sync/schema.js';
+import { exerciseText } from './exercise-text.js';
 
 export const LANES = ['strength', 'running'];
 export const SOURCES = ['evidencia', 'coach', 'estimacion'];
@@ -59,19 +60,7 @@ export function activePlan(db) {
 
 // ---- Formato de un ejercicio -------------------------------------------------------------------
 
-/** Un ejercicio o un tramo de carrera en una línea («Sentadilla 3×5 · 100 kg», «Series 10×400m Z5»). */
-export function fmtExercise(ex) {
-  if (!ex) return '';
-  if (VALID_RUN_MODES.has(ex.mode)) {
-    const vol = ex.mode === 'run-intervals'
-      ? `${ex.reps || '?'}×${ex.distance || ex.duration || '?'}${ex.recovery ? ` (rec. ${ex.recovery})` : ''}`
-      : (ex.duration || ex.distance || '');
-    return [ex.name, vol, ex.zone, ex.pace].filter(Boolean).join(' ');
-  }
-  const vol = ex.sets != null || ex.reps != null ? `${ex.sets ?? 1}×${ex.reps ?? '?'}` : '';
-  const extra = [ex.kg != null && ex.kg !== '' ? `${ex.kg} kg` : '', ex.rest ? `desc. ${ex.rest}` : '', ex.rounds ? `${ex.rounds} rondas` : ''].filter(Boolean);
-  return [ex.name, vol].filter(Boolean).join(' ') + (extra.length ? ` · ${extra.join(' · ')}` : '');
-}
+export const fmtExercise = exerciseText;
 
 const fmtDays = days => (days || []).map(d => DIAS[d]).join('·') || 'ninguno';
 
