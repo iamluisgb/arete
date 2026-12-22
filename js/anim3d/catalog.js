@@ -43,6 +43,12 @@ export const ANIM3D_NAMES = {
   'flexiones-inclinadas': ['Flexiones inclinadas'],
   'flexiones-diamante': ['Flexiones diamante'],
   'plancha': ['Plancha', 'Plancha Abdominal'],
+  'flexiones-manos': ['Flexiones de manos'],
+  'elevacion-piernas': ['Elevación de piernas'],
+  'standup': ['Standups'],
+  'carrera': ['Carrera'],
+  'sprint': ['Sprint', 'Sprints'],
+  'burpee-rana': ['Burpees con salto de rana'],
 };
 
 const INDEX = new Map();

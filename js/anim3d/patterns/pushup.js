@@ -19,7 +19,7 @@ const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
  * Tabla sobre la punta de los pies. `phi`: ángulo de las piernas con el suelo.
  * La bola del pie queda en `ball`; el pie, con los dedos metidos.
  */
-function plankOnToes(ball, phi, feetZ) {
+export function plankOnToes(ball, phi, feetZ) {
   const u = v2(Math.cos(phi), Math.sin(phi));            // de los pies a la cabeza
   const f = v2(Math.sin(phi), -Math.cos(phi));           // hacia donde mira el pecho (el suelo)
   // Del tobillo a la bola, en el marco de la pierna: como de pie (bola por

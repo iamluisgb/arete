@@ -12,6 +12,9 @@ import { pushup, plank } from './patterns/pushup.js';
 import { benchPress } from './patterns/bench.js';
 import { pullup } from './patterns/pullup.js';
 import { dip } from './patterns/dip.js';
+import { handstandPushup, lyingLegRaise } from './patterns/floor.js';
+import { standup, burpeeFrog, BURPEE_T } from './patterns/getup.js';
+import { run } from './patterns/run.js';
 
 const SQUAT_TEMPO = [
   { label: 'Bajada', dur: 3, from: 0, to: 1 },
@@ -115,6 +118,30 @@ const HOLD_TEMPO = [
   { label: 'Aguanta', dur: 4, from: 0, to: 0 },
 ];
 
+const LEGRAISE_TEMPO = [
+  { label: 'Subida', dur: 1.5, from: 0, to: 1 },
+  { label: 'Arriba', dur: 0.4, from: 1, to: 1 },
+  { label: 'Bajada', dur: 2, from: 1, to: 0 },
+];
+const STANDUP_TEMPO = [
+  { label: 'Arriba sin manos', dur: 2, from: 0, to: 1 },
+  { label: 'De pie', dur: 0.6, from: 1, to: 1 },
+  { label: 'Al suelo', dur: 2.2, from: 1, to: 0 },
+  { label: 'Tumbado', dur: 0.5, from: 0, to: 0 },
+];
+// Una zancada, más lenta que de verdad para que se vea. `linear`: a ritmo constante, sin frenar.
+const RUN_TEMPO = [{ label: 'Zancada (a cámara lenta)', dur: 1.8, from: 0, to: 1, linear: true }];
+const SPRINT_TEMPO = [{ label: 'Zancada (a cámara lenta)', dur: 1.4, from: 0, to: 1, linear: true }];
+const BURPEE_TEMPO = [
+  { label: 'Manos al suelo', dur: 0.8, from: 0, to: BURPEE_T.hands },
+  { label: 'Pecho al suelo', dur: 1.4, from: BURPEE_T.hands, to: BURPEE_T.floor },
+  { label: 'Arriba y pies a las manos', dur: 1.3, from: BURPEE_T.floor, to: BURPEE_T.feet },
+  { label: 'Salto hacia delante', dur: 1.1, from: BURPEE_T.feet, to: BURPEE_T.land, linear: true },
+  { label: 'De pie', dur: 0.9, from: BURPEE_T.land, to: 1 },
+];
+
+// `shots`: las cuatro posturas de la ilustración pequeña (tools/render-anim3d-frames.cjs) cuando no
+// basta con arriba, mitad y abajo.
 export const EXERCISES = [
   // ── Sentadillas ──
   { id: 'squat', name: 'Sentadilla', family: 'Sentadilla', gear: 'Barra', cam: 'side',
@@ -151,6 +178,8 @@ export const EXERCISES = [
   // ── Empuje vertical ──
   { id: 'ohp', name: 'Press militar', family: 'Empuje vertical', gear: 'Barra', cam: 'side',
     pose: overheadPress(), tempo: PRESS_TEMPO, view: { y: 1.1, dist: 1.1 } },
+  { id: 'flexiones-manos', name: 'Flexiones de manos (en pino)', family: 'Empuje vertical', gear: 'Sin material', cam: 'three',
+    pose: handstandPushup(), tempo: PUSHUP_TEMPO, view: { y: 1.0, dist: 1.1 } },
   { id: 'kb-thruster', name: 'Thruster con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
     pose: kbThruster(), tempo: THRUSTER_TEMPO, start: 0, view: { y: 1.05, dist: 1.08 } },
   // ── Tirón horizontal ──
@@ -186,6 +215,17 @@ export const EXERCISES = [
   // ── Core ──
   { id: 'plancha', name: 'Plancha', family: 'Core', gear: 'Sin material', cam: 'side',
     pose: plank(), tempo: HOLD_TEMPO, view: { y: 0.35 } },
+  { id: 'elevacion-piernas', name: 'Elevación de piernas', family: 'Core', gear: 'Sin material', cam: 'side',
+    pose: lyingLegRaise(), tempo: LEGRAISE_TEMPO, view: { y: 0.5, dist: 1.15 } },
+  { id: 'standup', name: 'Standup', family: 'Core', gear: 'Sin material', cam: 'side',
+    pose: standup(), tempo: STANDUP_TEMPO, shots: [0, 0.42, 0.68, 1], view: { y: 0.85, dist: 1.35 } },
+  // ── Desplazamiento ──
+  { id: 'carrera', name: 'Carrera', family: 'Desplazamiento', gear: 'Sin material', cam: 'side',
+    pose: run(), tempo: RUN_TEMPO, shots: [0, 0.25, 0.5, 0.75] },
+  { id: 'sprint', name: 'Sprint', family: 'Desplazamiento', gear: 'Sin material', cam: 'side',
+    pose: run({ sprint: true }), tempo: SPRINT_TEMPO, shots: [0.07, 0.32, 0.57, 0.82] },
+  { id: 'burpee-rana', name: 'Burpee con salto de rana', family: 'Desplazamiento', gear: 'Sin material', cam: 'side',
+    pose: burpeeFrog(), tempo: BURPEE_TEMPO, shots: [BURPEE_T.hands, BURPEE_T.floor, BURPEE_T.air, BURPEE_T.land], view: { y: 0.8, dist: 1.5 } },
 ];
 
 export const byId = id => EXERCISES.find(e => e.id === id);

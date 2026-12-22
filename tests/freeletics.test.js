@@ -73,12 +73,11 @@ describe('plan de Freeletics: estructura', () => {
       .toEqual(Object.fromEntries(Object.entries(totales).map(([k, v]) => [k, String(v)])));
   });
 
-  it('cada ejercicio está en la ontología; los que no tienen imagen son los conocidos', () => {
+  it('cada ejercicio está en la ontología y tiene imagen', () => {
     const nombres = new Set(Object.values(GODS).flatMap(([w]) => w.rounds.flatMap(r => r.exercises))
       .filter(e => !e.isRest).map(e => e.name));
     expect([...nombres].filter(n => !resolveExercise(n))).toEqual([]);
-    expect([...nombres].filter(n => !lookupMedia(n)).sort())
-      .toEqual(['Burpees con salto de rana', 'Carrera', 'Sprint', 'Standups']);
+    expect([...nombres].filter(n => !lookupMedia(n))).toEqual([]);
   });
 
   it('lo que no es de Freeletics está en fases que lo dicen, y no se ha borrado nada', () => {

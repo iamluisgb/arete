@@ -25,6 +25,15 @@ OUT = Path("js/exercise-media.js")
 # --sin-base se deja fuera para ser más conservador.
 NIVELES = {"exacto", "alto", "medio", "base"}
 
+# RepDB no los tiene y el emparejador caía en otro ejercicio: la flexión de suelo y la
+# elevación colgado de la barra. Imágenes de la animación propia (js/anim3d) y su consejo.
+CORRECCIONES = {
+    "elevacion pierna": ("elevacion-piernas",
+                         "Sube sin balancearte ni arquear la espalda: la zona lumbar no se despega del suelo."),
+    "flexion mano": ("flexiones-manos",
+                     "Cuerpo en línea, codos hacia atrás y la cabeza baja un poco por delante de las manos."),
+}
+
 
 def main():
     if "--sin-base" in sys.argv:
@@ -35,6 +44,11 @@ def main():
 
     entradas, usados = [], set()
     for o in match:
+        if o["clave"] in CORRECCIONES:
+            anim, tip = CORRECCIONES[o["clave"]]
+            rel = [f"assets/anim3d/frames/{anim}-{i}.webp" for i in range(4)]
+            entradas.append((o["clave"], sorted(set(o["variantes"])), rel, [tip]))
+            continue
         # los fotogramas ya reestilizados que dejó el constructor del catálogo
         frames = o.get("_frames")
         if not frames:
@@ -68,7 +82,8 @@ def main():
         "//",
         "// Ilustraciones: Exercise data by RepDB (repdb.co), usadas en app con",
         "// atribución según su licencia de tier gratuito. Recoloreadas y recortadas",
-        "// con tools/restyle-exercise-images.py (sin modelos generativos).",
+        "// con tools/restyle-exercise-images.py (sin modelos generativos). Las de",
+        "// assets/anim3d/ son propias.",
         "",
         "export const EXERCISE_MEDIA = {",
     ]

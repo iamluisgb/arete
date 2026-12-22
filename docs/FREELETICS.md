@@ -80,6 +80,8 @@ fábrica (`FACTORY_SIGNATURES`). Deshacer la edición devuelve los récords de a
 - **Tec-\*** y **HIIT-\***: son de Areté, no de Freeletics. Están en las fases *Calistenia*.
 - Los workouts posteriores a 2018 (Demeter, Kerberos, Mania…) no se han incorporado.
 
-## Sin ilustración propia
+## Ilustraciones
 
-Standups, Sprint, Carrera y Burpees con salto de rana están en la ontología pero no tienen imagen.
+Flexiones de manos, Elevación de piernas, Standups, Sprint, Carrera y Burpees con salto de rana usan
+la animación propia (`js/anim3d`): RepDB no los tiene o los confundía con otro ejercicio. La carrera y
+el sprint van a cámara lenta y sin avanzar, como en una cinta.
