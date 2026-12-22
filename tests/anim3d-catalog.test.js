@@ -1,6 +1,6 @@
 // Índice de animaciones 3D: nombres exactos de los planes → animación.
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { anim3dId, ANIM3D_NAMES } from '../js/anim3d/catalog.js';
 
 describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
@@ -17,8 +17,27 @@ describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
     expect(anim3dId('Plancha Abdominal')).toBe('plancha');
     expect(anim3dId('Flexiones rodillas')).toBe('flexiones-rodillas');
   });
+  it('el mismo nombre con otro material o sin salto no comparte animación', () => {
+    expect(anim3dId('Zancadas')).toBe('zancada');
+    expect(anim3dId('Desplantes con Barra')).toBe('zancada-barra');
+    expect(anim3dId('Desplante')).toBe('kb-zancada');
+    expect(anim3dId('Press')).toBe('kb-press');
+    expect(anim3dId('Elev. Piernas a Barra')).toBe('elevacion-piernas-barra');
+    expect(anim3dId('Elevación de piernas')).toBe('elevacion-piernas');
+    expect(anim3dId('Burpees')).toBe('burpee');
+    expect(anim3dId('Burpee sin salto')).toBe('burpee-sin-salto');
+  });
+  it('cada animación tiene sus cuatro fotogramas, y el service worker los precachea', () => {
+    const sw = readFileSync('sw.js', 'utf8');
+    for (const id of Object.keys(ANIM3D_NAMES)) for (let i = 0; i < 4; i++) {
+      const f = `assets/anim3d/frames/${id}-${i}.webp`;
+      expect(existsSync(f), f).toBe(true);
+      expect(sw, f).toContain(`'./${f}'`);
+    }
+  });
   it('sin animación, nada', () => {
-    expect(anim3dId('Burpees')).toBeNull();
+    expect(anim3dId('Zancadas caminando')).toBeNull();   // avanza: no es la zancada en el sitio
+    expect(anim3dId('Push Press')).toBeNull();           // con barra o con pesa rusa: ambiguo
     expect(anim3dId('Plancha Lateral')).toBeNull();
     expect(anim3dId('Fondos')).toBeNull();          // banco o paralelas: ambiguo
     expect(anim3dId('')).toBeNull();

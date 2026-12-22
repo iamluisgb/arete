@@ -73,8 +73,10 @@ describe('pictHtml', () => {
   it('el burpee sin salto no incluye el fotograma de salto', () => {
     const conSalto = lookupMedia('Burpees').frames;
     const sinSalto = lookupMedia('Burpee sin salto').frames;
-    expect(conSalto.some(f => f.includes('jump'))).toBe(true);
-    expect(sinSalto.some(f => f.includes('jump'))).toBe(false);
+    // Con 3D cada variante lleva los suyos: el primero del burpee es el salto; el de sin salto, de pie.
+    expect(conSalto[0]).toContain('/burpee-0.webp');
+    expect(sinSalto[0]).toContain('/burpee-sin-salto-0.webp');
+    expect(sinSalto.some(f => conSalto.includes(f))).toBe(false);
   });
 });
 

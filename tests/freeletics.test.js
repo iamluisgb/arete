@@ -78,7 +78,7 @@ describe('plan de Freeletics: estructura', () => {
       .filter(e => !e.isRest).map(e => e.name));
     expect([...nombres].filter(n => !resolveExercise(n))).toEqual([]);
     expect([...nombres].filter(n => !lookupMedia(n)).sort())
-      .toEqual(['Burpees con salto de rana', 'Carrera', 'Sprint', 'Standups']);
+      .toEqual(['Burpees con salto de rana', 'Carrera', 'Sprint']);
   });
 
   it('lo que no es de Freeletics está en fases que lo dicen, y no se ha borrado nada', () => {
