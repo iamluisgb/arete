@@ -7,12 +7,9 @@
 import { squat, pistol, calfRaise, hinge, singleLegHinge } from './poses.js';
 import { lunge, bulgarian } from './patterns/lunge.js';
 import { swing } from './patterns/swing.js';
-import { burpee, standup } from './patterns/burpee.js';
-import { jump, jack } from './patterns/jump.js';
-import { climber } from './patterns/climber.js';
 import { situp, crunch, legRaise } from './patterns/core.js';
 import { invertedRow } from './patterns/invrow.js';
-import { overheadPress, kbThruster } from './patterns/press.js';
+import { overheadPress } from './patterns/press.js';
 import { row, kbRow } from './patterns/row.js';
 import { barbellCurl, shrug } from './patterns/arms.js';
 import { pushup, plank } from './patterns/pushup.js';
@@ -60,13 +57,6 @@ const PRESS_TEMPO = [
   { label: 'Bloqueo', dur: 1, from: 1, to: 1 },
   { label: 'Bajada', dur: 2, from: 1, to: 0 },
   { label: 'Rack', dur: 1, from: 0, to: 0 },
-];
-// El thruster empieza en el fondo de la sentadilla.
-const THRUSTER_TEMPO = [
-  { label: 'Subida y press', dur: 1.4, from: 0, to: 1 },
-  { label: 'Bloqueo', dur: 0.8, from: 1, to: 1 },
-  { label: 'Bajada', dur: 2, from: 1, to: 0 },
-  { label: 'Abajo', dur: 0.6, from: 0, to: 0 },
 ];
 
 // Curl: sube en 2 s, aprieta, baja en 3 s. Empieza abajo, con los brazos casi estirados.
@@ -144,32 +134,6 @@ const SWING_TEMPO = [
   { label: 'Flota', dur: 0.2, from: 1, to: 1 },
   { label: 'Caída', dur: 0.9, from: 1, to: 0 },
 ];
-const BURPEE_TEMPO = [
-  { label: 'Al suelo', dur: 2, from: 0.16, to: 1 },
-  { label: 'Pecho abajo', dur: 0.3, from: 1, to: 1 },
-  { label: 'Arriba', dur: 1.8, from: 1, to: 0.16 },
-  { label: 'Salto', dur: 0.35, from: 0.16, to: 0 },
-  { label: 'Aterriza', dur: 0.35, from: 0, to: 0.16 },
-];
-const BURPEE_STEP_TEMPO = [
-  { label: 'Al suelo', dur: 2.2, from: 0, to: 1 },
-  { label: 'Pecho abajo', dur: 0.3, from: 1, to: 1 },
-  { label: 'Arriba', dur: 2, from: 1, to: 0 },
-  { label: 'De pie', dur: 0.5, from: 0, to: 0 },
-];
-const JUMP_TEMPO = [
-  { label: 'Flexiona', dur: 0.8, from: 0.45, to: 1 },
-  { label: 'Salta', dur: 0.6, from: 1, to: 0 },
-  { label: 'Aterriza', dur: 0.4, from: 0, to: 0.45 },
-];
-// Los que van y vienen sin pausa: jumping jacks y escaladores.
-const cyclic = (a, b, dur) => [{ label: a, dur, from: 0, to: 1 }, { label: b, dur, from: 1, to: 0 }];
-const STANDUP_TEMPO = [
-  { label: 'Arriba', dur: 2, from: 0, to: 1 },
-  { label: 'De pie', dur: 0.5, from: 1, to: 1 },
-  { label: 'Baja', dur: 2, from: 1, to: 0 },
-  { label: 'Tumbado', dur: 0.4, from: 0, to: 0 },
-];
 
 export const EXERCISES = [
   // ── Sentadillas ──
@@ -220,10 +184,6 @@ export const EXERCISES = [
   // ── Empuje vertical ──
   { id: 'ohp', name: 'Press militar', family: 'Empuje vertical', gear: 'Barra', cam: 'side',
     pose: overheadPress(), tempo: PRESS_TEMPO, view: { y: 1.1, dist: 1.1 } },
-  { id: 'kb-thruster', name: 'Thruster con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
-    pose: kbThruster(), tempo: THRUSTER_TEMPO, start: 0, view: { y: 1.05, dist: 1.08 } },
-  { id: 'kb-press', name: 'Press con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
-    pose: kbThruster({ strict: true, stance: { foot: 0.14, toeOut: 10 } }), tempo: PRESS_TEMPO, view: { y: 1.05, dist: 1.08 } },
   // ── Tirón horizontal ──
   { id: 'remo-barra', name: 'Remo con barra', family: 'Tirón horizontal', gear: 'Barra', cam: 'side',
     pose: row(), tempo: ROW_TEMPO },
@@ -271,21 +231,6 @@ export const EXERCISES = [
     pose: legRaise(), tempo: CRUNCH_TEMPO, view: { y: 0.45 } },
   { id: 'elevacion-piernas-barra', name: 'Elevación de piernas en barra', family: 'Core', gear: 'Barra fija', cam: 'side',
     pose: pullup({ legRaise: 92 }), tempo: CRUNCH_TEMPO, view: { y: 1.25, dist: 1.2 } },
-  // ── Cuerpo entero ──
-  { id: 'burpee', name: 'Burpee', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
-    pose: burpee(), tempo: BURPEE_TEMPO, view: { y: 1.12, dist: 1.35 } },
-  { id: 'burpee-sin-salto', name: 'Burpee sin salto', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
-    pose: burpee({ jump: false }), tempo: BURPEE_STEP_TEMPO },
-  { id: 'standup', name: 'Standup', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
-    pose: standup(), tempo: STANDUP_TEMPO },
-  { id: 'escaladores', name: 'Escaladores', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
-    pose: climber(), tempo: cyclic('Izquierda', 'Derecha', 0.5), view: { y: 0.4 } },
-  { id: 'jumping-jacks', name: 'Jumping jacks', family: 'Cuerpo entero', gear: 'Sin material', cam: 'front',
-    pose: jack(), tempo: cyclic('Abre', 'Cierra', 0.55), view: { y: 1, dist: 1.08 } },
-  { id: 'salto', name: 'Salto vertical', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
-    pose: jump(), tempo: JUMP_TEMPO, view: { y: 1.12, dist: 1.3 } },
-  { id: 'sentadilla-salto', name: 'Sentadilla con salto', family: 'Cuerpo entero', gear: 'Sin material', cam: 'three',
-    pose: jump({ deep: true }), tempo: JUMP_TEMPO, view: { y: 1, dist: 1.1 } },
   // ── Escritos como datos (moves.js) ──
   ...MOVE_EXERCISES,
 ];

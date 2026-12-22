@@ -431,7 +431,7 @@ export async function createFigure(scene, base = 'model/') {
    * se elige el que deja muñeca y hombro dentro de lo que puede un cuerpo; a
    * igualdad, el que deja el antebrazo hacia `forearm` y el dorso hacia `back`.
    */
-  function fistQuat(k, g, sh, pole, up, overhead) {
+  function fistAt(k, g, sh, pole, up, overhead) {
     const F = fist[k];
     const L = basis(F.axis, F.knuckles).transpose();
     const ax0 = g.axis.clone().normalize();
@@ -439,27 +439,127 @@ export async function createFigure(scene, base = 'model/') {
     const p2 = new THREE.Vector3().crossVectors(ax0, p1);
     const fwd = g.forearm.clone().normalize();
     const reachMax = M.upper + M.fore - 0.005;
-    let best = null;
-    for (const sz of [1, -1]) {
+    return (sz, a) => {
       const ax = ax0.clone().multiplyScalar(sz);
-      for (let a = 0; a < 360; a += 5) {
-        const u = p1.clone().multiplyScalar(Math.cos(rad(a))).addScaledVector(p2, Math.sin(rad(a)));
-        const q = new THREE.Quaternion().setFromRotationMatrix(basis(ax, u).multiply(L));
-        const wrist = g.point.clone().sub(F.center.clone().applyQuaternion(q));
-        const dir = wrist.clone().sub(g.point);
-        dir.addScaledVector(ax0, -dir.dot(ax0)).normalize();
-        const elbow = twoBone(sh, wrist, M.upper, M.fore, pole);
-        const bend = elbow.clone().sub(wrist).negate().angleTo(F.dir.clone().applyQuaternion(q)) * 180 / Math.PI;
-        const lift = elbow.clone().sub(sh).angleTo(up.clone().negate()) * 180 / Math.PI;
-        const far = Math.max(0, wrist.distanceTo(sh) - reachMax);
-        const score = (dir.dot(fwd) * 2 + u.dot(g.back)) * 10
-          - Math.max(0, bend - 55) * 3
-          - (overhead ? 0 : Math.max(0, lift - 140) * 3)
-          - far * 2000;
-        if (!best || score > best.score) best = { q, wrist, elbow, score };
-      }
-    }
+      const u = p1.clone().multiplyScalar(Math.cos(rad(a))).addScaledVector(p2, Math.sin(rad(a)));
+      const q = new THREE.Quaternion().setFromRotationMatrix(basis(ax, u).multiply(L));
+      const wrist = g.point.clone().sub(F.center.clone().applyQuaternion(q));
+      const dir = wrist.clone().sub(g.point);
+      dir.addScaledVector(ax0, -dir.dot(ax0)).normalize();
+      const elbow = twoBone(sh, wrist, M.upper, M.fore, pole);
+      const bend = elbow.clone().sub(wrist).negate().angleTo(F.dir.clone().applyQuaternion(q)) * 180 / Math.PI;
+      const lift = elbow.clone().sub(sh).angleTo(up.clone().negate()) * 180 / Math.PI;
+      const far = Math.max(0, wrist.distanceTo(sh) - reachMax);
+      const score = (dir.dot(fwd) * 2 + u.dot(g.back)) * 10
+        - Math.max(0, bend - 55) * 3
+        - (overhead ? 0 : Math.max(0, lift - 140) * 3)
+        - far * 2000;
+      return { q, wrist, elbow, score, sz, a };
+    };
+  }
+  function fistQuat(k, g, sh, pole, up, overhead) {
+    const at = fistAt(k, g, sh, pole, up, overhead);
+    if (g.hint) return at(g.hint.sz, g.hint.a);              // giro ya elegido por `smooth`
+    let best = null;
+    for (const sz of [1, -1]) for (let a = 0; a < 360; a += 5) { const c = at(sz, a); if (!best || c.score > best.score) best = c; }
     return best;
+  }
+
+  // ── Continuidad ────────────────────────────────────────
+  // `apply` resuelve cada instante por su cuenta: el mejor giro del puño o el
+  // lado del codo pueden saltar de un fotograma al siguiente aunque los dos
+  // sean buenos por separado. `smooth` recorre la repetición entera una vez y
+  // devuelve la misma pose con esas decisiones tomadas en conjunto. Lo que ya
+  // era continuo queda exactamente igual.
+  const smoothed = new WeakMap();
+  const STEPS = 80;
+  const seen = {};                                           // lo que resolvió el último apply, para medirlo
+  const lerpTrack = (tr, s) => { const x = THREE.MathUtils.clamp(s, 0, 1) * STEPS, i = Math.min(Math.floor(x), STEPS - 1); return [tr[i], tr[i + 1], x - i]; };
+
+  function smooth(poseAt) {
+    if (smoothed.has(poseAt)) return smoothed.get(poseAt);
+    const grips = {}, poles = {};
+    const out = s => {
+      const pose = poseAt(s);
+      for (const k of ['l', 'r']) {
+        const g = pose.arms[k].grip;
+        if (g && grips[k]) { const [a, b, t] = lerpTrack(grips[k].a, s); g.hint = { sz: grips[k].sz, a: a + (b - a) * t }; }
+        for (const limb of ['arm', 'leg']) {
+          const tr = poles[limb + k];
+          if (!tr) continue;
+          const [a, b, t] = lerpTrack(tr, s);
+          (limb === 'arm' ? pose.arms[k] : pose.legs[k]).swivel = a.clone().lerp(b, t);
+        }
+      }
+      return pose;
+    };
+    // 1. El giro del puño: el camino de mejor nota que no da saltos (Viterbi sobre 72 giros).
+    const run = () => [...Array(STEPS + 1).keys()].map(i => { apply(out(i / STEPS)); return { l: { ...seen.l }, r: { ...seen.r } }; });
+    let frames = run();
+    for (const k of ['l', 'r']) {
+      if (!frames.every(f => f[k].at)) continue;
+      const turn = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
+      if (frames.every((f, i) => !i || (f[k].sz === frames[i - 1][k].sz && turn(f[k].a, frames[i - 1][k].a) <= 15))) continue;
+      let top = null;
+      for (const sz of [1, -1]) {
+        const score = frames.map(f => [...Array(72).keys()].map(n => f[k].at(sz, n * 5).score));
+        let acc = score[0].slice();
+        const from = [];
+        for (let i = 1; i <= STEPS; i++) {
+          const next = [], back = [];
+          for (let n = 0; n < 72; n++) {
+            let b = -Infinity, w = 0;
+            for (let d = -4; d <= 4; d++) { const m = (n + d + 72) % 72, v = acc[m] - d * d * 0.4; if (v > b) { b = v; w = d; } }
+            next.push(b + score[i][n]); back.push(w);
+          }
+          acc = next; from.push(back);
+        }
+        const end = acc.indexOf(Math.max(...acc));
+        if (top && acc[end] <= top.v) continue;
+        const a = [end * 5];
+        for (let i = STEPS - 1, n = end; i >= 0; i--) { const d = from[i][n]; n = (n + d + 72) % 72; a.unshift(a[0] + d * 5); }
+        top = { v: acc[end], sz, a: blur(a, 3) };
+      }
+      grips[k] = top;
+    }
+    // 2. Codos y rodillas: el ángulo con que giran alrededor de la línea que une
+    // los extremos del miembro, sin vueltas y suavizado solo donde da un tirón.
+    if (Object.keys(grips).length) frames = run();
+    for (const limb of ['arm', 'leg']) for (const k of ['l', 'r']) {
+      const pts = frames.map(f => f[k][limb]);
+      let ref = null, line0 = null, prev = 0;
+      const axes = [], ang = [], bend = [];
+      for (const [root, mid, end] of pts) {
+        const line = end.clone().sub(root).normalize(), off = mid.clone().sub(root);
+        off.addScaledVector(line, -off.dot(line));
+        if (!ref) ref = off.lengthSq() > 1e-8 ? off.clone().normalize() : line.clone().cross(new THREE.Vector3(0.3, 0.5, 0.8)).normalize();
+        else ref.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(line0, line));
+        ref.addScaledVector(line, -ref.dot(line)).normalize();
+        const side = line.clone().cross(ref);
+        let a = off.length() > 0.004 ? Math.atan2(off.dot(side), off.dot(ref)) : prev;
+        while (a - prev > Math.PI) a -= 2 * Math.PI;
+        while (a - prev < -Math.PI) a += 2 * Math.PI;
+        axes.push([ref.clone(), side]); ang.push(a); bend.push(off.length());
+        prev = a; line0 = line;
+      }
+      const jerk = a => Math.max(...a.slice(1).map((x, i) => Math.abs(x - a[i]) * Math.max(bend[i], bend[i + 1])));
+      if (jerk(ang) < 0.05) continue;
+      let a = ang;
+      for (const w of [2, 4, 6, 9, 13]) { a = blur(ang, w); if (jerk(a) < 0.035) break; }
+      poles[limb + k] = a.map((x, i) => axes[i][0].clone().multiplyScalar(Math.cos(x)).addScaledVector(axes[i][1], Math.sin(x)));
+    }
+    smoothed.set(poseAt, out);
+    return out;
+  }
+  /** Media gaussiana de una lista de números, con los extremos fijos. */
+  function blur(a, w) {
+    const n = a.length - 1;
+    return a.map((x, i) => {
+      const r = Math.min(3 * w, i, n - i);                   // junto a las puntas, ventana simétrica y menor
+      let sum = 0, tot = 0;
+      for (let d = -r; d <= r; d++) { const g = Math.exp(-d * d / (2 * w * w)); sum += a[i + d] * g; tot += g; }
+      return sum / tot;
+    });
   }
 
   /** Coloca el esqueleto en una pose. Devuelve el error de cada agarre (m). */
@@ -478,6 +578,10 @@ export async function createFigure(scene, base = 'model/') {
     // Giro del pecho sobre la cadera, repartido entre las tres vértebras y sobre el eje de la espalda.
     const spineUp = new THREE.Vector3(0, 1, 0).applyQuaternion(trunkQuat(pose.tr, pose.yaw, pose.lean));
     if (pose.twist) for (const n of ['spine_01', 'spine_02', 'spine_03']) rotateWorld(B[n], new THREE.Quaternion().setFromAxisAngle(spineUp, -pose.twist / 3));
+    if (pose.bend) {
+      const front = new THREE.Vector3(1, 0, 0).applyQuaternion(trunkQuat(pose.tr, pose.yaw, pose.lean));
+      for (const n of ['spine_01', 'spine_02', 'spine_03']) rotateWorld(B[n], new THREE.Quaternion().setFromAxisAngle(front, pose.bend / 3));
+    }
     if (pose.curl) for (const n of ['spine_01', 'spine_02', 'spine_03']) rotateWorld(B[n], new THREE.Quaternion().setFromAxisAngle(Z, -pose.curl / 3));
     rotateWorld(B.neck_01, new THREE.Quaternion().setFromAxisAngle(Z, pose.tr * (pose.headFollow ?? 0.45) + (pose.neck || 0)));   // pose.neck: la cabeza se echa atrás para dejar pasar la barra; pose.headFollow: cuánto se endereza la cabeza hacia la vertical (0,45 de pie; 0 tumbado o en plancha, en línea con el tronco)
 
@@ -492,6 +596,13 @@ export async function createFigure(scene, base = 'model/') {
     // Piernas.
     for (const k of ['l', 'r']) {
       const leg = pose.legs[k];
+      const hip = wp('thigh_' + k);
+      if (leg.swivel) {
+        leg.K = twoBone(hip, leg.A, M.thigh, M.shank, leg.swivel);
+        // Al suavizar, la rodilla puede volver a rozar el suelo: se abre hacia donde ya subía.
+        const line = leg.A.clone().sub(hip).normalize(), rise = Math.sign(line.clone().cross(leg.K.clone().sub(hip)).y) || 1;
+        for (let a = 2; leg.K.y < 0.06 && a <= 70; a += 2) leg.K = twoBone(hip, leg.A, M.thigh, M.shank, leg.swivel.clone().applyAxisAngle(line, rise * rad(a)));
+      }
       aim(B['thigh_' + k], B['calf_' + k], leg.K);
       aim(B['calf_' + k], B['foot_' + k], leg.A);
       aim(B['foot_' + k], B['ball_' + k], leg.toe);
@@ -533,6 +644,7 @@ export async function createFigure(scene, base = 'model/') {
 
     // Brazos: o agarran algo (el puño sobre el implemento) o van a una muñeca.
     const err = {};
+    for (const k of ['l', 'r']) seen[k] = { leg: [wp('thigh_' + k), pose.legs[k].K.clone(), pose.legs[k].A.clone()] };
     for (const k of ['l', 'r']) {
       const arm = pose.arms[k];
       const sh = wp('upperarm_' + k);
@@ -546,13 +658,16 @@ export async function createFigure(scene, base = 'model/') {
       }
       if (arm.grip) {
         const up = wp('neck_01').sub(wp('pelvis')).normalize();
-        ({ q, wrist, elbow } = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead));
+        let pick = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead);
+        ({ q, wrist, elbow } = pick);
         // Bloqueo: el implemento se aleja del hombro real hasta estirar el codo.
         if (arm.grip.straight > 0) for (let i = 0; i < 2; i++) {
           const dir = arm.grip.point.clone().sub(sh).normalize();
           arm.grip.point.addScaledVector(dir, (M.upper + M.fore - 0.006 - wrist.distanceTo(sh)) * arm.grip.straight);
-          ({ q, wrist, elbow } = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead));
+          pick = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead);
+          ({ q, wrist, elbow } = pick);
         }
+        Object.assign(seen[k], { at: fistAt(k, arm.grip, sh, arm.pole, up, pose.overhead), sz: pick.sz, a: pick.a });
       } else if (arm.palm) {
         // Mano abierta apoyada: la palma sobre `point`, mirando hacia `down`
         // (hacia la superficie), los dedos hacia `fingers`.
@@ -567,6 +682,8 @@ export async function createFigure(scene, base = 'model/') {
         // Mano libre: relajada, a medio cerrar. Un puño vacío parecía un pulgar arriba.
         for (const [b, oq] of openQ[k]) b.quaternion.slerp(oq, 0.68);
       }
+      if (arm.swivel) elbow = twoBone(sh, wrist, M.upper, M.fore, arm.swivel);
+      seen[k].arm = [sh, elbow.clone(), wrist.clone()];
       aim(B['upperarm_' + k], B['lowerarm_' + k], elbow);
       aim(B['lowerarm_' + k], B['hand_' + k], wrist);
       if (q) {
@@ -762,5 +879,5 @@ export async function createFigure(scene, base = 'model/') {
     return pts;
   }
 
-  return { model, bones: B, apply, extent, setFinish, setBuild, collisions, joints, jointCheck };
+  return { model, bones: B, apply, smooth, extent, setFinish, setBuild, collisions, joints, jointCheck };
 }

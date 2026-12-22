@@ -110,6 +110,7 @@ export async function openAnim3d(id, title) {
   el.querySelector('.anim3d-tempo').innerHTML = ex.tempo
     .map(p => `<span>${p.label} ${String(p.dur).replace('.', ',')} s</span>`).join('');
   engine.stage.resize();
+  ex = { ...ex, pose: engine.figure.smooth(ex.pose) };
   extent = engine.figure.extent(ex.pose);
   setCam(ex.cam);
   engine.stage.renderer.setAnimationLoop(frame);

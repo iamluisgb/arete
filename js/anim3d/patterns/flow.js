@@ -50,7 +50,7 @@ const LEG = M.thigh + M.shank - 0.002;
 function solveLeg(hip, A, pole, side) {
   let K = bend3(hip, A, M.thigh, M.shank, pole);
   const line = A.clone().sub(hip).normalize();
-  for (let a = 4; K.y < KNEE_FLOOR && a <= 60; a += 4) {
+  for (let a = 4; K.y < KNEE_FLOOR && a <= 88; a += 4) {
     const turned = [1, -1].map(sg => bend3(hip, A, M.thigh, M.shank, pole.clone().addScaledVector(line, -pole.dot(line)).applyAxisAngle(line, sg * rad(a))));
     K = turned[0].z * side > turned[1].z * side ? turned[0] : turned[1];
   }
@@ -68,36 +68,44 @@ export function footLeg(H, side, ball, pitch, knee = [1, 0.1, 0.15]) {
 /** Giro de la pelvis: mirar `yaw`, inclinarse `tr` hacia +x y `lean` hacia +z. */
 export const trunkQuat = (tr, yaw = 0, lean = 0) => quat(X, lean).multiply(quat(Z, -tr)).multiply(quat(Y, -yaw));
 
+/** De la cadera al centro de los hombros, con la columna flexionada `b` de lado entre tres vértebras. */
+const spine = b => {
+  const v = new THREE.Vector3(-0.029, 0.12, 0);
+  for (const [len, part] of [[0.1, 1 / 3], [0.1, 2 / 3], [0.164, 1]]) v.add(new THREE.Vector3(0, len, 0).applyAxisAngle(X, b * part));
+  return v;
+};
+
 const HANG = { p: [0.03, -0.55, 0.03], at: 'S', f: [0.1, -1, 0], d: [0, 0, -1] };
 
 /**
  * @param {Array} keys  posturas en orden. Distancias en metros, ángulos en grados:
  *   s · H: [x, y, z?] cadera · tr: tronco (0 de pie, 90 boca abajo, -90 boca arriba)
  *   yaw: hacia dónde mira (90 = a su derecha) · lean: inclinación a la derecha (+)
- *   twist: giro del pecho sobre la cadera (+ a la derecha) · neck, follow, turn: cabeza
+ *   twist: giro del pecho sobre la cadera (+ a la derecha) · bend: flexión lateral de la columna (+ a la derecha) · neck, follow, turn: cabeza
  *   foot | footL/footR: { b: [x, y, z] bola del pie, pitch: talón, out: punta, knee }
  *                    o  { a: tobillo, t: vector a la punta, knee } (pie de canto, empeine)
  *   hand | handL/handR: { p, at, f: dedos, d: mira la palma, pole: hacia dónde el codo }
  *     at: sin él, punto del mundo (apoyo) · 'S' desde su hombro en ejes del mundo ·
  *         'C' desde su hombro en ejes del pecho (delante, arriba, fuera)
+ *     'sigue' en lugar de los datos: la mano va de camino entre la postura anterior y la siguiente
  *     recto: bloqueo exacto, el codo estirado del todo en esa dirección
  *     con pesa: axis (el asa), down (hacia dónde cuelga la bola), back (el dorso)
  *   La z de cada lado es hacia fuera: vale igual para los dos. Con `world`, z del mundo.
  * @param {object} o  overhead, props fijos, world, kb: 'R' | 'L' | 'LR' (qué manos llevan pesa) | 'goblet'
  */
 export function flow(keys, { overhead = false, props = [], world = false, kb = '' } = {}) {
-  const xs = keys.map(k => k.s), T = {};
-  const num = (name, f) => { T[name] = monotone(xs, keys.map(f)); };
-  const vec3 = (name, f) => { const v = keys.map(f); [0, 1, 2].forEach(i => { T[name + i] = monotone(xs, v.map(a => a[i])); }); };
+  const T = {};
+  const num = (name, f, ks = keys) => { T[name] = monotone(ks.map(k => k.s), ks.map(f)); };
+  const vec3 = (name, f, ks = keys) => { const v = ks.map(f), x = ks.map(k => k.s); [0, 1, 2].forEach(i => { T[name + i] = monotone(x, v.map(a => a[i])); }); };
   const at = (name, s) => new THREE.Vector3(T[name + 0](s), T[name + 1](s), T[name + 2](s));
   const frame = k => {
     const Q = trunkQuat(rad(k.tr), rad(k.yaw || 0), rad(k.lean || 0));
-    return { Q, C: Q.clone().multiply(quat(Y, -rad(k.twist || 0))) };
+    return { Q, b: rad(k.bend || 0), C: Q.clone().multiply(quat(X, rad(k.bend || 0))).multiply(quat(Y, -rad(k.twist || 0))) };
   };
-  const chest = (H, Q) => H.clone().add(new THREE.Vector3(-0.029, 0.484, 0).applyQuaternion(Q));
+  const chest = (H, Q, b) => H.clone().add(spine(b).applyQuaternion(Q));
 
   vec3('H', k => [k.H[0], k.H[1], k.H[2] || 0]);
-  for (const n of ['tr', 'yaw', 'lean', 'twist', 'neck', 'turn', 'curl']) num(n, k => rad(k[n] || 0));
+  for (const n of ['tr', 'yaw', 'lean', 'twist', 'bend', 'neck', 'turn', 'curl']) num(n, k => rad(k[n] || 0));
   num('follow', k => k.follow ?? 0.45);
   for (const [L, side] of [['L', -1], ['R', 1]]) {
     const out = world ? 1 : side, m = a => [a[0], a[1], out * a[2]];
@@ -113,23 +121,24 @@ export function flow(keys, { overhead = false, props = [], world = false, kb = '
     num('fl' + L, k => foot(k).flat); num('ty' + L, k => foot(k).yaw || 0);
     // Mano: todo a ejes del mundo en cada postura; en vuelo, dirección y distancia desde el hombro.
     const hand = k => {
-      const h = k['hand' + L] || k.hand || HANG, { Q, C } = frame(k);
-      const sh = chest(vec([k.H[0], k.H[1], k.H[2] || 0]), Q).add(new THREE.Vector3(0, 0, side * M.shoulderZ).applyQuaternion(C));
+      const h = k['hand' + L] || k.hand || HANG, { Q, C, b } = frame(k);
+      const sh = chest(vec([k.H[0], k.H[1], k.H[2] || 0]), Q, b).add(new THREE.Vector3(0, 0, side * M.shoulderZ).applyQuaternion(C));
       const turn = v => { const w = vec(h.at === 'C' ? [v[0], v[1], side * v[2]] : m(v)); return h.at === 'C' ? w.applyQuaternion(C) : w; };
       const off = h.at ? turn(h.p) : vec(m(h.p)).sub(sh);
       return { c: h.at ? 0 : 1, p: off.clone().add(sh).toArray(), len: off.length(), st: h.recto ? 1 : 0, dir: off.normalize().toArray(),
         f: turn(h.f || [1, 0, 0.001]).toArray(), d: turn(h.d || [0, -1, 0]).toArray(), pole: turn(h.pole || [-1, 0, 0.3]).toArray(),
         axis: turn(h.axis || [1, 0, 0]).toArray(), down: turn(h.down || [0, -1, 0]).toArray(), back: turn(h.back || [0, 0, 1]).toArray() };
     };
-    const hs = keys.map(hand), of = n => k => hs[keys.indexOf(k)][n];
-    for (const n of ['p', 'dir', 'f', 'd', 'pole', 'axis', 'down', 'back']) vec3(n + L, of(n));
-    num('len' + L, of('len')); num('c' + L, of('c')); num('st' + L, of('st'));
+    const ks = keys.filter(k => (k['hand' + L] || k.hand) !== 'sigue');   // esa mano va de camino: esta postura no la fija
+    const hs = ks.map(hand), of = n => k => hs[ks.indexOf(k)][n];
+    for (const n of ['p', 'dir', 'f', 'd', 'pole', 'axis', 'down', 'back']) vec3(n + L, of(n), ks);
+    num('len' + L, of('len'), ks); num('c' + L, of('c'), ks); num('st' + L, of('st'), ks);
   }
 
   return s => {
-    const v = n => T[n](s), H = at('H', s), Q = trunkQuat(v('tr'), v('yaw'), v('lean')), C = Q.clone().multiply(quat(Y, -v('twist')));
+    const v = n => T[n](s), H = at('H', s), Q = trunkQuat(v('tr'), v('yaw'), v('lean')), C = Q.clone().multiply(quat(X, v('bend'))).multiply(quat(Y, -v('twist')));
     const hipOff = side => new THREE.Vector3(0, 0, side * HIP_Z).applyQuaternion(Q);
-    const shOff = side => new THREE.Vector3(-0.029, 0.484, 0).applyQuaternion(Q).add(new THREE.Vector3(0, 0, side * M.shoulderZ).applyQuaternion(C));
+    const shOff = side => spine(v('bend')).applyQuaternion(Q).add(new THREE.Vector3(0, 0, side * M.shoulderZ).applyQuaternion(C));
     const grip = L => kb.includes(L);
     const reach = L => (grip(L) ? M.upper + M.fore + M.gripOff - 0.03 : M.upper + M.fore + 0.055);
     // Los contactos mandan: la cadera cede hasta que todo llega.
@@ -143,7 +152,7 @@ export function flow(keys, { overhead = false, props = [], world = false, kb = '
       if (over > 0) H.addScaledVector(d.normalize(), over);
     }
     const pose = {
-      H: v2(H.x, H.y), hipZ: H.z, tr: v('tr'), yaw: v('yaw'), lean: v('lean'), twist: v('twist'), curl: v('curl') || undefined,
+      H: v2(H.x, H.y), hipZ: H.z, tr: v('tr'), yaw: v('yaw'), lean: v('lean'), twist: v('twist'), bend: v('bend'), curl: v('curl') || undefined,
       headFollow: v('follow'), neck: v('neck'), headTurn: v('turn'), overhead, wristMax: 100, props: [...props], legs: {}, arms: {},
     };
     pose.track = V3(pose.H, pose.hipZ);

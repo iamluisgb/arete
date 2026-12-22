@@ -66,6 +66,7 @@ function pressed(groupId, key, value) {
 
 function setEx(id, { cam = null } = {}) {
   ex = byId(id) || EXERCISES[0];
+  if (figure) ex = { ...ex, pose: figure.smooth(ex.pose) };
   $select.value = ex.id;
   $gear.textContent = ex.gear;
   t = 0;

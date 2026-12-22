@@ -1,6 +1,6 @@
 // El motor de movimientos (js/anim3d/patterns/flow.js): lo que promete a quien
 // escribe un ejercicio solo con datos. Los choques contra la malla se miden en
-// el navegador: npm run anim3d -- check.
+// el navegador, y los tirones también (los quita figure.smooth): npm run anim3d -- check.
 import { describe, it, expect } from 'vitest';
 import { flow } from '../js/anim3d/patterns/flow.js';
 import { MOVES, tuned } from '../js/anim3d/moves.js';
@@ -13,8 +13,7 @@ const S = [...Array(41).keys()].map(i => i / 40);
 describe('motor de movimientos', () => {
   for (const mv of MOVES) {
     const pose = flow(tuned(mv.keys, TUNED[mv.id]), mv.opts);
-    it(`${mv.id}: huesos de su longitud, rodillas sobre el suelo y nada que salte`, () => {
-      let last = null;
+    it(`${mv.id}: huesos de su longitud, rodillas sobre el suelo y manos con sitio`, () => {
       for (const s of S) {
         const p = pose(s);
         for (const k of ['l', 'r']) {
@@ -22,9 +21,7 @@ describe('motor de movimientos', () => {
           expect(p.legs[k].K.y).toBeGreaterThan(0.03);
           const h = p.arms[k].grip || p.arms[k].palm;
           expect(Number.isFinite(h.point.x + h.point.y + h.point.z)).toBe(true);
-          if (last) expect(p.legs[k].K.distanceTo(last.legs[k].K), `rodilla ${k} en s=${s}`).toBeLessThan(0.2);
         }
-        last = p;
       }
     });
     it(`${mv.id}: el autoajuste apunta a posturas que existen`, () => {

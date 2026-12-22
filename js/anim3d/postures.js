@@ -44,7 +44,7 @@ export const contrapeso = { p: [0.28, -0.3, 0.2], at: 'C', f: [1, 0.2, 0], d: DO
 /** Palma en el suelo. */
 export const suelo = (x, z, dedos = [1, 0, 0.3]) => ({ p: [x, 0, z], f: dedos, d: DOWN, pole: [-0.6, 0.2, 0.5] });
 /** Pesa rusa en rack: puño junto a la clavícula y la bola por fuera del antebrazo. */
-export const rack = { p: [0.15, -0.03, -0.1], at: 'C', axis: [1, 0.2, -0.5], down: [0, -0.3, 1], back: [0.2, 0, 1], pole: [0.3, -1, -0.2] };
+export const rack = { p: [0.165, -0.03, -0.1], at: 'C', axis: [1, 0.2, -0.5], down: [0, -0.3, 1], back: [0.2, 0, 1], pole: [0.3, -1, -0.2] };
 /** Pesa rusa bloqueada arriba: brazo vertical y la bola detrás del antebrazo. */
 export const arriba = { recto: true, p: [0.0, 0.585, -0.01], at: 'S', axis: [0.25, 0, 1], down: [-0.85, -0.5, 0.1], back: [-1, 0, 0.3], pole: [-0.2, 0, 1] };
 /**

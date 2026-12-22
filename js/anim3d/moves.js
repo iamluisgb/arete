@@ -2,6 +2,9 @@
 // nombre en catalog.js y `npm run anim3d -- build <id>` (ver docs/ANIM3D.md).
 
 import { flow } from './patterns/flow.js';
+import { burpee, standup } from './patterns/burpee.js';
+import { jump, jack } from './patterns/jump.js';
+import { climber } from './patterns/climber.js';
 import { TUNED } from './moves.tuned.js';
 import {
   dePie, bisagra, sentadilla, plancha, hombrosEnPlancha, bocaArriba, pies,
@@ -38,10 +41,10 @@ const turco = (() => {
     { s: 0, H: [-0.1, 0.115, 0], tr: -88, follow: 0, footR: pieR, footL: talon, handR: alto, handL: mano(-0.42, -0.6, [0.2, 0, -1]) },
     { s: 0.18, H: [-0.1, 0.12, 0], tr: -48, lean: -18, twist: -14, follow: 0.1, footR: pieR, footL: talon, handR: alto, handL: mano(-0.42, -0.6, [0, 0, -1]) },
     { s: 0.32, H: [-0.1, 0.13, 0], tr: -24, lean: -24, twist: -10, follow: 0.3, footR: pieR, footL: talon, handR: alto, handL: apoyo },
-    { s: 0.44, H: [-0.08, 0.36, -0.04], tr: -30, lean: -42, twist: -8, follow: 0.3, footR: pieR, footL: talon, handR: alto, handL: apoyo },
+    { s: 0.44, H: [-0.08, 0.36, -0.04], tr: -30, lean: -30, bend: -18, twist: -8, follow: 0.3, footR: pieR, footL: talon, handR: alto, handL: apoyo },
     // La pierna izquierda pasa por debajo y la rodilla va al suelo, junto a la mano.
-    { s: 0.54, H: [-0.1, 0.44, -0.06], tr: -20, lean: -54, follow: 0.4, footR: pieR, footL: { b: [0.05, 0.05, -0.16], pitch: 45, knee: [1, 0.4, -0.3] }, handR: alto, handL: apoyo },
-    { s: 0.65, H: [-0.14, 0.47, -0.06], tr: -8, lean: -58, follow: 0.4, footR: pieR, footL: { b: [-0.5, 0.02, -0.06], pitch: 58, knee: [1, -0.5, 0.15] }, handR: alto, handL: apoyo },
+    { s: 0.54, H: [-0.12, 0.42, -0.08], tr: -20, lean: -34, bend: -34, follow: 0.4, footR: pieR, footL: { b: [0.02, 0.05, -0.24], pitch: 45, knee: [1, 0.4, -0.3] }, handR: alto, handL: apoyo },
+    { s: 0.65, H: [-0.16, 0.45, -0.08], tr: -8, lean: -34, bend: -38, follow: 0.4, footR: pieR, footL: { b: [-0.52, 0.02, -0.1], pitch: 58, knee: [1, -0.5, 0] }, handR: alto, handL: apoyo },
     { s: 0.78, H: [-0.02, 0.5, -0.02], tr: 2, footR: pieR, footL: { b: [-0.42, 0.015, -0.13], pitch: 58, knee: [1, -0.4, 0] }, handR: alto, handL: { p: [0.1, -0.5, -0.12], at: 'S', f: [0.3, -1, 0], d: [0, 0, 1], pole: [-1, 0, -0.4] } },
     { s: 0.9, H: [0.1, 0.78, 0], tr: 8, footR: pieR, footL: { b: [0.0, 0.05, -0.13], pitch: 40 }, handR: alto, handL: { p: [0.1, -0.55, -0.12], at: 'S', f: [0.3, -1, 0], d: [0, 0, 1], pole: [-1, 0, -0.4] } },
     { s: 1, H: [0.26, 0.968, 0], tr: 0, footR: pieR, footL: { b: [0.4, 0.015, -0.14], out: -8 }, handR: alto, handL: { p: [0.03, -0.61, -0.07], at: 'S', f: [0.1, -1, 0], d: [0, 0, 1], pole: [-1, 0, -0.3] } },
@@ -105,7 +108,7 @@ const saltoZancada = (() => {
 /** Balístico con una pesa: del hueco entre las piernas (o del suelo) a donde acabe. */
 const tiron = (fin, { muerto = false } = {}) => [
   muerto
-    ? { s: 0, ...bisagra(1, 0.25), H: [-0.33, 0.6], tr: 58, handL: atras, handR: { p: [0.07, KBZ, 0], axis: [0, 0, 1], down: [0, -1, 0], back: [1, 0, 0], pole: [-1, 0, 0.5] } }
+    ? { s: 0, ...bisagra(1, 0.25), H: [-0.33, 0.6], tr: 58, handL: atras, handR: { p: [0.1, KBZ, 0], axis: [0, 0, 1], down: [0, -1, 0], back: [1, 0, 0], pole: [-1, 0, 0.5] } }
     : { s: 0, ...bisagra(1), handL: atras, handR: pendulo(-26, 25) },
   ...fin,
 ];
@@ -116,8 +119,67 @@ const rodea = { p: [0.2, 0.36, 0.12], at: 'C', axis: [0.4, 0, 1], down: [0.5, 0.
 const enAlto = s => ({ s, ...DE_PIE, handR: arriba });
 const tironAlto = { p: [0.3, 0.02, -0.12], at: 'C', axis: [0.2, 0, 1], down: [0.9, -0.35, 0], back: [0.2, 1, 0], pole: [-0.5, 0.35, 1] };
 
+// ── Ritmos con nombre ──
+const PRESS_TEMPO = [
+  { label: 'Subida', dur: 1.5, from: 0, to: 1 },
+  { label: 'Bloqueo', dur: 1, from: 1, to: 1 },
+  { label: 'Bajada', dur: 2, from: 1, to: 0 },
+  { label: 'Rack', dur: 1, from: 0, to: 0 },
+];
+const BURPEE_TEMPO = [
+  { label: 'Al suelo', dur: 2, from: 0.16, to: 1 },
+  { label: 'Pecho abajo', dur: 0.3, from: 1, to: 1 },
+  { label: 'Arriba', dur: 1.8, from: 1, to: 0.16 },
+  { label: 'Salto', dur: 0.35, from: 0.16, to: 0 },
+  { label: 'Aterriza', dur: 0.35, from: 0, to: 0.16 },
+];
+const BURPEE_STEP_TEMPO = [
+  { label: 'Al suelo', dur: 2.2, from: 0, to: 1 },
+  { label: 'Pecho abajo', dur: 0.3, from: 1, to: 1 },
+  { label: 'Arriba', dur: 2, from: 1, to: 0 },
+  { label: 'De pie', dur: 0.5, from: 0, to: 0 },
+];
+const JUMP_TEMPO = [
+  { label: 'Flexiona', dur: 0.8, from: 0.45, to: 1 },
+  { label: 'Salta', dur: 0.7, from: 1, to: 0 },
+  { label: 'Aterriza', dur: 0.4, from: 0, to: 0.45 },
+];
+// Los que van y vienen sin pausa: jumping jacks y escaladores.
+const cyclic = (a, b, dur) => [{ label: a, dur, from: 0, to: 1 }, { label: b, dur, from: 1, to: 0 }];
+const STANDUP_TEMPO = [
+  { label: 'Arriba', dur: 2, from: 0, to: 1 },
+  { label: 'De pie', dur: 0.5, from: 1, to: 1 },
+  { label: 'Baja', dur: 2, from: 1, to: 0 },
+  { label: 'Tumbado', dur: 0.4, from: 0, to: 0 },
+];
+// El thruster empieza en el fondo de la sentadilla.
+const THRUSTER_TEMPO = [
+  { label: 'Subida y press', dur: 1.4, from: 0, to: 1 },
+  { label: 'Bloqueo', dur: 0.8, from: 1, to: 1 },
+  { label: 'Bajada', dur: 2, from: 1, to: 0 },
+  { label: 'Abajo', dur: 0.6, from: 0, to: 0 },
+];
+
 /** id, datos de ficha, posturas y opciones del motor. */
 export const MOVES = [
+  { id: 'burpee', name: 'Burpee', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
+    opts: { overhead: true }, keys: burpee(), tempo: BURPEE_TEMPO, view: { y: 1.12, dist: 1.35 } },
+  { id: 'burpee-sin-salto', name: 'Burpee sin salto', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
+    opts: { overhead: true }, keys: burpee({ jump: false }), tempo: BURPEE_STEP_TEMPO },
+  { id: 'standup', name: 'Standup', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
+    opts: {}, keys: standup(), tempo: STANDUP_TEMPO },
+  { id: 'escaladores', name: 'Escaladores', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
+    opts: {}, keys: climber(), tempo: cyclic('Izquierda', 'Derecha', 0.7), view: { y: 0.4 } },
+  { id: 'jumping-jacks', name: 'Jumping jacks', family: 'Cuerpo entero', gear: 'Sin material', cam: 'front',
+    opts: { overhead: true }, keys: jack(), tempo: cyclic('Abre', 'Cierra', 0.65), view: { y: 1, dist: 1.08 } },
+  { id: 'salto', name: 'Salto vertical', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
+    opts: { overhead: true }, keys: jump(), tempo: JUMP_TEMPO, view: { y: 1.12, dist: 1.3 } },
+  { id: 'sentadilla-salto', name: 'Sentadilla con salto', family: 'Cuerpo entero', gear: 'Sin material', cam: 'three',
+    opts: { overhead: true }, keys: jump({ deep: true }), tempo: JUMP_TEMPO, view: { y: 1, dist: 1.1 } },
+  { id: 'kb-press', name: 'Press con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
+    opts: { kb: 'R', overhead: true }, keys: [{ s: 0, ...dePie(0.14, 10), handL: contrapeso, handR: rack }, { s: 1, ...dePie(0.14, 10), handL: contrapeso, handR: arriba }], tempo: PRESS_TEMPO, view: { y: 1.05, dist: 1.08 } },
+  { id: 'kb-thruster', name: 'Thruster con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
+    opts: { kb: 'R', overhead: true }, keys: [{ s: 0, ...sentadilla(1, 0.22, 18), handL: contrapeso, handR: rack }, { s: 0.5, ...dePie(0.22, 18), handL: contrapeso, handR: rack }, { s: 1, ...dePie(0.22, 18), handL: contrapeso, handR: arriba }], tempo: THRUSTER_TEMPO, view: { y: 1.05, dist: 1.08 } },
   { id: 'kb-clean', name: 'Clean con pesa rusa', family: 'Balísticos', gear: 'Pesa rusa', cam: 'three', opts: { kb: 'R', overhead: true },
     keys: tiron([{ s: 0.55, ...DE_PIE, handR: pegada }, enRack(1)], { muerto: true }),
     tempo: [paso('Tirón', 1.1, 0, 1), paso('Rack', 0.7, 1, 1), paso('Baja', 1.1, 1, 0), paso('Suelo', 0.4, 0, 0)] },

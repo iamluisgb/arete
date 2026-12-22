@@ -371,7 +371,7 @@ export function singleLegHinge(o) {
     const S = shoulderFrom(H, tr);
     const dz = Math.abs(M.shoulderZ - gripZ);
     // Arriba la barra se separa un poco de los muslos: de pie, colgando, no los toca.
-    const g = v2(S.x + 0.05 * (1 - s), S.y - Math.sqrt(reach() ** 2 - dz * dz));
+    const g = v2(S.x + 0.062 * (1 - s), S.y - Math.sqrt(reach() ** 2 - dz * dz));
     const up = new THREE.Vector3(0, 1, 0);
     const pose = {
       H, tr, hipZ: -0.04,

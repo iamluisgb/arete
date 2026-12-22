@@ -69,8 +69,9 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
     const DIRS = { side: [0.55, 0.22, 0.8], front: [1, 0.15, 0.15], three: [0.7, 0.25, 0.72] };
     const S = [0, 0.5, 1, 0.5];
     const res = {}, cut = [];
-    for (const ex of EXERCISES) {
-      if (only.length && !only.includes(ex.id)) continue;
+    for (const raw of EXERCISES) {
+      if (only.length && !only.includes(raw.id)) continue;
+      const ex = { ...raw, pose: figure.smooth(raw.pose) };
       // Encuadre: todo lo que se mueve (huesos y carga) a lo largo de la repetición.
       const dir = new THREE.Vector3(...DIRS[ex.cam]).normalize();
       cam.position.copy(dir.clone().multiplyScalar(6).add(new THREE.Vector3(0, 0.9, 0)));

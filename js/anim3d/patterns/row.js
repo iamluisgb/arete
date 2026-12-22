@@ -35,7 +35,7 @@ export function row(o = {}) {
       const H = hipOf(phi);
       const S = shoulderFrom(H, tr);
       const bottom = v2(S.x - (o.lean ?? 0.02), S.y - Math.sqrt(Math.max(r * r - (o.lean ?? 0.02) ** 2, 0)));
-      const top = torsoPoint(S, tr, o.topFwd ?? 0.165, o.topUp ?? -0.2);
+      const top = torsoPoint(S, tr, o.topFwd ?? 0.178, o.topUp ?? -0.2);
       let ok = true;
       for (let i = 0; i <= 20 && ok; i++) ok = barClear(A, K, H, path(bottom, top, i / 20));
       if (ok) return { K, H, S, bottom, top };

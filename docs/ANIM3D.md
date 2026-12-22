@@ -33,7 +33,7 @@ sea la buena lo decides tú.
 
 | | |
 |---|---|
-| `npm run anim3d -- check [ids]` | Agarre (≤ 5 mm), choques (≤ 10 mm) y articulaciones. Sin ids, todas |
+| `npm run anim3d -- check [ids]` | Agarre (≤ 5 mm), choques (≤ 10 mm), articulaciones y tirones (≤ 120 mm por fotograma). Sin ids, todas |
 | `npm run anim3d -- sheet [ids]` | La repetición en seis instantes (`OUT=` cambia el destino) |
 | `npm run anim3d -- tune <ids>` | Solo el autoajuste; escribe `moves.tuned.js`, que no se edita a mano |
 | `npm run anim3d -- build <ids>` | Todo lo anterior y publica |
@@ -48,7 +48,8 @@ Necesita Chrome y Playwright (`CHROME=`, `PW=`).
   con los ejes del mundo (una pesa bloqueada, un péndulo); `'C'`, con los ejes del pecho (rack).
 - **La z es hacia fuera** en los dos lados. Con `opts.world` es la del mundo: hace falta cuando el
   cuerpo gira (`yaw`, `lean`), como en el turco o el windmill.
-- **`yaw` gira el cuerpo, `twist` el pecho sobre la cadera, `lean` lo tumba de lado.** `curl` dobla la
+- **`yaw` gira el cuerpo, `twist` el pecho sobre la cadera, `lean` lo tumba de lado y `bend`
+  flexiona la columna de lado sin mover la cadera.** `curl` dobla la
   columna y es solo para abdominales.
 - **El autoajuste no toca lo que define el ejercicio** (apoyos, pies, inclinación): solo manos en
   vuelo, dirección de codos y rodillas y unos centímetros de cadera. Si no basta, falta una postura

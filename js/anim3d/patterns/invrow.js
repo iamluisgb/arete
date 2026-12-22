@@ -17,7 +17,7 @@ export function invertedRow(o = {}) {
     return { A: at(0), K: at(M.shank, 0.004), H, tr, S: shoulderFrom(H, tr), toe: at(-0.05, 0.15), at, len: M.shank + M.thigh + 0.484 };
   };
   const top = body(rad(o.phiTop ?? 33)), bar = top.at(top.len - (o.touch ?? 0.13), o.chest ?? 0.165);
-  const dz = gripZ - M.shoulderZ, r = Math.sqrt((reach() + 0.01) ** 2 - dz * dz);
+  const dz = gripZ - M.shoulderZ, r = Math.sqrt((reach() - 0.002) ** 2 - dz * dz);
   const low = solve(p => -Math.hypot(body(p).S.x - bar.x, body(p).S.y - bar.y), -r, rad(2), rad(o.phiTop ?? 33));
   const props = [
     rod(new THREE.Vector3(bar.x, bar.y, -half), new THREE.Vector3(bar.x, bar.y, half)),

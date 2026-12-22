@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LIMIT = { grip: 5, hit: 10 };                      // mm: más de esto, resbala o atraviesa
+const LIMIT = { grip: 5, hit: 10, snap: 120 };           // mm: más de esto, resbala, atraviesa o da un tirón
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.gltf': 'model/gltf+json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 function playwright() {
@@ -38,24 +38,35 @@ async function setup() {
   stage.renderer.setPixelRatio(1);
   stage.resize(W, H);
   const props = createProps(stage.scene), figure = await createFigure(stage.scene, '/assets/anim3d/');
-  const probe = pose => {
-    const e = figure.apply(pose), hit = figure.collisions(pose), j = figure.jointCheck(pose);
-    return { grip: Math.max(0, ...Object.values(e)) * 1000, hit: hit.depth * 1000, where: hit.where, joint: j.excess, jwhere: j.where };
+  // Tirón: cuánto se mueve la articulación que más se mueve en un fotograma
+  // (1/60 s), al ritmo del ejercicio. 120 mm son 7 m/s: más que un snatch. Una rodilla o un codo que cambia de lado de golpe no choca con
+  // nada ni se ve en una captura, pero en movimiento es lo primero que se ve.
+  const NAMES = ['rodilla izq.', 'rodilla der.', 'codo izq.', 'codo der.', 'mano izq.', 'mano der.', 'pie izq.', 'pie der.'];
+  const joints = () => ['calf_l', 'calf_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'foot_l', 'foot_r'].map(b => { figure.bones[b].updateWorldMatrix(true, false); return figure.bones[b].matrixWorld.elements.slice(12, 15); });
+  const pace = tempo => s => Math.max(0.0005, ...tempo.filter(p => s >= Math.min(p.from, p.to) - 1e-6 && s <= Math.max(p.from, p.to) + 1e-6).map(p => Math.abs(p.to - p.from) / p.dur * 1.875 / 60));
+  const probe = (poseAt, s, ds) => {
+    figure.apply(poseAt(Math.max(0, s - ds)));
+    const before = joints(), pose = poseAt(s), e = figure.apply(pose);
+    const moved = joints().map((p, i) => Math.hypot(...p.map((x, k) => x - before[i][k]))), snap = Math.max(...moved) * 1000, snapper = NAMES[moved.indexOf(Math.max(...moved))];
+    const hit = figure.collisions(pose), j = figure.jointCheck(pose);
+    return { snap, snapper, grip: Math.max(0, ...Object.values(e)) * 1000, hit: hit.depth * 1000, where: hit.where, joint: j.excess, jwhere: j.where };
   };
 
-  window.measure = ids => EXERCISES.filter(x => !ids.length || ids.includes(x.id)).map(x => {
-    const worst = { id: x.id, grip: 0, hit: 0, where: '', joint: 0, jwhere: '' };
-    for (let i = 0; i <= 20; i++) {
-      const m = probe(x.pose(i / 20));
+  window.measure = ids => EXERCISES.filter(x => !ids.length || ids.includes(x.id)).map(raw => {
+    const x = { ...raw, pose: figure.smooth(raw.pose) }, ds = pace(x.tempo);
+    const worst = { id: x.id, grip: 0, hit: 0, where: '', joint: 0, jwhere: '', snap: 0, swhere: '' };
+    for (let i = 0; i <= 40; i++) {
+      const m = probe(x.pose, i / 40, ds(i / 40));
+      if (m.snap > worst.snap) Object.assign(worst, { snap: m.snap, swhere: `s=${i / 40} (${m.snapper})` });
       worst.grip = Math.max(worst.grip, m.grip);
-      if (m.hit > worst.hit) Object.assign(worst, { hit: m.hit, where: `${m.where} en s=${i / 20}` });
-      if (m.joint > worst.joint) Object.assign(worst, { joint: m.joint, jwhere: `${m.jwhere} en s=${i / 20}` });
+      if (m.hit > worst.hit) Object.assign(worst, { hit: m.hit, where: `${m.where} en s=${i / 40}` });
+      if (m.joint > worst.joint) Object.assign(worst, { joint: m.joint, jwhere: `${m.jwhere} en s=${i / 40}` });
     }
     return worst;
   });
 
   window.sheet = ids => {
-    const S = [0, 0.2, 0.4, 0.6, 0.8, 1], list = EXERCISES.filter(x => !ids.length || ids.includes(x.id));
+    const S = [0, 0.2, 0.4, 0.6, 0.8, 1], list = EXERCISES.filter(x => !ids.length || ids.includes(x.id)).map(x => ({ ...x, pose: figure.smooth(x.pose) }));
     const c = document.createElement('canvas'), cols = list.length > 8 ? 2 : 1;
     c.width = cols * S.length * W; c.height = Math.ceil(list.length / cols) * H;
     const g = c.getContext('2d');
@@ -77,24 +88,36 @@ async function setup() {
   // centímetros de cadera). Apartarse de lo escrito cuesta, así que solo se
   // mueve lo que arregla algo.
   const STEP = { p: 0.03, pole: 0.35, knee: 0.3, H: 0.02, back: 0.4, down: 0.3 };
+  // El descenso puede atascarse: si no llega a cero, prueba otros órdenes de paso y se queda con el mejor.
   window.tune = id => {
     const mv = MOVES.find(m => m.id === id);
     if (!mv) return null;
+    let best = null;
+    for (const scales of [[2, 1, 1, 0.5, 0.5], [1, 0.5, 1, 0.5, 0.5], [3, 1.5, 0.75, 0.5]]) {
+      const r = descend(mv, scales);
+      if (!best || r.end < best.end) best = r;
+      if (best.end < 12) break;
+    }
+    return best;
+  };
+  function descend(mv, scales) {
     const patch = {}, xs = mv.keys.map(k => k.s), N = 40;   // de cero: los índices de un ajuste viejo pueden no valer
     const get = path => { const [i, part, f] = path.split('.'); const k = tuned(mv.keys, patch)[i]; return f ? k[part][f] : k[part]; };
     const orig = path => { const [i, part, f] = path.split('.'); return f ? mv.keys[i][part][f] : mv.keys[i][part]; };
     const paths = mv.keys.flatMap((k, i) => [...['hand', 'handL', 'handR'].filter(h => k[h]).flatMap(h => ['p', 'pole', 'back', 'down'].filter(f => k[h][f] && (f !== 'p' || k[h].at)).map(f => `${i}.${h}.${f}`)),
       ...['foot', 'footL', 'footR'].filter(h => k[h]?.knee).map(h => `${i}.${h}.knee`), `${i}.H`]);
-    const cost = pose => {
-      const m = probe(pose);
-      return Math.max(0, m.hit - 5) + Math.max(0, m.grip - 2) * 2 + Math.min(m.joint, 60) + 0.1 * m.hit;
+    const ds = pace(mv.tempo);
+    const cost = (poseAt, s) => {
+      const m = probe(poseAt, s, ds(s));
+      return Math.max(0, m.snap - 90) * 0.5 + Math.max(0, m.hit - 5) + Math.max(0, m.grip - 2) * 2 + Math.min(m.joint, 60) + 0.1 * m.hit;
     };
-    let pose = flow(tuned(mv.keys, patch), mv.opts);
-    const at = [...Array(N + 1).keys()].map(i => i / N), each = at.map(s => cost(pose(s)));
-    const drift = () => Object.entries(patch).reduce((t, [p, v]) => t + Math.hypot(...v.map((x, i) => x - orig(p)[i])) / STEP[p.split('.')[2] || p.split('.')[1]], 0) * 0.35;
+    const make = () => figure.smooth(flow(tuned(mv.keys, patch), mv.opts));
+    let pose = make();
+    const at = [...Array(N + 1).keys()].map(i => i / N), each = at.map(s => cost(pose, s));
+    const drift = () => Object.entries(patch).reduce((t, [p, v]) => t + Math.hypot(...v.map((x, i) => x - orig(p)[i])) / STEP[p.split('.')[2] || p.split('.')[1]], 0) * 0.6;
     const start = each.reduce((a, b) => a + b, 0);
     let best = start + drift();
-    for (const scale of [2, 1, 1, 0.5, 0.5]) for (const p of paths) {
+    for (const scale of scales) for (const p of paths) {
       const i = +p.split('.')[0], a = xs[i - 2] ?? -1, b = xs[i + 2] ?? 2,   // la pendiente de la cúbica llega a dos posturas
          near = at.map((s, n) => (s >= a && s <= b ? n : -1)).filter(n => n >= 0);
       if (near.every(n => each[n] < 1)) continue;          // aquí no hay nada que arreglar
@@ -102,15 +125,17 @@ async function setup() {
       for (let ax = 0; ax < get(p).length; ax++) for (const sg of [1, -1]) {
         const before = patch[p], v = [...get(p)];
         v[ax] = Math.round((v[ax] + sg * st) * 1000) / 1000;
+        // Tope: tres pasos (9 cm una mano, 6 la cadera). Más ya sería otro ejercicio.
+        if (Math.hypot(...v.map((x, n) => x - orig(p)[n])) > 3 * STEP[p.split('.')[2] || p.split('.')[1]]) continue;
         patch[p] = v;
-        pose = flow(tuned(mv.keys, patch), mv.opts);
-        const now = near.map(n => cost(pose(at[n]))), total = each.reduce((t, c, n) => t + (near.includes(n) ? 0 : c), 0) + now.reduce((t, c) => t + c, 0) + drift();
+        pose = make();
+        const now = near.map(n => cost(pose, at[n])), total = each.reduce((t, c, n) => t + (near.includes(n) ? 0 : c), 0) + now.reduce((t, c) => t + c, 0) + drift();
         if (total < best - 0.05) { best = total; near.forEach((n, q) => { each[n] = now[q]; }); break; }
         if (before) patch[p] = before; else delete patch[p];
       }
     }
     return { patch, start, end: each.reduce((a, b) => a + b, 0) };
-  };
+  }
 }
 
 const [cmd = 'check', ...ids] = process.argv.slice(2);
@@ -134,8 +159,8 @@ async function open() {
 }
 async function check(page) {
   const r = await page.evaluate(x => window.measure(x), ids);
-  const bad = r.filter(m => m.grip > LIMIT.grip || m.hit > LIMIT.hit || m.joint > 0);
-  for (const m of ids.length ? r : bad) console.log(`${bad.includes(m) ? 'MAL ' : 'bien'} ${m.id}: agarre ${m.grip.toFixed(1)} mm · choque ${m.hit.toFixed(0)} mm${m.hit > 2 ? ` (${m.where})` : ''}${m.joint ? ` · ${m.jwhere}` : ''}`);
+  const bad = r.filter(m => m.grip > LIMIT.grip || m.hit > LIMIT.hit || m.joint > 0 || m.snap > LIMIT.snap);
+  for (const m of ids.length ? r : bad) console.log(`${bad.includes(m) ? 'MAL ' : 'bien'} ${m.id}: agarre ${m.grip.toFixed(1)} mm · choque ${m.hit.toFixed(0)} mm${m.hit > 2 ? ` (${m.where})` : ''}${m.joint ? ` · ${m.jwhere}` : ''}${m.snap > LIMIT.snap ? ` · tirón de ${m.snap.toFixed(0)} mm en ${m.swhere}` : ''}`);
   for (const id of ids) if (!r.some(m => m.id === id)) { bad.push({ id }); console.log(`MAL  ${id}: no existe`); }
   console.log(`${r.length - bad.length} de ${r.length} dentro de tolerancia`);
   return bad.map(m => m.id);

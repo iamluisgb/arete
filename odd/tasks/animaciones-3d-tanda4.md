@@ -11,7 +11,8 @@ funcionaban las cubren.
 | `lunge.js` | zancada, con barra, con pesa rusa, sentadilla búlgara |
 | `swing.js` | swing, swing a una mano |
 | `invrow.js` | remo invertido |
-| Reutilizados: `press.js`, `row.js`, `pullup.js` | press KB, remo KB, colgado, elevación de piernas en barra |
+| Reutilizados: `row.js`, `pullup.js` | remo KB, colgado, elevación de piernas en barra |
+| `moves.js` | press KB y thruster KB, reescritos como datos, y los 13 de abajo |
 
 ## Lo que no es obvio
 
@@ -24,8 +25,9 @@ funcionaban las cubren.
 - **Los 13 últimos son solo datos** (`moves.js`): clean, snatch (desde swing y desde el suelo), high
   pull, clean y press, windmill, turco, renegade row, plancha lateral, zancada lateral, press en el
   suelo, flexión con palmada y zancada con salto. Cómo se añaden: `docs/ANIM3D.md`.
-- **Comprobado** en las 64 con `npm run anim3d -- check`: agarre ≤ 5 mm, choques ≤ 1 cm y
-  articulaciones en límites.
+- **Comprobado** en las 64 con `npm run anim3d -- check`: agarre ≤ 5 mm, choques ≤ 1 cm,
+  articulaciones en límites y ningún tirón. `figure.smooth` quita los saltos de puño, codo y rodilla,
+  que en capturas no se ven: los tenían también dominada supina y thruster.
 
 ## Fuera, y por qué
 
