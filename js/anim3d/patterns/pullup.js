@@ -47,7 +47,7 @@ export function pullup(o = {}) {
     // El cuerpo se echa atrás antes de que la cara llegue a la barra.
     const q = sm(s / 0.7);
     // Hombros: colgados bajo la barra → arriba, detrás de ella y a la altura del pecho.
-    const S = v2(lerp(o.hangX ?? -0.03, o.topX ?? -0.13, q), by - lerp(hang + (o.hangDrop ?? (supine ? 0.025 : 0)), o.top ?? (supine ? 0.1 : 0.09), p));
+    const S = v2(lerp(o.hangX ?? -0.03, o.topX ?? -0.13, q), by - lerp(hang + (o.hangDrop ?? (supine ? 0.008 : 0)), o.top ?? (supine ? 0.1 : 0.09), p));
     const tr = -rad(lerp(o.lean0 ?? 4, o.lean ?? 20, q) + 14 * lift);   // al subir las piernas la pelvis bascula
     const H = add2(S, polar(-M.torsoLen, tr + M.torsoOff));
     // Piernas casi rectas por delante del tronco; los pies en punta.
