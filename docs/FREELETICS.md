@@ -83,5 +83,5 @@ fábrica (`FACTORY_SIGNATURES`). Deshacer la edición devuelve los récords de a
 ## Ilustraciones
 
 Flexiones de manos, Elevación de piernas, Standups, Sprint, Carrera y Burpees con salto de rana usan
-la animación propia (`js/anim3d`): RepDB no los tiene o los confundía con otro ejercicio. La carrera y
+la animación propia ([`ANIM3D.md`](ANIM3D.md)): RepDB no los tiene o los confundía con otro ejercicio. La carrera y
 el sprint van a cámara lenta y sin avanzar, como en una cinta.

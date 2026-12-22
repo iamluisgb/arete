@@ -38,6 +38,19 @@ export function plankOnToes(ball, phi, feetZ) {
 }
 
 /**
+ * La misma tabla como postura clave de flow.js, con los hombros a `y` del
+ * suelo: cadera, tronco (grados), pie y dónde cae el hombro.
+ */
+export function plankKey(ballX, y, feetZ = 0.09) {
+  const ball = v2(ballX, 0.02);
+  const phi = solve(ph => plankOnToes(ball, ph, feetZ).S.y, y, rad(-5), rad(60));
+  const b = plankOnToes(ball, phi, feetZ);
+  // Rodillas un pelo flexionadas hacia el suelo: con el hueso justo de largo, la flexión podría salir al revés.
+  return { H: [b.H.x - 0.002, b.H.y], tr: b.tr * 180 / Math.PI, S: b.S, follow: 0, neck: 8,
+    foot: { b: [ballX, 0.02, feetZ], pitch: 72 - phi * 180 / Math.PI, knee: [0.2, -1, 0] } };
+}
+
+/**
  * Tabla sobre las rodillas: la rodilla apoyada en `knee`, las tibias en el
  * suelo levantadas `shin` grados y los pies sueltos detrás.
  */

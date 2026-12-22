@@ -7,6 +7,11 @@ const WEBSTORAGE_OFF = '--no-experimental-webstorage';
 const execArgv = process.allowedNodeEnvironmentFlags.has(WEBSTORAGE_OFF) ? [WEBSTORAGE_OFF] : [];
 
 export default defineConfig({
+  // Lo mismo que el importmap de app.html: el motor 3D importa 'three' sin instalarlo.
+  resolve: { alias: [
+    { find: /^three$/, replacement: new URL('./js/vendor/three/three.module.min.js', import.meta.url).pathname },
+    { find: /^three\/addons\//, replacement: new URL('./js/vendor/three/addons/', import.meta.url).pathname },
+  ] },
   test: {
     environment: 'jsdom',
     // Los Workers llevan sus tests con node --test (npm run test:workers).

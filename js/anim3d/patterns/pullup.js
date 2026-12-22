@@ -32,6 +32,7 @@ const pullupRig = (y = PULLUP_BAR.y, h = PULLUP_BAR.half, bx = PULLUP_BAR.back) 
  * @param {object} o
  *   grip: 'prone' (palmas al frente) | 'supine' (palmas hacia ti) · gripZ: medio ancho de agarre
  *   hang: hombros bajo la barra colgado · top: hombros bajo la barra arriba · lean: tronco atrás arriba (grados)
+ *   legRaise: el cuerpo se queda colgado y lo que sube, rectas, son las piernas (grados sobre la vertical)
  */
 export function pullup(o = {}) {
   const supine = o.grip === 'supine';
@@ -40,19 +41,20 @@ export function pullup(o = {}) {
   const props = pullupRig(by);
   const dz = Math.abs(gripZ - M.shoulderZ);
   const hang = Math.sqrt((M.upper + M.fore + M.gripOff - 0.035) ** 2 - dz * dz);
-  return s => {
+  return s0 => {
+    const s = o.legRaise ? 0 : s0, lift = o.legRaise ? sm(s0) : 0;
     const p = sm(s);
     // El cuerpo se echa atrás antes de que la cara llegue a la barra.
     const q = sm(s / 0.7);
     // Hombros: colgados bajo la barra → arriba, detrás de ella y a la altura del pecho.
     const S = v2(lerp(o.hangX ?? -0.03, o.topX ?? -0.13, q), by - lerp(hang + (o.hangDrop ?? (supine ? 0.025 : 0)), o.top ?? (supine ? 0.1 : 0.09), p));
-    const tr = -rad(lerp(o.lean0 ?? 4, o.lean ?? 20, q));
+    const tr = -rad(lerp(o.lean0 ?? 4, o.lean ?? 20, q) + 14 * lift);   // al subir las piernas la pelvis bascula
     const H = add2(S, polar(-M.torsoLen, tr + M.torsoOff));
     // Piernas casi rectas por delante del tronco; los pies en punta.
-    const legAng = tr + rad(o.legs ?? 14);                // + delante
+    const legAng = lerp(tr + rad(o.legs ?? 14), rad(o.legRaise ?? 0), lift);                // + delante
     const d1 = v2(Math.sin(legAng), -Math.cos(legAng));
     const K = add2(H, v2(d1.x * M.thigh, d1.y * M.thigh));
-    const d2 = rot2(d1, -rad(o.knee ?? 12));              // la tibia, un poco atrás: rodilla algo doblada
+    const d2 = rot2(d1, -rad(lerp(o.knee ?? 12, 4, lift)));              // la tibia, un poco atrás: rodilla algo doblada
     const A = add2(K, v2(d2.x * M.shank, d2.y * M.shank));
     const toe = add2(A, add2(v2(d2.x * 0.12, d2.y * 0.12), rot2(v2(d2.x * 0.05, d2.y * 0.05), rad(90))));
     const fz = 0.07;

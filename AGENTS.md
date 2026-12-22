@@ -39,6 +39,11 @@ interno: **no** está en `PUBLIC`, no se despliega ni se precachea).
   Historial un selector y Ajustes navega fuera — esos viven en el menú. Una pestaña que solo sirve
   para salir de ella es un callejón.
 
+## Animaciones 3D de ejercicio
+
+Un ejercicio nuevo son datos en `js/anim3d/moves.js` y `npm run anim3d -- build <id>`: mide, corrige
+choques, genera ilustraciones y actualiza el service worker. Guía en [`docs/ANIM3D.md`](docs/ANIM3D.md).
+
 ## Los 7 dominios — el núcleo del producto
 
 Areté no es un tracker: mide **7 dominios de rendimiento** y tu nivel es **el más bajo**. La

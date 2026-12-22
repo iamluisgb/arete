@@ -73,7 +73,7 @@ describe('plan de Freeletics: estructura', () => {
       .toEqual(Object.fromEntries(Object.entries(totales).map(([k, v]) => [k, String(v)])));
   });
 
-  it('cada ejercicio está en la ontología y tiene imagen', () => {
+  it('cada ejercicio está en la ontología; todos tienen imagen', () => {
     const nombres = new Set(Object.values(GODS).flatMap(([w]) => w.rounds.flatMap(r => r.exercises))
       .filter(e => !e.isRest).map(e => e.name));
     expect([...nombres].filter(n => !resolveExercise(n))).toEqual([]);

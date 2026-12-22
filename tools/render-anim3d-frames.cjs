@@ -45,7 +45,7 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
     stage.renderer.setSize(SIZE, SIZE, false);
     if (BG) stage.renderer.setClearColor(new THREE.Color(BG), 1); else stage.renderer.setClearColor(0x000000, 0);
     // Sin la sombra del suelo: a 34-52 px es una mancha alargada que ensucia.
-    stage.scene.traverse(o => { if (o.isMesh && o.material?.isShadowMaterial) o.visible = false; });
+    stage.scene.traverse(o => { if (o.userData.room) o.visible = false; });
     const props = createProps(stage.scene);
     const figure = await createFigure(stage.scene, '/assets/anim3d/');
     figure.setFinish(FINISH);
@@ -70,8 +70,9 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
     const DIRS = { side: [0.55, 0.22, 0.8], front: [1, 0.15, 0.15], three: [0.7, 0.25, 0.72] };
     const S = [0, 0.5, 1, 0.5];
     const res = {}, cut = [];
-    for (const ex of EXERCISES) {
-      if (only.length && !only.includes(ex.id)) continue;
+    for (const raw of EXERCISES) {
+      if (only.length && !only.includes(raw.id)) continue;
+      const ex = { ...raw, pose: figure.smooth(raw.pose) };
       // Encuadre: todo lo que se mueve (huesos y carga) a lo largo de la repetición.
       const dir = new THREE.Vector3(...DIRS[ex.cam]).normalize();
       cam.position.copy(dir.clone().multiplyScalar(6).add(new THREE.Vector3(0, 0.9, 0)));
@@ -94,12 +95,14 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
         const head = figure.bones.Head.getWorldPosition(new THREE.Vector3());
         const up = head.clone().sub(figure.bones.neck_01.getWorldPosition(new THREE.Vector3())).normalize();
         for (const r of [0.24, 0.16]) add(head.clone().addScaledVector(up, r));
+        // Boca arriba los rizos asoman más allá de la coronilla.
+        if (pose.tr < -0.9 || pose.yaw) add(head.clone().addScaledVector(up, 0.31));
         // Con el tronco inclinado la cabeza mira abajo y los rizos asoman también hacia arriba en vertical.
         add(head.clone().add(new THREE.Vector3(0, 0.2, 0)));
         for (const pr of pose.props) {
           if (pr.kind === 'barbell') {
             // Los discos, no solo el centro de la barra.
-            for (const z of [-0.76, 0.76]) for (const [dx, dy] of [[0.225, 0], [-0.225, 0], [0, 0.225], [0, -0.225]]) add(pr.pos.clone().add(new THREE.Vector3(dx, dy, z)));
+            for (const z of [-0.76, 0.76]) for (const [dx, dy] of [[0.225, 0], [-0.225, 0], [0, 0.225], [0, -0.225]]) add(pr.pos.clone().add(new THREE.Vector3(dx, dy, z).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), pr.dir || new THREE.Vector3(0, 0, 1)))));
           } else if (pr.kind === 'bench') {
             // Las ocho esquinas del tapizado y el pie de las patas.
             for (const dx of [-1, 1]) for (const dz of [-1, 1]) for (const y of [pr.top.y, 0]) add(new THREE.Vector3(pr.top.x + dx * pr.len / 2, y, pr.top.z + dz * pr.width / 2));

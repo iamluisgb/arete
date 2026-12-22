@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {
   M, ANKLE_X, MID_X, rad, lerp, clamp, v2, add2, polar, shoulderFrom, torsoPoint, solve,
-  reach, barClear, plantedLeg, barbell, both, V3, ZAX,
+  reach, barClear, plantedLeg, barbell, kettlebell, both, V3, ZAX, XAX,
 } from '../poses.js';
 
 /**
@@ -35,7 +35,7 @@ export function row(o = {}) {
       const H = hipOf(phi);
       const S = shoulderFrom(H, tr);
       const bottom = v2(S.x - (o.lean ?? 0.02), S.y - Math.sqrt(Math.max(r * r - (o.lean ?? 0.02) ** 2, 0)));
-      const top = torsoPoint(S, tr, o.topFwd ?? 0.165, o.topUp ?? -0.2);
+      const top = torsoPoint(S, tr, o.topFwd ?? 0.178, o.topUp ?? -0.2);
       let ok = true;
       for (let i = 0; i <= 20 && ok; i++) ok = barClear(A, K, H, path(bottom, top, i / 20));
       if (ok) return { K, H, S, bottom, top };
@@ -60,6 +60,30 @@ export function row(o = {}) {
         grip: { point: V3(bar, side * gripZ), axis: ZAX, forearm: new THREE.Vector3(-0.1 * s, 1, 0), back: new THREE.Vector3(1, -0.1, 0) },
         pole: pole(side),
       })),
+    };
+  };
+}
+
+/**
+ * Remo a una mano con pesa rusa: bisagra quieta, la mano libre apoyada en su
+ * rodilla y el codo pegado al costado. s = 0 colgando; s = 1 la pesa en la cadera.
+ */
+export function kbRow(o = {}) {
+  const stance = { foot: 0.12, toeOut: 5 }, tr = rad(o.trunk ?? 62), z = o.z ?? 0.335;
+  const A = v2(ANKLE_X, M.ankleH), K = add2(A, polar(M.shank, rad(o.knee ?? 18)));
+  const hipOf = p => add2(K, v2(-M.thigh * Math.sin(p), M.thigh * Math.cos(p)));
+  const H = hipOf(solve(p => -shoulderFrom(hipOf(p), tr).x, -(MID_X + 0.14), rad(-10), rad(80)));
+  const S = shoulderFrom(H, tr);
+  const legs = both((k, side) => plantedLeg(A, K, side, stance));
+  const low = v2(S.x, S.y - Math.sqrt(reach() ** 2 - (z - M.shoulderZ) ** 2)), top = torsoPoint(S, tr, o.topFwd ?? 0.1, o.topUp ?? -0.27);
+  return s => {
+    const g = v2(lerp(low.x, top.x, s ** 1.6), lerp(low.y, top.y, s)), handle = V3(g, z);
+    return {
+      H, tr, legs, props: [kettlebell(handle, XAX, new THREE.Vector3(0, -1, 0))], track: handle,
+      arms: {
+        r: { grip: { point: handle, axis: XAX, forearm: new THREE.Vector3(-0.1 * s, 1, 0), back: new THREE.Vector3(0, 0, 1) }, pole: new THREE.Vector3(-1, 0.3 * s, 0.25) },
+        l: { wrist: legs.l.K.clone().add(new THREE.Vector3(-0.015, 0.185, -0.02)), pole: new THREE.Vector3(-0.3, 0, -1), rests: true },
+      },
     };
   };
 }

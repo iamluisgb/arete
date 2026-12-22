@@ -1,4 +1,5 @@
 import { saveDB } from './data.js';
+import { setAnim3dPlan } from './anim3d/catalog.js';
 import { VALID_RUN_MODES, validateSessionExercises } from './sessions.js';
 
 let ALL_PROGRAMS = {};
@@ -65,7 +66,10 @@ export async function loadPrograms(db, opts = {}) {
 }
 
 /** @param {string} id - Program identifier */
-export function setActiveProgram(id) { activeProgram = id; }
+export function setActiveProgram(id) {
+  activeProgram = id;
+  setAnim3dPlan(programRoot(id));                        // «Clean» no es el mismo ejercicio en todos los planes
+}
 /** @returns {string} Current active program ID */
 export function getActiveProgram() { return activeProgram; }
 

@@ -6,8 +6,8 @@
 //   · corriendo suave el talón sube a media pantorrilla y la rodilla poco; en el sprint el talón llega
 //     al glúteo, la rodilla a la altura de la cadera, y el tronco se inclina.
 
-import { M, rad, v2, add2, shoulderFrom, V3, both, HIP_Z } from '../poses.js';
-import { curves, toeAt, armAt } from './keyed.js';
+import { M, rad, v2, add2, rot2, shoulderFrom, V3, both, HIP_Z } from '../poses.js';
+import { monotone } from './flow.js';
 
 // thigh: muslo hacia delante · knee: rodilla doblada · foot: punta arriba (+) o abajo (−), en grados.
 const GAIT = {
@@ -23,9 +23,26 @@ const GAIT = {
   ],
 };
 
+/** Una curva por ángulo. Se repite el ciclo a los lados para que el final empalme con el principio. */
+function cycle(keys) {
+  const ks = [...keys.slice(0, -1).map(k => ({ ...k, t: k.t - 1 })), ...keys, ...keys.slice(1).map(k => ({ ...k, t: k.t + 1 }))];
+  const f = ['thigh', 'knee', 'foot'].map(n => [n, monotone(ks.map(k => k.t), ks.map(k => k[n]))]);
+  return t => Object.fromEntries(f.map(([n, g]) => [n, g(t)]));
+}
+
+/** Brazo libre: `flex` grados desde colgando a lo largo del tronco (− hacia atrás), `elbow` de codo doblado y la muñeca a `z` del centro. */
+function armAt(S, tr, side, flex, elbow, z) {
+  const seg = (a, len) => v2(len * Math.sin(a), -len * Math.cos(a));
+  const a = rad(flex) - tr, e = seg(a, M.upper);
+  return {
+    wrist: V3(add2(add2(S, e), seg(a + rad(elbow), M.fore)), side * z),
+    pole: V3(e, side * 0.05),
+  };
+}
+
 export function run(o = {}) {
   const sprint = !!o.sprint;
-  const gait = curves(sprint ? GAIT.sprint : GAIT.easy, true);
+  const gait = cycle(sprint ? GAIT.sprint : GAIT.easy);
   const lean = rad(sprint ? 14 : 6);
   return s => {
     const O = v2(0, 0);
@@ -35,7 +52,7 @@ export function run(o = {}) {
       const th = rad(g.thigh), sh = rad(g.thigh - g.knee);
       const K = add2(O, v2(M.thigh * Math.sin(th), -M.thigh * Math.cos(th)));
       const A = add2(K, v2(M.shank * Math.sin(sh), -M.shank * Math.cos(sh)));
-      const toe = toeAt(A, g.foot);
+      const toe = add2(A, rot2(v2(M.toe.dx, M.toe.dy), rad(g.foot)));
       fk[k] = { K, A, toe, low: Math.min(toe.y - 0.015 - 0.045 * Math.max(0, -Math.sin(rad(g.foot))), A.y - M.ankleH) };
     }
     const u = (s % 0.5) / 0.5;                          // medio ciclo: apoyo hasta 0,7 y luego vuelo
@@ -50,7 +67,7 @@ export function run(o = {}) {
         // Adelante cuando la pierna de su lado está atrás.
         const swing = -Math.cos(2 * Math.PI * (s + (k === 'l' ? 0.5 : 0) + 0.1));
         const flex = swing * (sprint ? 52 : 32) + (sprint ? 2 : -6);
-        return armAt(S, lean, side, flex, sprint ? 92 + 12 * swing : 88, { out: 0.05, wristZ: 0.2 - 0.05 * swing });
+        return armAt(S, lean, side, flex, sprint ? 92 + 12 * swing : 88, (sprint ? 0.25 : 0.2) - 0.05 * swing);
       }),
     };
   };

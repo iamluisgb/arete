@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "anim3d": "node tools/anim3d.mjs",
     "test": "vitest run && npm run test:workers",
     "test:workers": "node --test workers/sync/test/",
     "test:watch": "vitest",

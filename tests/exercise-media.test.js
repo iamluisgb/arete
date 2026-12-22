@@ -36,7 +36,7 @@ describe('lookupMedia', () => {
   });
 
   it('devuelve null si no hay match fiable', () => {
-    expect(lookupMedia('Press Jabalina')).toBeNull();
+    expect(lookupMedia('Zancadas caminando de espaldas')).toBeNull();
     expect(lookupMedia('Ejercicio inventado que no existe')).toBeNull();
     expect(lookupMedia('')).toBeNull();
   });
@@ -45,7 +45,7 @@ describe('lookupMedia', () => {
     const m = lookupMedia('Sentadilla');
     expect(m.frames).toEqual([0, 1, 2, 3].map(i => `assets/anim3d/frames/squat-${i}.webp`));
     expect(m.tip).toBeTruthy();                       // el consejo se conserva
-    lookupMedia('Plancha Lateral').frames.forEach(f => expect(f).toMatch(/^assets\/exercises\/.+\.webp$/));
+    lookupMedia('Power Swing').frames.forEach(f => expect(f).toMatch(/^assets\/exercises\/.+\.webp$/));
   });
 
   it('«Squat» del plan de pesa rusa enseña la goblet', () => {
@@ -60,7 +60,7 @@ describe('lookupMedia', () => {
 
 describe('pictHtml', () => {
   it('devuelve cadena vacía sin match, para concatenar sin condicionales', () => {
-    expect(pictHtml('Press Jabalina')).toBe('');
+    expect(pictHtml('Zancadas caminando de espaldas')).toBe('');
   });
 
   it('marca el número de fotogramas y se oculta a lectores de pantalla', () => {
@@ -73,15 +73,17 @@ describe('pictHtml', () => {
   it('el burpee sin salto no incluye el fotograma de salto', () => {
     const conSalto = lookupMedia('Burpees').frames;
     const sinSalto = lookupMedia('Burpee sin salto').frames;
-    expect(conSalto.some(f => f.includes('jump'))).toBe(true);
-    expect(sinSalto.some(f => f.includes('jump'))).toBe(false);
+    // Con 3D cada variante lleva los suyos: el primero del burpee es el salto; el de sin salto, de pie.
+    expect(conSalto[0]).toContain('/burpee-0.webp');
+    expect(sinSalto[0]).toContain('/burpee-sin-salto-0.webp');
+    expect(sinSalto.some(f => conSalto.includes(f))).toBe(false);
   });
 });
 
 describe('tipFor', () => {
   it('da consejo en español cuando lo hay, y cadena vacía si no', () => {
     expect(typeof tipFor('Sentadilla')).toBe('string');
-    expect(tipFor('Press Jabalina')).toBe('');
+    expect(tipFor('Ejercicio sin consejo')).toBe('');
   });
 });
 
