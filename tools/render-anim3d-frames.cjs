@@ -101,7 +101,7 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
         for (const pr of pose.props) {
           if (pr.kind === 'barbell') {
             // Los discos, no solo el centro de la barra.
-            for (const z of [-0.76, 0.76]) for (const [dx, dy] of [[0.225, 0], [-0.225, 0], [0, 0.225], [0, -0.225]]) add(pr.pos.clone().add(new THREE.Vector3(dx, dy, z)));
+            for (const z of [-0.76, 0.76]) for (const [dx, dy] of [[0.225, 0], [-0.225, 0], [0, 0.225], [0, -0.225]]) add(pr.pos.clone().add(new THREE.Vector3(dx, dy, z).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), pr.dir || new THREE.Vector3(0, 0, 1)))));
           } else if (pr.kind === 'bench') {
             // Las ocho esquinas del tapizado y el pie de las patas.
             for (const dx of [-1, 1]) for (const dz of [-1, 1]) for (const y of [pr.top.y, 0]) add(new THREE.Vector3(pr.top.x + dx * pr.len / 2, y, pr.top.z + dz * pr.width / 2));

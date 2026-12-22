@@ -13,7 +13,7 @@
 // Cómo escribir uno y cómo medirlo: docs/ANIM3D.md.
 
 import * as THREE from 'three';
-import { M, rad, v2, add2, rot2, shoulderFrom, V3, bend3, HIP_Z, kettlebell, goblet } from '../poses.js';
+import { M, rad, v2, add2, rot2, shoulderFrom, V3, bend3, HIP_Z, kettlebell, goblet, barbell } from '../poses.js';
 
 const vec = a => new THREE.Vector3(a[0], a[1], a[2]);
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -90,10 +90,12 @@ const HANG = { p: [0.03, -0.55, 0.03], at: 'S', f: [0.1, -1, 0], d: [0, 0, -1] }
  *     'sigue' en lugar de los datos: la mano va de camino entre la postura anterior y la siguiente
  *     recto: bloqueo exacto, el codo estirado del todo en esa dirección
  *     con pesa: axis (el asa), down (hacia dónde cuelga la bola), back (el dorso)
+ *   fijo: true si la postura define el ejercicio y el autoajuste no debe tocarla
  *   La z de cada lado es hacia fuera: vale igual para los dos. Con `world`, z del mundo.
- * @param {object} o  overhead, props fijos, world, kb: 'R' | 'L' | 'LR' (qué manos llevan pesa) | 'goblet'
+ * @param {object} o  overhead, props fijos, world, kb: 'R' | 'L' | 'LR' (qué manos llevan pesa) | 'goblet',
+ *   bar: 'LR' (barra a dos manos, siempre horizontal) | 'R' (a una, a lo largo de `axis`) · wristMax
  */
-export function flow(keys, { overhead = false, props = [], world = false, kb = '' } = {}) {
+export function flow(keys, { overhead = false, props = [], world = false, kb = '', bar = '', wristMax = 100 } = {}) {
   const T = {};
   const num = (name, f, ks = keys) => { T[name] = monotone(ks.map(k => k.s), ks.map(f)); };
   const vec3 = (name, f, ks = keys) => { const v = ks.map(f), x = ks.map(k => k.s); [0, 1, 2].forEach(i => { T[name + i] = monotone(x, v.map(a => a[i])); }); };
@@ -139,7 +141,7 @@ export function flow(keys, { overhead = false, props = [], world = false, kb = '
     const v = n => T[n](s), H = at('H', s), Q = trunkQuat(v('tr'), v('yaw'), v('lean')), C = Q.clone().multiply(quat(X, v('bend'))).multiply(quat(Y, -v('twist')));
     const hipOff = side => new THREE.Vector3(0, 0, side * HIP_Z).applyQuaternion(Q);
     const shOff = side => spine(v('bend')).applyQuaternion(Q).add(new THREE.Vector3(0, 0, side * M.shoulderZ).applyQuaternion(C));
-    const grip = L => kb.includes(L);
+    const grip = L => kb !== 'goblet' && (kb + bar).includes(L);
     const reach = L => (grip(L) ? M.upper + M.fore + M.gripOff - 0.03 : M.upper + M.fore + 0.055);
     // Los contactos mandan: la cadera cede hasta que todo llega.
     const pins = [];
@@ -153,7 +155,7 @@ export function flow(keys, { overhead = false, props = [], world = false, kb = '
     }
     const pose = {
       H: v2(H.x, H.y), hipZ: H.z, tr: v('tr'), yaw: v('yaw'), lean: v('lean'), twist: v('twist'), bend: v('bend'), curl: v('curl') || undefined,
-      headFollow: v('follow'), neck: v('neck'), headTurn: v('turn'), overhead, wristMax: 100, props: [...props], legs: {}, arms: {},
+      headFollow: v('follow'), neck: v('neck'), headTurn: v('turn'), overhead, wristMax, props: [...props], legs: {}, arms: {},
     };
     pose.track = V3(pose.H, pose.hipZ);
     for (const [k, L, side] of [['l', 'L', -1], ['r', 'R', 1]]) {
@@ -169,9 +171,19 @@ export function flow(keys, { overhead = false, props = [], world = false, kb = '
       if (grip(L)) {
         const axis = at('axis' + L, s).normalize();
         pose.arms[k] = { grip: { point, axis, forearm: toSh.normalize().addScaledVector(pole.clone().normalize(), 0.6), back: at('back' + L, s), straight: v('st' + L) }, pole };
-        pose.props.push(kettlebell(point, axis, at('down' + L, s)));
+        if (!bar) pose.props.push(kettlebell(point, axis, at('down' + L, s)));
+        else if (bar === L) pose.props.push({ kind: 'barbell', pos: point, dir: axis });
         if (L === 'R') pose.track = point;
       } else pose.arms[k] = { palm: { point, free: c < 0.98, fingers: at('f' + L, s).normalize(), down: at('d' + L, s).normalize() }, pole };
+    }
+    if (bar === 'LR') {
+      // Una barra es rígida: los dos puños a la misma altura y a la misma distancia del centro.
+      const l = pose.arms.l.grip.point, r = pose.arms.r.grip.point, c = l.clone().add(r).multiplyScalar(0.5), half = Math.abs(r.z - l.z) / 2;
+      l.set(c.x, c.y, c.z - half); r.set(c.x, c.y, c.z + half);
+      const prop = { ...barbell(v2(c.x, c.y)), pos: c };
+      pose.props.push(prop);
+      pose.link = { prop, points: [l, r] };
+      pose.track = c;
     }
     if (kb === 'goblet') {
       const g = goblet(shoulderFrom(pose.H, pose.tr), pose.tr, 0.265);

@@ -2,6 +2,7 @@
 // nombre en catalog.js y `npm run anim3d -- build <id>` (ver docs/ANIM3D.md).
 
 import { flow } from './patterns/flow.js';
+import { M, rad } from './poses.js';
 import { burpee, standup } from './patterns/burpee.js';
 import { jump, jack } from './patterns/jump.js';
 import { climber } from './patterns/climber.js';
@@ -9,6 +10,7 @@ import { TUNED } from './moves.tuned.js';
 import {
   dePie, bisagra, sentadilla, plancha, hombrosEnPlancha, bocaArriba, pies,
   cuelga, contrapeso, suelo, rack, arriba, pendulo,
+  pesoMuerto, barraPecho, barraRack, barraArriba, BARRA_SUELO,
 } from './postures.js';
 
 const paso = (label, dur, from, to) => ({ label, dur, from, to });
@@ -113,11 +115,60 @@ const tiron = (fin, { muerto = false } = {}) => [
   ...fin,
 ];
 const DE_PIE = { ...dePie(0.25, 14), handL: cuelga };
-const enRack = s => ({ s, ...DE_PIE, handR: rack });
+const enRack = (s, o) => ({ s, ...DE_PIE, handR: rack, ...o });
 // De la cara al bloqueo la pesa rodea la cabeza por fuera.
 const rodea = { p: [0.2, 0.36, 0.12], at: 'C', axis: [0.4, 0, 1], down: [0.5, 0.1, 0.8], back: [-0.3, 0.5, 0.6], pole: [0.1, 0, 1] };
+// Y del tirón al rack, con el antebrazo ya vertical, la bola gira alrededor de él
+// de delante afuera: así no golpea la muñeca. El asa va con el signo contrario
+// al del rack (es la misma asa) para que el giro sea de 65° y no de 115°.
+const RACK = { ...rack, axis: [-1, -0.2, 0.5] };
+const gira = { p: [0.21, -0.1, -0.09], at: 'C', axis: [0.03, -0.2, 1.1], down: [0.9, -0.3, 0.42], back: [-0.8, 0, 0.6], pole: [0.2, -1, -0.1] };
 const enAlto = s => ({ s, ...DE_PIE, handR: arriba });
 const tironAlto = { p: [0.3, 0.02, -0.12], at: 'C', axis: [0.2, 0, 1], down: [0.9, -0.35, 0], back: [0.2, 1, 0], pole: [-0.5, 0.35, 1] };
+
+// ── Barra ──
+const puntas = k => ({ ...k, H: [-0.045, 1.03], foot: { ...pies(0.12, 5), pitch: 28 } });
+const cleanBarra = [
+  { s: 0, ...pesoMuerto(1) },
+  { s: 0.3, ...pesoMuerto(0.45) },
+  { s: 0.5, ...pesoMuerto(0) },
+  // Triple extensión: la barra sube pegada y los codos van por encima.
+  { s: 0.66, ...puntas(dePie(0.12, 5)), tr: -4, hand: barraPecho(0.15, -0.22, {}, 0.26) },
+  // El cuerpo se mete debajo y los codos giran alrededor de la barra.
+  { s: 0.86, ...sentadilla(0.3, 0.17, 12), tr: 7, hand: { ...barraRack, p: [0.16, 0.04, 0.04] } },
+  { s: 1, ...dePie(0.17, 12), hand: { ...barraRack, p: [0.15, 0.05, 0.04] } },
+];
+const pushPress = [
+  { s: 0, ...dePie(0.13, 8), hand: barraRack },
+  { s: 0.2, ...sentadilla(0.2, 0.13, 8), tr: 1, hand: barraRack },
+  { s: 0.4, ...puntas(dePie()), foot: { ...pies(0.13, 8), pitch: 22 }, tr: -4, neck: 10, hand: barraPecho(0.18, 0.2, { back: [-0.6, -0.7, 0], pole: [0.1, -1, 0.35] }) },
+  { s: 0.62, ...dePie(0.13, 8), tr: -3, neck: 6, hand: { ...barraArriba, recto: false, p: [0.13, 0.42, 0.03] } },
+  { s: 1, ...dePie(0.13, 8), hand: barraArriba },
+];
+const rollout = (() => {
+  // De rodillas: la rodilla no se mueve; se abren cadera y hombros a la vez y la barra rueda.
+  const rod = [-0.68, 0.065], r = M.upper + M.fore + M.gripOff - 0.05;
+  const pie = { a: [rod[0] - M.shank + 0.004, 0.115, 0.11], t: [-0.13, -0.06, 0], knee: [1, -0.6, 0] };
+  return [0, 0.25, 0.5, 0.75, 1].map(s => {
+    const a = rad(86 - 44 * s), tr = 50 + 42 * s, H = [rod[0] + M.thigh * Math.cos(a), rod[1] + M.thigh * Math.sin(a)];
+    const S = [H[0] + 0.485 * Math.sin(rad(tr - 3.4)), H[1] + 0.485 * Math.cos(rad(tr - 3.4))], dy = S[1] - BARRA_SUELO;
+    return { s, H, tr, follow: 0.1, foot: pie, hand: { p: [S[0] + Math.sqrt(Math.max(r * r - dy * dy, 0.0001)), BARRA_SUELO, 0.22], axis: [0, 0, 1], back: [0.3, 1, 0], pole: [-0.5, 0.2, 1] } };
+  });
+})();
+const jabalina = (() => {
+  // La barra, de delante atrás como una jabalina: la mano en el centro la equilibra.
+  const pie = { ...dePie(0.16, 10), handL: contrapeso }, eje = { axis: [1, 0, 0], back: [0, 0, 1] };
+  return [
+    { s: 0, ...pie, handR: { ...eje, p: [0.06, 0.09, 0.12], at: 'C', pole: [0.2, -1, 0.3] } },
+    { s: 1, ...pie, handR: { ...eje, recto: true, p: [0, 0.58, 0.02], at: 'S', pole: [0, 0, 1] } },
+  ];
+})();
+/** Push press con una pesa: rack, bajada corta de rodillas y al bloqueo. */
+const pushKb = (s0, s1) => {
+  const q = u => s0 + (s1 - s0) * u;
+  return [{ s: q(0.3), ...sentadilla(0.22, 0.25, 14), tr: 2, handL: contrapeso, handR: rack },
+    { s: q(0.5), ...DE_PIE, H: [-0.045, 1.03], foot: { ...pies(0.25, 14), pitch: 24 }, handL: contrapeso, handR: { ...rack, p: [0.17, 0.06, -0.08] } }, { ...enAlto(s1), handL: contrapeso }];
+};
 
 // ── Ritmos con nombre ──
 const PRESS_TEMPO = [
@@ -180,8 +231,23 @@ export const MOVES = [
     opts: { kb: 'R', overhead: true }, keys: [{ s: 0, ...dePie(0.14, 10), handL: contrapeso, handR: rack }, { s: 1, ...dePie(0.14, 10), handL: contrapeso, handR: arriba }], tempo: PRESS_TEMPO, view: { y: 1.05, dist: 1.08 } },
   { id: 'kb-thruster', name: 'Thruster con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
     opts: { kb: 'R', overhead: true }, keys: [{ s: 0, ...sentadilla(1, 0.22, 18), handL: contrapeso, handR: rack }, { s: 0.5, ...dePie(0.22, 18), handL: contrapeso, handR: rack }, { s: 1, ...dePie(0.22, 18), handL: contrapeso, handR: arriba }], tempo: THRUSTER_TEMPO, view: { y: 1.05, dist: 1.08 } },
+  { id: 'clean', name: 'Clean con barra', family: 'Barra dinámica', gear: 'Barra', cam: 'three', opts: { bar: 'LR', overhead: true, wristMax: 112 },
+    keys: cleanBarra, tempo: [paso('Primer tirón', 0.9, 0, 0.5), paso('Extensión y rack', 0.6, 0.5, 0.86), paso('De pie', 0.7, 0.86, 1), paso('Rack', 0.8, 1, 1), paso('Baja', 1.8, 1, 0), paso('Suelo', 0.5, 0, 0)] },
+  { id: 'push-press', name: 'Push press', family: 'Barra dinámica', gear: 'Barra', cam: 'three', view: { y: 1.1, dist: 1.1 }, opts: { bar: 'LR', overhead: true, wristMax: 112 },
+    keys: pushPress, tempo: [paso('Bajada corta', 0.5, 0, 0.2), paso('Impulso y press', 0.9, 0.2, 1), paso('Bloqueo', 0.8, 1, 1), paso('Bajada', 1.6, 1, 0), paso('Rack', 0.6, 0, 0)] },
+  { id: 'rollout', name: 'Roll-out con barra', family: 'Core', gear: 'Barra', cam: 'three', view: { y: 0.45 }, opts: { bar: 'LR', overhead: true },
+    keys: rollout, tempo: idaYVuelta('Rueda', 'Vuelta', 2.2, 1.8) },
+  { id: 'press-jabalina', name: 'Press jabalina', family: 'Empuje vertical', gear: 'Barra', cam: 'three', view: { y: 1.1, dist: 1.1 }, opts: { bar: 'R', overhead: true, wristMax: 112 },
+    keys: jabalina, tempo: idaYVuelta('Subida', 'Bajada', 1.4, 2) },
+  { id: 'kb-clean-colgado', name: 'Clean desde swing', family: 'Balísticos', gear: 'Pesa rusa', cam: 'three', opts: { kb: 'R', overhead: true },
+    keys: tiron([{ s: 0.52, ...DE_PIE, handR: pegada }, { s: 0.8, ...DE_PIE, handR: gira }, enRack(1, { handR: RACK, fijo: true })]), tempo: [paso('Cadera', 1, 0, 1), paso('Rack', 0.7, 1, 1), paso('Caída', 1, 1, 0)] },
+  { id: 'kb-push-press', name: 'Push press con pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three', view: { y: 1.05, dist: 1.1 }, opts: { kb: 'R', overhead: true },
+    keys: [{ ...enRack(0), handL: contrapeso }, ...pushKb(0, 1)], tempo: [paso('Bajada corta', 0.5, 0, 0.3), paso('Impulso y press', 0.9, 0.3, 1), paso('Bloqueo', 0.7, 1, 1), paso('Bajada', 1.5, 1, 0), paso('Rack', 0.5, 0, 0)] },
+  { id: 'kb-clean-push-press', name: 'Clean y push press', family: 'Balísticos', gear: 'Pesa rusa', cam: 'three', view: { y: 1.05, dist: 1.1 }, opts: { kb: 'R', overhead: true },
+    keys: tiron([{ s: 0.26, ...DE_PIE, handR: pegada }, enRack(0.48), ...pushKb(0.48, 1)]),
+    tempo: [paso('Clean', 1, 0, 0.48), paso('Rack', 0.4, 0.48, 0.48), paso('Impulso y press', 1.2, 0.48, 1), paso('Bloqueo', 0.6, 1, 1), paso('Al rack', 1.1, 1, 0.48), paso('Caída', 0.9, 0.48, 0)] },
   { id: 'kb-clean', name: 'Clean con pesa rusa', family: 'Balísticos', gear: 'Pesa rusa', cam: 'three', opts: { kb: 'R', overhead: true },
-    keys: tiron([{ s: 0.55, ...DE_PIE, handR: pegada }, enRack(1)], { muerto: true }),
+    keys: tiron([{ s: 0.55, ...DE_PIE, handR: pegada }, { s: 0.8, ...DE_PIE, handR: gira }, enRack(1, { handR: RACK, fijo: true })], { muerto: true }),
     tempo: [paso('Tirón', 1.1, 0, 1), paso('Rack', 0.7, 1, 1), paso('Baja', 1.1, 1, 0), paso('Suelo', 0.4, 0, 0)] },
   { id: 'kb-snatch', name: 'Snatch con pesa rusa', family: 'Balísticos', gear: 'Pesa rusa', cam: 'three', view: { y: 1.05, dist: 1.1 }, opts: { kb: 'R', overhead: true },
     keys: tiron([{ s: 0.42, ...DE_PIE, handR: pegada }, { s: 0.66, ...DE_PIE, handR: tironAlto }, { s: 0.84, ...DE_PIE, handR: rodea }, enAlto(1)]),

@@ -21,7 +21,8 @@ calcula rodillas y codos, mantiene los apoyos quietos, bloquea los codos y encua
      tempo: [paso('Cadera', 0.9, 0, 1), paso('Codo alto', 0.3, 1, 1), paso('Caída', 1, 1, 0)] },
    ```
 2. **Da su nombre** en [`catalog.js`](../js/anim3d/catalog.js): los nombres exactos de los planes.
-   Uno ambiguo (con barra en un plan y con pesa rusa en otro) no se mapea.
+   Si el mismo nombre es otro ejercicio en un plan («Clean» en Efecto Kettlebell),
+   va además en `POR_PLAN`.
 3. **`npm run anim3d -- build kb-high-pull`**: mide, autoajusta si algo choca, saca la hoja de
    revisión (`/tmp/anim3d.jpg`), genera las ilustraciones y pone al día la lista del service worker.
    Si no cumple, no publica y dice qué falla y en qué instante.
@@ -40,6 +41,12 @@ sea la buena lo decides tú.
 
 Necesita Chrome y Playwright (`CHROME=`, `PW=`).
 
+## Material
+
+`opts.kb`: `'R'`, `'L'`, `'LR'` (una pesa en cada mano) o `'goblet'`. `opts.bar`: `'LR'`, barra a dos
+manos (`barraRack`, `barraArriba`, `barraPecho`, `pesoMuerto`), o `'R'`, a una mano y orientada según
+`axis`. El rack de press extiende la muñeca más que nada: `wristMax: 112`.
+
 ## Lo que no es obvio
 
 - **Los contactos mandan.** Una mano o un pie apoyado no se mueve: si no llega, cede la cadera. Un
@@ -53,7 +60,7 @@ Necesita Chrome y Playwright (`CHROME=`, `PW=`).
   columna y es solo para abdominales.
 - **El autoajuste no toca lo que define el ejercicio** (apoyos, pies, inclinación): solo manos en
   vuelo, dirección de codos y rodillas y unos centímetros de cadera. Si no basta, falta una postura
-  intermedia: la pesa del snatch atravesaba la cabeza hasta añadir la que la rodea por fuera.
+  intermedia, y si se pasa, `fijo: true` en la postura que define el ejercicio: la pesa del snatch atravesaba la cabeza hasta añadir la que la rodea por fuera.
 - **La superficie se hornea** con `tools/bake-anim3d-texture.py`: veta, oclusión y pátina en una sola
   imagen. Tras tocarla, `build` de todos los ids, o las ilustraciones no casarán con la animación.
 - Los patrones de `patterns/` (press, remo, peso muerto…) son reglas geométricas anteriores al motor.

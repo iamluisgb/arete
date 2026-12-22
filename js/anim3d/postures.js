@@ -2,7 +2,7 @@
 // colocaciones de la mano, ya medidas. Cada una es un trozo de postura clave de
 // patterns/flow.js; se combinan y se retocan con el operador de propagación.
 
-import { M, ANKLE_X, rad, solve, v2, add2, polar, shoulderFrom } from './poses.js';
+import { M, ANKLE_X, PLATE_R, rad, solve, hinge, v2, add2, polar, shoulderFrom } from './poses.js';
 import { plankKey } from './patterns/pushup.js';
 
 const deg = r => r * 180 / Math.PI;
@@ -23,6 +23,12 @@ function apoyado(shank, trunk, sx, ancho, out) {
 }
 /** Bisagra de cadera: d de 0 (de pie) a 1 (tronco a 62°, tibias casi verticales). */
 export const bisagra = (d = 1, ancho = 0.25, out = 14) => (d <= 0 ? dePie(ancho, out) : apoyado(13 * d, 62 * d, -0.114 + 0.264 * d, ancho, out));
+/** Peso muerto con barra: d de 0 (de pie) a 1 (barra en el suelo), con la barra pegada a las piernas. */
+const tirar = hinge({ implement: 'barbell' });
+export const pesoMuerto = d => {
+  const p = tirar(d);
+  return { H: [p.H.x, p.H.y], tr: deg(p.tr), foot: pies(0.12, 5), hand: { ...barraEn([p.track.x, p.track.y], 0.26) } };
+};
 /** Sentadilla: d de 0 a 1 (muslos paralelos al suelo). */
 export const sentadilla = (d = 1, ancho = 0.2, out = 15) => {
   const K = add2(A, polar(M.shank, rad(34) * d)), H = hipOf(K, rad(100) * d);
@@ -56,3 +62,16 @@ export const pendulo = (ang, retraso = 0, dentro = M.shoulderZ) => {
   return { p: [r * Math.sin(a), -r * Math.cos(a), -dentro], at: 'S', axis: [0, 0, 1], down: [Math.sin(b), -Math.cos(b), 0],
     back: [Math.cos(a), Math.sin(a), 0], pole: [-0.3, -0.4, 1] };
 };
+
+// ── Barra a dos manos (opts.bar: 'LR') ───────────────────
+/** Barra en un punto del mundo (x, y), agarrada a `z` del centro. */
+export function barraEn([x, y], z = 0.24, o = {}) {
+  return { p: [x, y, z], axis: [0, 0, 1], back: [1, -0.1, 0], pole: [-1, 0, 0.6], ...o };
+}
+/** Barra desde el pecho: delante y arriba de los hombros. */
+export const barraPecho = (fwd, up, o = {}, z = 0.24) => ({ p: [fwd, up, z - M.shoulderZ], at: 'C', axis: [0, 0, 1], back: [1, 0.2, 0], pole: [-0.4, 0.2, 1], ...o });
+/** Rack de press: barra en las clavículas y codos justo debajo. */
+export const barraRack = barraPecho(0.15, 0.05, { back: [-0.4, -0.9, 0], pole: [0.15, -1, 0.35] });
+/** Barra bloqueada sobre la cabeza. */
+export const barraArriba = { recto: true, p: [0.02, 0.57, 0.03], at: 'S', axis: [0, 0, 1], back: [-1, -0.1, 0], pole: [0.1, 0, 1] };
+export const BARRA_SUELO = PLATE_R;

@@ -107,6 +107,7 @@ export function createProps(scene) {
       if (p.kind === 'barbell') {
         barbell.visible = true;
         barbell.position.copy(p.pos);
+        barbell.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), p.dir || new THREE.Vector3(0, 0, 1));
       } else if (p.kind === 'kettlebell' && nb < bells.length) {
         const b = bells[nb++];
         b.visible = true;
@@ -122,7 +123,9 @@ export function createProps(scene) {
 
   /** Transparencia de los discos según desde dónde mire la cámara. */
   function update(camera) {
-    const side = camera.position.z / Math.hypot(camera.position.x, camera.position.z);
+    // Con la barra de lado a lado, el disco de este lado taparía el cuerpo; de delante atrás (jabalina), no.
+    const across = Math.abs(new THREE.Vector3(0, 0, 1).applyQuaternion(barbell.quaternion).z);
+    const side = across * camera.position.z / Math.hypot(camera.position.x, camera.position.z);
     const m = barbell.userData.plateMats;
     m[1].opacity = 1 - 0.8 * Math.max(0, side - 0.3) / 0.7;
     m[-1].opacity = 1 - 0.8 * Math.max(0, -side - 0.3) / 0.7;
