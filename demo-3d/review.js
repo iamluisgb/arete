@@ -77,7 +77,8 @@ stage.resize(360, 480);
 const props = createProps(stage.scene);
 const figure = await createFigure(stage.scene, '../assets/anim3d/');
 
-for (const ex of EXERCISES) {
+for (const raw of EXERCISES) {
+  const ex = { ...raw, pose: figure.smooth(raw.pose) };
   const card = document.getElementById('c-' + ex.id);
   const imgs = card.querySelectorAll('img');
   let worst = 0, hit = { depth: 0, where: '' }, joint = { excess: 0, where: '' };

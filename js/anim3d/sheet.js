@@ -8,6 +8,7 @@ const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 let el = null;              // la hoja
 let engine = null;          // { stage, figure, props, EXERCISES }
 let loading = null;
+let extent = null;           // por dónde pasa el movimiento abierto
 let ex = null, t = 0, last = 0, lastPhase = -1;
 
 function build() {
@@ -43,7 +44,7 @@ function build() {
 }
 
 function setCam(name) {
-  engine.stage.setCam(name, ex?.view);
+  engine.stage.setCam(name, ex?.view, extent);
   el.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === name));
 }
 
@@ -109,6 +110,8 @@ export async function openAnim3d(id, title) {
   el.querySelector('.anim3d-tempo').innerHTML = ex.tempo
     .map(p => `<span>${p.label} ${String(p.dur).replace('.', ',')} s</span>`).join('');
   engine.stage.resize();
+  ex = { ...ex, pose: engine.figure.smooth(ex.pose) };
+  extent = engine.figure.extent(ex.pose);
   setCam(ex.cam);
   engine.stage.renderer.setAnimationLoop(frame);
 }

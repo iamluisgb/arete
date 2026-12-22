@@ -5,13 +5,18 @@
 // Ritmo: fases con su duración y entre qué profundidades va (0 → 1 → 0).
 
 import { squat, pistol, calfRaise, hinge, singleLegHinge } from './poses.js';
-import { overheadPress, kbThruster } from './patterns/press.js';
-import { row } from './patterns/row.js';
+import { lunge, bulgarian } from './patterns/lunge.js';
+import { swing } from './patterns/swing.js';
+import { situp, crunch, legRaise } from './patterns/core.js';
+import { invertedRow } from './patterns/invrow.js';
+import { overheadPress } from './patterns/press.js';
+import { row, kbRow } from './patterns/row.js';
 import { barbellCurl, shrug } from './patterns/arms.js';
 import { pushup, plank } from './patterns/pushup.js';
 import { benchPress } from './patterns/bench.js';
 import { pullup } from './patterns/pullup.js';
 import { dip } from './patterns/dip.js';
+import { MOVE_EXERCISES } from './moves.js';
 
 const SQUAT_TEMPO = [
   { label: 'Bajada', dur: 3, from: 0, to: 1 },
@@ -52,13 +57,6 @@ const PRESS_TEMPO = [
   { label: 'Bloqueo', dur: 1, from: 1, to: 1 },
   { label: 'Bajada', dur: 2, from: 1, to: 0 },
   { label: 'Rack', dur: 1, from: 0, to: 0 },
-];
-// El thruster empieza en el fondo de la sentadilla.
-const THRUSTER_TEMPO = [
-  { label: 'Subida y press', dur: 1.4, from: 0, to: 1 },
-  { label: 'Bloqueo', dur: 0.8, from: 1, to: 1 },
-  { label: 'Bajada', dur: 2, from: 1, to: 0 },
-  { label: 'Abajo', dur: 0.6, from: 0, to: 0 },
 ];
 
 // Curl: sube en 2 s, aprieta, baja en 3 s. Empieza abajo, con los brazos casi estirados.
@@ -110,9 +108,31 @@ const DIP_TEMPO = [
   { label: 'Subida', dur: 1.2, from: 1, to: 0 },
   { label: 'Arriba', dur: 0.6, from: 0, to: 0 },
 ];
+// Abdominales: sube, aprieta arriba y baja despacio.
+const CRUNCH_TEMPO = [
+  { label: 'Subida', dur: 1.2, from: 0, to: 1 },
+  { label: 'Arriba', dur: 0.5, from: 1, to: 1 },
+  { label: 'Bajada', dur: 1.8, from: 1, to: 0 },
+  { label: 'Abajo', dur: 0.3, from: 0, to: 0 },
+];
+// Quieto en la postura del principio (colgado de la barra).
+const hold = pose => () => pose(0);
 // La plancha no se mueve: es un aguante.
 const HOLD_TEMPO = [
   { label: 'Aguanta', dur: 4, from: 0, to: 0 },
+];
+// Zancada: paso y bajada seguidos, rodilla a ras de suelo, y de vuelta.
+const LUNGE_TEMPO = [
+  { label: 'Paso y bajada', dur: 2, from: 0, to: 1 },
+  { label: 'Abajo', dur: 0.4, from: 1, to: 1 },
+  { label: 'Vuelta', dur: 1.4, from: 1, to: 0 },
+  { label: 'De pie', dur: 0.6, from: 0, to: 0 },
+];
+// Swing: subida explosiva, flota un instante y cae sola.
+const SWING_TEMPO = [
+  { label: 'Cadera', dur: 0.8, from: 0, to: 1 },
+  { label: 'Flota', dur: 0.2, from: 1, to: 1 },
+  { label: 'Caída', dur: 0.9, from: 1, to: 0 },
 ];
 
 export const EXERCISES = [
@@ -133,6 +153,15 @@ export const EXERCISES = [
     pose: pistol(), tempo: SQUAT_TEMPO },
   { id: 'elevacion-talones', name: 'Elevación de talones', family: 'Sentadilla', gear: 'Sin material', cam: 'side',
     pose: calfRaise(), tempo: CALF_TEMPO },
+  // ── Zancadas ──
+  { id: 'zancada', name: 'Zancada', family: 'Zancada', gear: 'Sin material', cam: 'side',
+    pose: lunge(), tempo: LUNGE_TEMPO },
+  { id: 'zancada-barra', name: 'Zancada con barra', family: 'Zancada', gear: 'Barra', cam: 'three',
+    pose: lunge({ load: 'back' }), tempo: LUNGE_TEMPO },
+  { id: 'kb-zancada', name: 'Zancada con pesa rusa', family: 'Zancada', gear: 'Pesa rusa', cam: 'three',
+    pose: lunge({ load: 'goblet' }), tempo: LUNGE_TEMPO },
+  { id: 'bulgara', name: 'Sentadilla búlgara', family: 'Zancada', gear: 'Banco', cam: 'side',
+    pose: bulgarian(), tempo: SQUAT_TEMPO },
   // ── Bisagras de cadera ──
   { id: 'deadlift', name: 'Peso muerto', family: 'Bisagra de cadera', gear: 'Barra', cam: 'side',
     pose: hinge({ implement: 'barbell' }), tempo: DEADLIFT_TEMPO },
@@ -141,21 +170,27 @@ export const EXERCISES = [
   { id: 'kb-deadlift', name: 'Peso muerto con pesa rusa', family: 'Bisagra de cadera', gear: 'Pesa rusa', cam: 'three',
     pose: hinge({ implement: 'kettlebell', stance: { foot: 0.3, toeOut: 18, kneeOut: 0.04 }, kneeMax: 14, lockBack: -0.16 }), tempo: DEADLIFT_TEMPO },
   { id: 'kb-deadlift-sumo', name: 'Peso muerto sumo', family: 'Bisagra de cadera', gear: 'Pesa rusa', cam: 'front',
-    pose: hinge({ implement: 'kettlebell', stance: { foot: 0.32, toeOut: 30 }, kneeMax: 24, shoulderAhead: 0.02 }), tempo: DEADLIFT_TEMPO },
+    pose: hinge({ implement: 'kettlebell', stance: { foot: 0.32, toeOut: 30 }, kneeMax: 24, shoulderAhead: 0.02, lockBack: -0.13 }), tempo: DEADLIFT_TEMPO },
   { id: 'kb-deadlift-maleta', name: 'Peso muerto maleta', family: 'Bisagra de cadera', gear: 'Pesa rusa', cam: 'three',
     pose: hinge({ implement: 'suitcase', stance: { foot: 0.12 }, kneeMax: 22, lockBack: -0.07 }), tempo: DEADLIFT_TEMPO },
   { id: 'pm-unilateral', name: 'Peso muerto a una pierna', family: 'Bisagra de cadera', gear: 'Barra', cam: 'three',
     pose: singleLegHinge({ implement: 'barbell' }), tempo: RDL_TEMPO },
   { id: 'kb-single-leg-deadlift', name: 'Peso muerto a una pierna con pesa rusa', family: 'Bisagra de cadera', gear: 'Pesa rusa', cam: 'three',
     pose: singleLegHinge({ implement: 'kettlebell' }), tempo: RDL_TEMPO },
+  { id: 'kb-swing', name: 'Swing', family: 'Bisagra de cadera', gear: 'Pesa rusa', cam: 'side',
+    pose: swing(), tempo: SWING_TEMPO },
+  { id: 'kb-swing-una-mano', name: 'Swing a una mano', family: 'Bisagra de cadera', gear: 'Pesa rusa', cam: 'three',
+    pose: swing({ one: true }), tempo: SWING_TEMPO },
   // ── Empuje vertical ──
   { id: 'ohp', name: 'Press militar', family: 'Empuje vertical', gear: 'Barra', cam: 'side',
     pose: overheadPress(), tempo: PRESS_TEMPO, view: { y: 1.1, dist: 1.1 } },
-  { id: 'kb-thruster', name: 'Thruster con una pesa rusa', family: 'Empuje vertical', gear: 'Pesa rusa', cam: 'three',
-    pose: kbThruster(), tempo: THRUSTER_TEMPO, start: 0, view: { y: 1.05, dist: 1.08 } },
   // ── Tirón horizontal ──
   { id: 'remo-barra', name: 'Remo con barra', family: 'Tirón horizontal', gear: 'Barra', cam: 'side',
     pose: row(), tempo: ROW_TEMPO },
+  { id: 'kb-remo', name: 'Remo a una mano con pesa rusa', family: 'Tirón horizontal', gear: 'Pesa rusa', cam: 'three',
+    pose: kbRow(), tempo: ROW_TEMPO },
+  { id: 'remo-invertido', name: 'Remo invertido', family: 'Tirón horizontal', gear: 'Barra fija baja', cam: 'three',
+    pose: invertedRow(), tempo: ROW_TEMPO, view: { y: 0.6 } },
   // ── Brazos y hombros ──
   { id: 'curl-barra', name: 'Curl con barra', family: 'Brazos y hombros', gear: 'Barra', cam: 'side',
     pose: barbellCurl({ grip: 'supine' }), tempo: CURL_TEMPO },
@@ -170,6 +205,8 @@ export const EXERCISES = [
     pose: pullup({ grip: 'supine' }), tempo: PULLUP_TEMPO, view: { y: 1.25, dist: 1.2 } },
   { id: 'dominada-negativa', name: 'Dominada negativa', family: 'Tirón vertical', gear: 'Barra fija', cam: 'three',
     pose: pullup(), tempo: NEGATIVE_TEMPO, view: { y: 1.25, dist: 1.2 } },
+  { id: 'colgado', name: 'Colgado de la barra', family: 'Tirón vertical', gear: 'Barra fija', cam: 'three',
+    pose: hold(pullup()), tempo: HOLD_TEMPO, view: { y: 1.25, dist: 1.2 } },
   // ── Empuje horizontal ──
   { id: 'press-banca', name: 'Press de banca', family: 'Empuje horizontal', gear: 'Barra y banco', cam: 'three',
     pose: benchPress(), tempo: BENCH_TEMPO, view: { y: 0.6 } },
@@ -186,6 +223,16 @@ export const EXERCISES = [
   // ── Core ──
   { id: 'plancha', name: 'Plancha', family: 'Core', gear: 'Sin material', cam: 'side',
     pose: plank(), tempo: HOLD_TEMPO, view: { y: 0.35 } },
+  { id: 'sit-up', name: 'Sit-up', family: 'Core', gear: 'Sin material', cam: 'side',
+    pose: situp(), tempo: CRUNCH_TEMPO, view: { y: 0.4 } },
+  { id: 'crunch', name: 'Crunch', family: 'Core', gear: 'Sin material', cam: 'side',
+    pose: crunch(), tempo: CRUNCH_TEMPO, view: { y: 0.35 } },
+  { id: 'elevacion-piernas', name: 'Elevación de piernas', family: 'Core', gear: 'Sin material', cam: 'side',
+    pose: legRaise(), tempo: CRUNCH_TEMPO, view: { y: 0.45 } },
+  { id: 'elevacion-piernas-barra', name: 'Elevación de piernas en barra', family: 'Core', gear: 'Barra fija', cam: 'side',
+    pose: pullup({ legRaise: 92 }), tempo: CRUNCH_TEMPO, view: { y: 1.25, dist: 1.2 } },
+  // ── Escritos como datos (moves.js) ──
+  ...MOVE_EXERCISES,
 ];
 
 export const byId = id => EXERCISES.find(e => e.id === id);
