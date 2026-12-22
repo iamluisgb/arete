@@ -3,7 +3,7 @@
 
 import { flow } from './patterns/flow.js';
 import { M, rad } from './poses.js';
-import { burpee, standup } from './patterns/burpee.js';
+import { burpee, burpeeFrog, standup, FROG } from './patterns/burpee.js';
 import { jump, jack } from './patterns/jump.js';
 import { climber } from './patterns/climber.js';
 import { TUNED } from './moves.tuned.js';
@@ -197,6 +197,13 @@ const JUMP_TEMPO = [
 ];
 // Los que van y vienen sin pausa: jumping jacks y escaladores.
 const cyclic = (a, b, dur) => [{ label: a, dur, from: 0, to: 1 }, { label: b, dur, from: 1, to: 0 }];
+const FROG_TEMPO = [
+  { label: 'Manos al suelo', dur: 1, from: 0, to: FROG.hands },
+  { label: 'Pecho al suelo', dur: 1.5, from: FROG.hands, to: FROG.floor },
+  { label: 'Arriba y pies a las manos', dur: 1.5, from: FROG.floor, to: FROG.feet },
+  { label: 'Salto hacia delante', dur: 1.3, from: FROG.feet, to: FROG.land, linear: true },
+  { label: 'De pie', dur: 1, from: FROG.land, to: 1 },
+];
 const STANDUP_TEMPO = [
   { label: 'Arriba', dur: 2, from: 0, to: 1 },
   { label: 'De pie', dur: 0.5, from: 1, to: 1 },
@@ -217,6 +224,8 @@ export const MOVES = [
     opts: { overhead: true }, keys: burpee(), tempo: BURPEE_TEMPO, view: { y: 1.12, dist: 1.35 } },
   { id: 'burpee-sin-salto', name: 'Burpee sin salto', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
     opts: { overhead: true }, keys: burpee({ jump: false }), tempo: BURPEE_STEP_TEMPO },
+  { id: 'burpee-rana', name: 'Burpee con salto de rana', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
+    opts: { overhead: true, wristMax: 104 }, keys: burpeeFrog(), tempo: FROG_TEMPO, shots: [FROG.hands, FROG.floor, FROG.air, FROG.land], view: { y: 0.8, dist: 1.4 } },
   { id: 'standup', name: 'Standup', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',
     opts: {}, keys: standup(), tempo: STANDUP_TEMPO },
   { id: 'escaladores', name: 'Escaladores', family: 'Cuerpo entero', gear: 'Sin material', cam: 'side',

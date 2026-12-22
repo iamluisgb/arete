@@ -28,6 +28,7 @@ import {
   getRunningProgramList, getRunningPhases, getActiveProgram, getProgramById, isBuiltinProgram,
 } from '../../../js/programs.js';
 import { validateWorkout, normalizeWorkout, validateRun, normalizeRun } from '../../../js/data.js';
+import { stampVariants } from '../../../js/workout-versions.js';
 import { SYNC_FILE_FORMAT, SYNC_FORMAT_VERSION } from '../../../js/sync/engine.js';
 
 import catalog from '../../../programs.json' with { type: 'json' };
@@ -94,7 +95,7 @@ const EXTRA_READ = [
   },
 ];
 
-const SET = { type: 'object', properties: { kg: { type: ['number', 'string'], description: 'Carga en kg (vacío o 0 si es sin peso)' }, reps: { type: ['number', 'string'], description: 'Repeticiones, o un tiempo como "45s" en un aguante' } } };
+const SET = { type: 'object', properties: { kg: { type: ['number', 'string'], description: 'Carga en kg (vacío o 0 si es sin peso)' }, reps: { type: ['number', 'string'], description: 'Repeticiones, o un tiempo como "45s" en un aguante. En un workout contra el reloj, una sola serie con las rondas y el tiempo: "5R · 18:32". Un tiempo sin rondas ("18:32") cuenta como el workout completo: si no lo acabó, pon las que hizo' } } };
 export const WRITE_TOOLS = [
   {
     name: 'log_workout',
@@ -143,7 +144,7 @@ export const WRITE_TOOLS = [
 
 // Propuestas de plan (docs/PLAN-AGENTE-ENTRENADOR.md): no tocan el plan, quedan pendientes y el
 // atleta las acepta o rechaza en la app. Por eso no hace falta confirmar antes con él.
-const EXERCISE = { type: 'object', description: 'Un ejercicio de fuerza { name, sets, reps, kg?, rest?, type? } con name EXACTO de find_exercises, o un tramo de carrera { name, mode: "run-steady"|"run-intervals", duration?, distance?, reps?, recovery?, zone?, pace? }' };
+const EXERCISE = { type: 'object', description: 'Un ejercicio de fuerza { name, sets, reps, kg?, rest?, type? } con name EXACTO de find_exercises; un workout por rondas contra el reloj { name (el del workout), mode: "workout", rest? ("60s", entre rondas), desc?, rounds: [{ name: "Ronda 1", exercises: [{ name, reps | duration, perSide? }] }] } donde reps admite distancias ("2×40 m") y un descanso dentro de la ronda es { name: "Descanso", duration: "30s", isRest: true }; o un tramo de carrera { name, mode: "run-steady"|"run-intervals", duration?, distance?, reps?, recovery?, zone?, pace? }' };
 export const PROPOSAL_TOOLS = [
   {
     name: 'propose_hybrid_plan',
@@ -164,7 +165,7 @@ export const PROPOSAL_TOOLS = [
   },
   {
     name: 'propose_plan_edit',
-    description: 'Propone ajustar el plan ACTIVO con operaciones pequeñas (lee antes get_plan_detail). Queda pendiente hasta que el atleta la acepta en la app; al aceptarla se vuelve a aplicar sobre el plan de ese momento y se conserva la fase y la semana en curso. Operaciones (lane = "strength" | "running"; phase = número de fase de fuerza o de semana de carrera; session = nombre exacto de la sesión): update_exercise {lane, phase, session, exercise_name | index, changes: {campo: valor, o null para quitarlo}}; add_exercise {lane, phase, session, exercise, position?}; remove_exercise {lane, phase, session, exercise_name | index}; set_session {lane, phase, session, exercises} (crea o reemplaza); remove_session; rename_session {…, name}; update_phase {lane, phase, changes: {name, desc, weeks, deload}}; set_phase {lane, phase, name, desc?, weeks?, sessions} (crea o reemplaza); remove_phase {lane, phase} (renumera las siguientes); rename_plan {lane, name, desc?}; set_days {lane, days}. Si algo no encaja, el error dice qué operación y por qué.',
+    description: 'Propone ajustar el plan ACTIVO con operaciones pequeñas (lee antes get_plan_detail). Queda pendiente hasta que el atleta la acepta en la app; al aceptarla se vuelve a aplicar sobre el plan de ese momento y se conserva la fase y la semana en curso. Operaciones (lane = "strength" | "running"; phase = número de fase de fuerza o de semana de carrera; session = nombre exacto de la sesión): update_exercise {lane, phase, session, exercise_name | index, changes: {campo: valor, o null para quitarlo}} (en un workout, `rounds` se cambia entero: manda todas las rondas, también las que no tocas); add_exercise {lane, phase, session, exercise, position?}; remove_exercise {lane, phase, session, exercise_name | index}; set_session {lane, phase, session, exercises} (crea o reemplaza); remove_session; rename_session {…, name}; update_phase {lane, phase, changes: {name, desc, weeks, deload}}; set_phase {lane, phase, name, desc?, weeks?, sessions} (crea o reemplaza); remove_phase {lane, phase} (renumera las siguientes); rename_plan {lane, name, desc?}; set_days {lane, days}. Si algo no encaja, el error dice qué operación y por qué.',
     inputSchema: {
       type: 'object',
       required: ['operations', 'reason'],
@@ -283,7 +284,7 @@ function progContext(db) {
   const runProg = getRunningProgramList().find((p) => p.id === db.runningProgram);
   return {
     name: active?.name, phaseName: phase?.name, sessionNames,
-    plannedPerWeek: sessionNames.length,
+    plannedPerWeek: sessionNames.length, programs: getPrograms(),
     runProgramName: runProg?.name, runWeek: runProg ? db.runningWeek : 0,
   };
 }
@@ -446,7 +447,7 @@ export function applyWrite(db, name, args = {}, agentName = 'Agente', now = Date
     const raw = { ...args, date };
     const why = validateWorkout(raw);
     if (why) return { error: `No se puede apuntar: ${why}. No se ha guardado nada.` };
-    const norm = normalizeWorkout(raw);
+    const norm = stampVariants(db, normalizeWorkout(raw));
     const igual = (db.workouts || []).find((x) => x?.date === norm.date && huellaEntreno(x) === huellaEntreno(norm));
     if (igual) return { text: `Ya estaba apuntado (${igual.session} del ${igual.date}): no se ha duplicado. No hace falta repetir la llamada.`, unchanged: true };
     const w = stamp({ id: newId(db, 'workouts'), ...norm, phase: db.phase ?? 1, program: db.program || 'arete' });

@@ -36,7 +36,7 @@ describe('lookupMedia', () => {
   });
 
   it('devuelve null si no hay match fiable', () => {
-    expect(lookupMedia('Burpees con salto de rana')).toBeNull();
+    expect(lookupMedia('Zancadas caminando de espaldas')).toBeNull();
     expect(lookupMedia('Ejercicio inventado que no existe')).toBeNull();
     expect(lookupMedia('')).toBeNull();
   });
@@ -60,7 +60,7 @@ describe('lookupMedia', () => {
 
 describe('pictHtml', () => {
   it('devuelve cadena vacía sin match, para concatenar sin condicionales', () => {
-    expect(pictHtml('Burpees con salto de rana')).toBe('');
+    expect(pictHtml('Zancadas caminando de espaldas')).toBe('');
   });
 
   it('marca el número de fotogramas y se oculta a lectores de pantalla', () => {

@@ -43,7 +43,7 @@ async function setup() {
   // nada ni se ve en una captura, pero en movimiento es lo primero que se ve.
   const NAMES = ['rodilla izq.', 'rodilla der.', 'codo izq.', 'codo der.', 'mano izq.', 'mano der.', 'pie izq.', 'pie der.'];
   const joints = () => ['calf_l', 'calf_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'foot_l', 'foot_r'].map(b => { figure.bones[b].updateWorldMatrix(true, false); return figure.bones[b].matrixWorld.elements.slice(12, 15); });
-  const pace = tempo => s => Math.max(0.0005, ...tempo.filter(p => s >= Math.min(p.from, p.to) - 1e-6 && s <= Math.max(p.from, p.to) + 1e-6).map(p => Math.abs(p.to - p.from) / p.dur * 1.875 / 60));
+  const pace = tempo => s => Math.max(0.0005, ...tempo.filter(p => s >= Math.min(p.from, p.to) - 1e-6 && s <= Math.max(p.from, p.to) + 1e-6).map(p => Math.abs(p.to - p.from) / p.dur * (p.linear ? 1 : 1.875) / 60));
   const probe = (poseAt, s, ds) => {
     figure.apply(poseAt(Math.max(0, s - ds)));
     const before = joints(), pose = poseAt(s), e = figure.apply(pose);

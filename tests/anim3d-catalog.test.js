@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { setActiveProgram, reindexCustomPrograms } from '../js/programs.js';
 import { anim3dId, ANIM3D_NAMES, POR_PLAN } from '../js/anim3d/catalog.js';
+import { lookupMedia, tipFor } from '../js/ui/exercise-pict.js';
 
 describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
   it('«Squat» del plan de pesa rusa es la goblet, no la sentadilla con barra', () => {
@@ -48,6 +49,14 @@ describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
     }
     setActiveProgram('arete');
     expect(anim3dId('Clean')).toBe('clean');
+  });
+  it('los seis ejercicios de Freeletics enseñan el suyo, no el que se les parece', () => {
+    const media = { 'Flexiones de manos': 'flexiones-manos', 'Elevación de piernas': 'elevacion-piernas', Standups: 'standup', Sprint: 'sprint', Carrera: 'carrera', 'Burpees con salto de rana': 'burpee-rana' };
+    for (const [name, id] of Object.entries(media))
+      expect(lookupMedia(name).frames, name).toEqual([0, 1, 2, 3].map(i => `assets/anim3d/frames/${id}-${i}.webp`));
+    // El consejo era el de la flexión de suelo y el de la elevación colgado.
+    expect(tipFor('Flexiones de manos')).toMatch(/cabeza/);
+    expect(tipFor('Elevación de piernas')).toMatch(/suelo/);
   });
   it('sin animación, nada', () => {
     expect(anim3dId('Zancadas caminando')).toBeNull();   // avanza: no es la zancada en el sitio

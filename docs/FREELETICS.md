@@ -62,6 +62,24 @@ corrección (2026-12-19, 10:03 UTC), trae un tiempo y sus rondas son las de hoy.
 hecho después de esa fecha en un dispositivo sin actualizar, con las mismas rondas que el workout de
 hoy, no se distingue de uno bueno.
 
+## Editar un workout
+
+Quirón, el MCP y el importador aceptan `mode: "workout"`; `validateWorkoutRounds`
+([`js/sessions.js`](../js/sessions.js)) comprueba las rondas. Cambiar lo que se hace (ejercicios,
+cantidades o descansos) lo convierte en otro workout para los récords: los resultados se guardan con
+la huella de sus rondas (`variant`) y solo se comparan entre iguales. Sin `variant`, son las de
+fábrica (`FACTORY_SIGNATURES`). Deshacer la edición devuelve los récords de antes.
+
+## Un tiempo sin rondas
+
+«18:00» cuenta como el workout completo, con las rondas que manda: en uno de 5, gana a «5R · 20:00» y
+pierde con «5R · 17:00». Es solo cómo se lee (`completeRounds`,
+[`js/workout-records.js`](../js/workout-records.js)); lo guardado no cambia. Donde no hay un número
+fijo de rondas (AMRAP, EMOM, tabata, intervalos, «máximas rondas») o el plan usa el mismo nombre con
+rondas distintas, no se supone ninguna. Parar el cronómetro en la primera ronda escribe «0R · 2:00»,
+que no compite. Límites: antes escribía «2:00» a secas y esos no se distinguen de uno completo; y un
+circuito (`rounds`) no guarda versión, así que se lee con las rondas que tiene hoy.
+
 ## Lo que no entra
 
 - **Triton**: retirado. Solo se encuentran totales, no las rondas. El circuito que Areté llamaba así
@@ -72,6 +90,8 @@ hoy, no se distingue de uno bueno.
 - **Tec-\*** y **HIIT-\***: son de Areté, no de Freeletics. Están en las fases *Calistenia*.
 - Los workouts posteriores a 2018 (Demeter, Kerberos, Mania…) no se han incorporado.
 
-## Sin ilustración propia
+## Ilustraciones
 
-Standups, Sprint, Carrera y Burpees con salto de rana están en la ontología pero no tienen imagen.
+Flexiones de manos, Elevación de piernas, Standups, Sprint, Carrera y Burpees con salto de rana usan
+la animación propia ([`ANIM3D.md`](ANIM3D.md)): RepDB no los tiene o los confundía con otro ejercicio. La carrera y
+el sprint van a cámara lenta y sin avanzar, como en una cinta.

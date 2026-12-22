@@ -15,11 +15,12 @@
 //    id de fábrica sigan contando (programs.js · sameProgram).
 
 import { validateProgram, programPhaseKeys, getProgramById, isBuiltinProgram } from './programs.js';
-import { unknownExercises, VALID_RUN_MODES } from './sessions.js';
+import { unknownExercises, leafExercises, VALID_RUN_MODES } from './sessions.js';
 import { getScheduleConfig, PLAN_STRENGTH, PLAN_RUNNING } from './schedule-config.js';
 import { upsertGoal, removeGoal, validateGoal, GOAL_TYPES } from './goals.js';
 import { markDeleted } from './data.js';
 import { newUid } from './sync/schema.js';
+import { exerciseText } from './exercise-text.js';
 
 export const LANES = ['strength', 'running'];
 export const SOURCES = ['evidencia', 'coach', 'estimacion'];
@@ -33,18 +34,16 @@ const REVISIONS_MAX = 10;
 const DIA = 864e5;
 const DIAS = ['', 'L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const LANE_ES = { strength: 'Fuerza', running: 'Carrera' };
-const META = new Set(['_meta', '_customId', '_forkedFrom', '_revisions', 'uid', 'updatedAt']);
 
 const clone = o => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const laneOf = program => (program?._meta?.sport === 'running' ? 'running' : 'strength');
 const phaseLabel = (lane, k) => (lane === 'running' ? `Semana ${k}` : `Fase ${k}`);
-const phaseKeys = p => programPhaseKeys(p).filter(k => !META.has(k));
+const phaseKeys = programPhaseKeys;
 
 /** El contenido de un programa sin metadatos de sync ni versiones. */
 export function programContent(p) {
   if (!p) return null;
-  const { _customId, _forkedFrom, _revisions, uid, updatedAt, ...content } = p;
-  return clone(content);
+  return clone(Object.fromEntries(['_meta', ...phaseKeys(p)].map(k => [k, p[k]])));
 }
 
 /** Los ids activos de los dos carriles y sus días. */
@@ -59,19 +58,7 @@ export function activePlan(db) {
 
 // ---- Formato de un ejercicio -------------------------------------------------------------------
 
-/** Un ejercicio o un tramo de carrera en una línea («Sentadilla 3×5 · 100 kg», «Series 10×400m Z5»). */
-export function fmtExercise(ex) {
-  if (!ex) return '';
-  if (VALID_RUN_MODES.has(ex.mode)) {
-    const vol = ex.mode === 'run-intervals'
-      ? `${ex.reps || '?'}×${ex.distance || ex.duration || '?'}${ex.recovery ? ` (rec. ${ex.recovery})` : ''}`
-      : (ex.duration || ex.distance || '');
-    return [ex.name, vol, ex.zone, ex.pace].filter(Boolean).join(' ');
-  }
-  const vol = ex.sets != null || ex.reps != null ? `${ex.sets ?? 1}×${ex.reps ?? '?'}` : '';
-  const extra = [ex.kg != null && ex.kg !== '' ? `${ex.kg} kg` : '', ex.rest ? `desc. ${ex.rest}` : '', ex.rounds ? `${ex.rounds} rondas` : ''].filter(Boolean);
-  return [ex.name, vol].filter(Boolean).join(' ') + (extra.length ? ` · ${extra.join(' · ')}` : '');
-}
+export const fmtExercise = exerciseText;
 
 const fmtDays = days => (days || []).map(d => DIAS[d]).join('·') || 'ninguno';
 
@@ -79,7 +66,7 @@ const fmtDays = days => (days || []).map(d => DIAS[d]).join('·') || 'ninguno';
 
 const allNames = p => {
   const out = new Set();
-  for (const k of phaseKeys(p || {})) for (const exs of Object.values(p[k]?.sessions || {})) for (const ex of exs || []) if (ex?.name) out.add(ex.name);
+  for (const k of phaseKeys(p || {})) for (const exs of Object.values(p[k]?.sessions || {})) for (const ex of leafExercises(exs)) if (ex?.name) out.add(ex.name);
   return out;
 };
 
@@ -111,7 +98,7 @@ export function validateLane(program, lane, { antes = null } = {}) {
         continue;
       }
       if (exs.some(ex => VALID_RUN_MODES.has(ex.mode))) return `${donde}: los tramos de carrera van en el plan de carrera`;
-      const nuevos = unknownExercises(exs.filter(ex => !conocidos.has(ex.name)));
+      const nuevos = unknownExercises(leafExercises(exs).filter(ex => !conocidos.has(ex.name)));
       if (nuevos.length) return `${donde}: ${nuevos.map(n => `«${n}»`).join(', ')} no está en el catálogo (búscalo con find_exercises y usa el nombre exacto)`;
     }
   }

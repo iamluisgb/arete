@@ -1,6 +1,6 @@
 // Coherence: bump CACHE_NAME whenever ASSETS or the content of ANY file in it
 // changes — the SW is cache-first, so a stale name keeps serving old bytes.
-const CACHE_NAME = 'arete-v246';
+const CACHE_NAME = 'arete-v247';
 const ASSETS = [
   './',
   './app.html',
@@ -68,8 +68,6 @@ const ASSETS = [
   './assets/exercises/double-kettlebell-dead-split-snatch-start.webp',
   './assets/exercises/double-kettlebell-swing-snatch-peak.webp',
   './assets/exercises/double-kettlebell-swing-snatch-start.webp',
-  './assets/exercises/hanging-leg-raise-peak.webp',
-  './assets/exercises/hanging-leg-raise-start.webp',
   './assets/exercises/high-plank-main.webp',
   './assets/exercises/inverted-row-peak.webp',
   './assets/exercises/inverted-row-start.webp',
@@ -441,6 +439,22 @@ const ASSETS = [
   './assets/anim3d/frames/plancha-1.webp',
   './assets/anim3d/frames/plancha-2.webp',
   './assets/anim3d/frames/plancha-3.webp',
+  './assets/anim3d/frames/flexiones-manos-0.webp',
+  './assets/anim3d/frames/flexiones-manos-1.webp',
+  './assets/anim3d/frames/flexiones-manos-2.webp',
+  './assets/anim3d/frames/flexiones-manos-3.webp',
+  './assets/anim3d/frames/carrera-0.webp',
+  './assets/anim3d/frames/carrera-1.webp',
+  './assets/anim3d/frames/carrera-2.webp',
+  './assets/anim3d/frames/carrera-3.webp',
+  './assets/anim3d/frames/sprint-0.webp',
+  './assets/anim3d/frames/sprint-1.webp',
+  './assets/anim3d/frames/sprint-2.webp',
+  './assets/anim3d/frames/sprint-3.webp',
+  './assets/anim3d/frames/burpee-rana-0.webp',
+  './assets/anim3d/frames/burpee-rana-1.webp',
+  './assets/anim3d/frames/burpee-rana-2.webp',
+  './assets/anim3d/frames/burpee-rana-3.webp',
   './js/domains.js',
   './js/platform.js',
   './js/persist.js',
@@ -487,6 +501,8 @@ const ASSETS = [
   './js/ui/goals-ui.js',
   './js/week-review.js',
   './js/workout-versions.js',
+  './js/workout-records.js',
+  './js/exercise-text.js',
   './js/run-handoff.js',
   './js/hrv.js',
   './js/ui/run-handoff-ui.js',

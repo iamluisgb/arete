@@ -223,3 +223,31 @@ test('anotaciones, salida estructurada, historiales cortos y escrituras que no d
   assert.match((await call(e, token, 'propose_plan_edit', edit)).content[0].text, /ya está pendiente/);
   assert.equal((await readBack(e, a)).planProposals.length, 1);
 });
+
+test('get_program_detail: un workout por rondas llega con sus rondas, repeticiones y descansos', async () => {
+  const e = env();
+  const db = JSON.parse(readFileSync(FIXTURE, 'utf8'));
+  Object.assign(db, { program: 'freeletics', phase: 1 });
+  const a = await app(e, { db });
+  const { token } = await mcpToken(e, a);
+  const r = await call(e, token, 'get_program_detail');
+  assert.equal(r.structuredContent, undefined);
+  const t = r.content[0].text;
+  assert.match(t, /Nemesis: 5 rondas: Crunches 50-40-30-20-10, Escaladores 10-20-30-40-50/);
+  assert.match(t, /Thanatos: 4 rondas iguales: Flexiones 20, .*descanso 30s.*descanso 60s entre rondas/);
+  assert.doesNotMatch(t, /\?×\?|Respuesta cortada/);
+});
+
+test('un agente edita un workout por rondas: valida la forma, propone y lo apuntado lleva su huella', async () => {
+  const db = { workouts: [], runningLogs: [], bodyLogs: [], goals: [], customPrograms: [], planProposals: [], program: 'freeletics', phase: 1, settings: {} };
+  const op = (changes) => ({ reason: 'Menos volumen esta semana', operations: [{ op: 'update_exercise', lane: 'strength', phase: 1, session: 'Nemesis', exercise_name: 'Nemesis', changes }] });
+  assert.match((await applyWrite(db, 'propose_plan_edit', op({ rounds: 3 }))).error, /lista de rondas/);
+  const rounds = [50, 40].map((n) => ({ exercises: [{ name: 'Crunches', reps: n }, { name: 'Escaladores', reps: 60 - n }] }));
+  const r = await applyWrite(db, 'propose_plan_edit', op({ rounds }));
+  assert.match(r.text, /Nemesis: 5 rondas: .* → Nemesis: 2 rondas: Crunches 50-40, Escaladores 10-20/);
+  const plan = structuredClone(BUNDLED['programs/freeletics.json']);
+  plan[1].sessions.Nemesis[0].rounds = rounds;
+  Object.assign(db, { customPrograms: [{ ...plan, _customId: 'c1', _forkedFrom: 'freeletics' }], program: 'c1' });
+  await applyWrite(db, 'log_workout', { date: '2026-12-22', session: 'Nemesis', exercises: [{ name: 'Nemesis', sets: [{ reps: '2R · 6:00' }] }] });
+  assert.ok(db.workouts[0].exercises[0].variant);
+});

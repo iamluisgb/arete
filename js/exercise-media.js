@@ -2,7 +2,8 @@
 //
 // Ilustraciones: Exercise data by RepDB (repdb.co), usadas en app con
 // atribución según su licencia de tier gratuito. Recoloreadas y recortadas
-// con tools/restyle-exercise-images.py (sin modelos generativos).
+// con tools/restyle-exercise-images.py (sin modelos generativos). Las de
+// assets/anim3d/ son propias.
 
 export const EXERCISE_MEDIA = {
   "1 kettlebell mano swing": {
@@ -192,8 +193,8 @@ export const EXERCISE_MEDIA = {
   },
   "elevacion pierna": {
     alias: ["Elevación de piernas"],
-    frames: ["assets/exercises/hanging-leg-raise-start.webp", "assets/exercises/hanging-leg-raise-peak.webp"],
-    tip: "Inclina la pelvis hacia atrás al subir las piernas.",
+    frames: ["assets/anim3d/frames/elevacion-piernas-0.webp", "assets/anim3d/frames/elevacion-piernas-1.webp", "assets/anim3d/frames/elevacion-piernas-2.webp", "assets/anim3d/frames/elevacion-piernas-3.webp"],
+    tip: "Sube sin balancearte ni arquear la espalda: la zona lumbar no se despega del suelo.",
   },
   "elevacion talon": {
     alias: ["Elevación Talones"],
@@ -232,8 +233,8 @@ export const EXERCISE_MEDIA = {
   },
   "flexion mano": {
     alias: ["Flexiones de manos"],
-    frames: ["assets/exercises/push-up-start.webp", "assets/exercises/push-up-peak.webp"],
-    tip: "Aprieta el abdomen y los glúteos para evitar que la cadera caiga.",
+    frames: ["assets/anim3d/frames/flexiones-manos-0.webp", "assets/anim3d/frames/flexiones-manos-1.webp", "assets/anim3d/frames/flexiones-manos-2.webp", "assets/anim3d/frames/flexiones-manos-3.webp"],
+    tip: "Cuerpo en línea, codos hacia atrás y la cabeza baja un poco por delante de las manos.",
   },
   "flexion palmada": {
     alias: ["Flexiones con Palmada", "Flexiones con palmada"],

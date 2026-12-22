@@ -4,6 +4,7 @@
 // Pura respecto al DOM; la info de programa activo llega inyectada en `prog`
 // (la resuelve el llamante desde programs.js) para poder testear con fixtures.
 
+import { resultNotes } from '../workout-records.js';
 import { formatPace, formatRunDuration, getPaceZones, getHRZones } from '../ui/running-helpers.js';
 import { computeProfile, ROMAN, LEVEL_NAMES, CALIBRATION_NOTE, levelText } from '../domains.js';
 import { scheduleAll, scheduleOverdue, pendingCount, getScheduleConfig, PLAN_RUNNING } from '../schedule.js';
@@ -286,7 +287,7 @@ export function buildSnapshot(db, prog = {}, ref = new Date()) {
   if (prs.length) L.push(`PRs ÚLTIMOS 30 DÍAS: ${prs.map(p2 => `${p2.name} ${p2.rm} kg (${p2.kg}×${p2.reps}, ${p2.date})`).join(' · ')}`);
 
   // Últimas sesiones
-  const str = lastStrengthSessions(db.workouts, 8);
+  const str = lastStrengthSessions(db.workouts, 8, resultNotes(db, prog.programs));
   if (str.length) { L.push('ÚLTIMAS SESIONES DE FUERZA:'); for (const x of str) L.push('  ' + x); }
   const runs = lastRuns(db.runningLogs, 8);
   if (runs.length) { L.push('ÚLTIMAS CARRERAS:'); for (const x of runs) L.push('  ' + x); }

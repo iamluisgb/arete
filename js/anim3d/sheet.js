@@ -63,7 +63,7 @@ function sAt(time) {
   let left = time % cycle;
   for (let i = 0; i < ex.tempo.length; i++) {
     const p = ex.tempo[i];
-    if (left < p.dur) return { s: p.from + (p.to - p.from) * ease(left / p.dur), i, rest: p.dur - left };
+    if (left < p.dur) return { s: p.from + (p.to - p.from) * (p.linear ? left / p.dur : ease(left / p.dur)), i, rest: p.dur - left };
     left -= p.dur;
   }
   return { s: ex.tempo[0].from, i: 0, rest: 0 };

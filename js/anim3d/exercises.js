@@ -16,6 +16,8 @@ import { pushup, plank } from './patterns/pushup.js';
 import { benchPress } from './patterns/bench.js';
 import { pullup } from './patterns/pullup.js';
 import { dip } from './patterns/dip.js';
+import { handstandPushup } from './patterns/handstand.js';
+import { run } from './patterns/run.js';
 import { MOVE_EXERCISES } from './moves.js';
 
 const SQUAT_TEMPO = [
@@ -135,6 +137,12 @@ const SWING_TEMPO = [
   { label: 'Caída', dur: 0.9, from: 1, to: 0 },
 ];
 
+// Una zancada, más lenta que de verdad para que se vea. `linear`: a ritmo constante, sin frenar.
+const RUN_TEMPO = [{ label: 'Zancada (a cámara lenta)', dur: 1.8, from: 0, to: 1, linear: true }];
+const SPRINT_TEMPO = [{ label: 'Zancada (a cámara lenta)', dur: 1.7, from: 0, to: 1, linear: true }];
+
+// `shots`: las cuatro posturas de la ilustración pequeña (tools/render-anim3d-frames.cjs) cuando no
+// basta con arriba, mitad y abajo.
 export const EXERCISES = [
   // ── Sentadillas ──
   { id: 'squat', name: 'Sentadilla', family: 'Sentadilla', gear: 'Barra', cam: 'side',
@@ -184,6 +192,8 @@ export const EXERCISES = [
   // ── Empuje vertical ──
   { id: 'ohp', name: 'Press militar', family: 'Empuje vertical', gear: 'Barra', cam: 'side',
     pose: overheadPress(), tempo: PRESS_TEMPO, view: { y: 1.1, dist: 1.1 } },
+  { id: 'flexiones-manos', name: 'Flexiones de manos (en pino)', family: 'Empuje vertical', gear: 'Sin material', cam: 'three',
+    pose: handstandPushup(), tempo: PUSHUP_TEMPO, view: { y: 1.0, dist: 1.1 } },
   // ── Tirón horizontal ──
   { id: 'remo-barra', name: 'Remo con barra', family: 'Tirón horizontal', gear: 'Barra', cam: 'side',
     pose: row(), tempo: ROW_TEMPO },
@@ -231,6 +241,11 @@ export const EXERCISES = [
     pose: legRaise(), tempo: CRUNCH_TEMPO, view: { y: 0.45 } },
   { id: 'elevacion-piernas-barra', name: 'Elevación de piernas en barra', family: 'Core', gear: 'Barra fija', cam: 'side',
     pose: pullup({ legRaise: 92 }), tempo: CRUNCH_TEMPO, view: { y: 1.25, dist: 1.2 } },
+  // ── Desplazamiento ──
+  { id: 'carrera', name: 'Carrera', family: 'Desplazamiento', gear: 'Sin material', cam: 'side',
+    pose: run(), tempo: RUN_TEMPO, shots: [0, 0.25, 0.5, 0.75] },
+  { id: 'sprint', name: 'Sprint', family: 'Desplazamiento', gear: 'Sin material', cam: 'side',
+    pose: run({ sprint: true }), tempo: SPRINT_TEMPO, shots: [0.07, 0.32, 0.57, 0.82] },
   // ── Escritos como datos (moves.js) ──
   ...MOVE_EXERCISES,
 ];

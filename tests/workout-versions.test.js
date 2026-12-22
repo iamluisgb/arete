@@ -2,7 +2,7 @@
 // récord, ni progreso, ni referencia. El historial no se toca.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CORRECTED_WORKOUTS, isOldVersionResult, workoutVersion } from '../js/workout-versions.js';
+import { CORRECTED_WORKOUTS, FACTORY_SIGNATURES, FACTORY_ROUNDS, isOldVersionResult, roundsSignature, workoutVersion, workoutVariant } from '../js/workout-versions.js';
 
 const PLAN = JSON.parse(readFileSync('programs/freeletics.json', 'utf8'));
 const NOMBRES = Object.keys(CORRECTED_WORKOUTS);
@@ -55,6 +55,28 @@ describe('de qué versión es un resultado', () => {
       const w = { id: 1, date: '2026-01-01', exercises: [{ name, sets: [{ kg: '', reps: '3R · 12:00' }] }] };
       expect(viejo(w), name).toBe(false);
     }
+  });
+});
+
+describe('huella de los workouts de fábrica', () => {
+  const deFabrica = ['arete', 'freeletics', 'kettlebell'].flatMap(f => Object.values(JSON.parse(readFileSync(`programs/${f}.json`, 'utf8')))
+    .flatMap(fase => Object.values(fase.sessions || {}).flat()).filter(ex => ex.mode === 'workout'));
+
+  // Si falla: ha cambiado un workout de fábrica y sus tiempos guardados son de otro. Antes de
+  // actualizar la huella hay que decidir qué pasa con ellos (VERSION y CORRECTED_WORKOUTS).
+  it('la tabla es la de los planes', () => {
+    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, roundsSignature(ex)]))).toEqual(FACTORY_SIGNATURES);
+    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, ex.rounds.length]))).toEqual(FACTORY_ROUNDS);
+    expect(FACTORY_ROUNDS).toMatchObject(CORRECTED_WORKOUTS);
+    for (const ex of deFabrica) expect(workoutVariant(ex), ex.name).toBeUndefined();
+  });
+
+  it('cambia con lo que se hace, no con cómo está escrito', () => {
+    const n = () => structuredClone(PLAN[1].sessions.Nemesis[0]);
+    const con = f => { const ex = n(); f(ex); return workoutVariant(ex); };
+    expect(con(ex => { ex.desc = 'Otra nota'; ex.rounds[0].name = 'Primera'; ex.rounds[0].exercises[0].reps = '50'; })).toBeUndefined();
+    for (const f of [ex => ex.rounds.pop(), ex => { ex.rest = '30s'; }, ex => { ex.rounds[0].exercises[0].reps = 40; }, ex => ex.rounds[0].exercises.reverse()]) expect(con(f)).toBeTruthy();
+    expect(workoutVariant({ name: 'Nemesis', sets: 3, reps: '5' })).toBeUndefined();
   });
 });
 
@@ -200,6 +222,22 @@ describe('dónde se aplica', () => {
       expect(txt).toMatch(/5R · 8:00 \(versión anterior/);
       expect(txt).toMatch(/5R · 15:00($|\n)/);
       expect(txt).not.toMatch(/18:00 \(/);
+    }
+  });
+
+  it('Quirón y el MCP dicen que un tiempo sin rondas está completo, salvo si no se sabe', async () => {
+    const { makeToolExecutor } = await import('../js/ai/tools.js');
+    const { buildSnapshot } = await import('../js/ai/context.js');
+    const kb = JSON.parse(readFileSync('programs/kettlebell.json', 'utf8'));
+    const db = DB([hecho('Aphrodite', 1, '2026-12-01', '18:00'), hecho('Nemesis', 2, '2026-12-05', '8:00'), hecho('Atlas', V243 + 9e6, '2026-12-20', '9:00'),
+      hecho('Zeus', 3, '2026-12-02', '4R · 20:00'), hecho('Tormenta Perfecta', 4, '2026-12-02', '11:00'), hecho('Circuito', 5, '2026-12-02', '12:00'),
+      hecho('AMRAP 5min — Bloque 1', 6, '2026-12-02', '5:00'), hecho('Plancha', 7, '2026-12-02', '1:30')], 1);
+    for (const txt of [await makeToolExecutor(db, { getPrograms: () => kb })('get_workouts', {}), buildSnapshot(db, { programs: kb }, new Date('2026-12-21T10:00:00Z'))]) {
+      expect(txt).toContain('Aphrodite: 18:00 (completo: 5 rondas)');
+      expect(txt).toContain('Atlas: 9:00 (completo: 1 ronda)');
+      expect(txt).toContain('Tormenta Perfecta: 11:00 (completo: 4 rondas)');
+      expect(txt).toMatch(/Nemesis: 8:00 \(versión anterior/);
+      expect(txt.match(/\(completo/g)).toHaveLength(3);
     }
   });
 });

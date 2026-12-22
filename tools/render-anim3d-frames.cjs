@@ -2,7 +2,8 @@
 // Genera las ilustraciones pequeñas (listas y pantalla de la serie) de los
 // ejercicios con animación 3D, con el mismo motor y las mismas poses que la
 // animación. Cuatro imágenes por ejercicio (arriba, mitad, abajo, mitad): la
-// secuencia va y vuelve como una repetición.
+// secuencia va y vuelve como una repetición. Un movimiento de varias fases (burpee,
+// carrera) dice en `shots` sus cuatro posturas.
 //
 // Uso: con un servidor en la raíz del repo (python3 -m http.server 8765),
 //   PW=/ruta/a/playwright-core CHROME=/usr/bin/google-chrome node tools/render-anim3d-frames.cjs [ids…]
@@ -79,8 +80,8 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
       cam.updateMatrixWorld();
       const box = new THREE.Box3();
       const add = v => box.expandByPoint(v.clone().applyMatrix4(cam.matrixWorldInverse));
-      for (let i = 0; i <= 10; i++) {
-        const pose = ex.pose(i / 10);
+      for (let i = 0; i <= 20; i++) {
+        const pose = ex.pose(i / 20);
         figure.apply(pose);
         figure.model.traverse(o => {
           if (!o.isBone) return;
@@ -121,7 +122,7 @@ const LIGHT = parseFloat(process.env.LIGHT ?? '0.6');
       const half = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 + 0.06;
       Object.assign(cam, { left: cx - half, right: cx + half, top: cy + half, bottom: cy - half });
       cam.updateProjectionMatrix();
-      res[ex.id] = S.map(s => {
+      res[ex.id] = (ex.shots || S).map(s => {
         const pose = ex.pose(s);
         figure.apply(pose);
         props.place(pose.props);
