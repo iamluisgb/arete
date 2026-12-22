@@ -84,13 +84,14 @@ export function overheadPress(o = {}) {
  * Thruster con una pesa rusa en la mano derecha: sentadilla con la pesa en
  * rack y, al subir, press por encima de la cabeza en un solo movimiento. El
  * otro brazo va a un lado, de contrapeso. s = 0: fondo de la sentadilla.
+ * Con `strict`, press estricto: de pie, sin piernas (s = 0: la pesa en rack).
  */
 export function kbThruster(o = {}) {
   const stance = o.stance || { foot: 0.22, toeOut: 18 };
   const rk = o.rack || { fwd: 0.14, up: 0.02, z: 0.1, twist: 0.5, down: [0, -0.3, 1], elbow: -0.2 };
   return s => {
-    const depth = 1 - sm(s / 0.6);                       // 1 abajo → 0 de pie
-    const p = sm((s - 0.4) / 0.6);                       // el press empieza cuando las caderas ya suben
+    const depth = o.strict ? 0 : 1 - sm(s / 0.6);                       // 1 abajo → 0 de pie
+    const p = o.strict ? sm(s) : sm((s - 0.4) / 0.6);                       // el press empieza cuando las caderas ya suben
     const A = v2(ANKLE_X, M.ankleH);
     const K = add2(A, polar(M.shank, rad(o.shank ?? 35) * depth));
     const th = rad(o.thigh ?? 100) * depth;
@@ -102,7 +103,7 @@ export function kbThruster(o = {}) {
 
     // Pesa: del rack al bloqueo sobre el hombro derecho, con la bola detrás del antebrazo.
     const rack = torsoPoint(S, tr, rk.fwd, rk.up);
-    const lock = v2(S.x - 0.01, S.y + Math.sqrt((M.upper + M.fore + M.gripOff - 0.035) ** 2 - 0.0016) - 0.02);
+    const lock = v2(S.x - 0.01, S.y + Math.sqrt((M.upper + M.fore + M.gripOff - 0.035) ** 2 - 0.0016) + (o.lockUp ?? 0.021));   // codo estirado arriba
     const hx = lerp(rack.x, lock.x, sm((p - 0.2) / 0.6)), hy = lerp(rack.y, lock.y, p);
     const hz = lerp(rk.z, M.shoulderZ - 0.02, p);
     const handle = V3(v2(hx, hy), hz);

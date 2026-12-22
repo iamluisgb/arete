@@ -152,6 +152,7 @@ export async function createFigure(scene, base = 'model/') {
     }
   });
   model.updateMatrixWorld(true);
+  const toeRest = { l: B.ball_l.getWorldQuaternion(new THREE.Quaternion()), r: B.ball_r.getWorldQuaternion(new THREE.Quaternion()) };
 
   // ── Rizos tallados sobre el casquete del peinado ──
   const hair = (await new GLTFLoader().loadAsync(base + 'hair.gltf')).scene;
@@ -432,6 +433,9 @@ export async function createFigure(scene, base = 'model/') {
     const pelvisW = wp('pelvis');
     B.pelvis.position.copy(B.pelvis.parent.worldToLocal(V(pose.H, pose.hipZ || 0).add(pelvisW.sub(hipMid))));
     model.updateMatrixWorld(true);
+    // Columna: la única flexión de tronco que se permite, y solo donde es el
+    // ejercicio (abdominales). `curl` radianes repartidos entre tres vértebras.
+    if (pose.curl) for (const n of ['spine_01', 'spine_02', 'spine_03']) rotateWorld(B[n], new THREE.Quaternion().setFromAxisAngle(Z, -pose.curl / 3));
     rotateWorld(B.neck_01, new THREE.Quaternion().setFromAxisAngle(Z, pose.tr * (pose.headFollow ?? 0.45) + (pose.neck || 0)));   // pose.neck: la cabeza se echa atrás para dejar pasar la barra; pose.headFollow: cuánto se endereza la cabeza hacia la vertical (0,45 de pie; 0 tumbado o en plancha, en línea con el tronco)
 
     // Piernas.
@@ -440,6 +444,12 @@ export async function createFigure(scene, base = 'model/') {
       aim(B['thigh_' + k], B['calf_' + k], leg.K);
       aim(B['calf_' + k], B['foot_' + k], leg.A);
       aim(B['foot_' + k], B['ball_' + k], leg.toe);
+      // Talón arriba con la bola en el suelo: los dedos se quedan planos, no se clavan.
+      if (leg.toeFlat) {
+        const ball = B['ball_' + k], cur = ball.getWorldQuaternion(new THREE.Quaternion());
+        const flat = cur.clone().slerp(toeRest[k], leg.toeFlat);
+        rotateWorld(ball, flat.multiply(cur.invert()));
+      }
     }
 
     // Encogimiento: cada clavícula gira sobre el esternón y la punta del hombro sube `shrug` metros.
@@ -475,7 +485,14 @@ export async function createFigure(scene, base = 'model/') {
     for (const k of ['l', 'r']) {
       const arm = pose.arms[k];
       const sh = wp('upperarm_' + k);
-      let wrist = arm.wrist, q = null, elbow;
+      let wrist = arm.wrist, q = null, elbow, pole = arm.pole;
+      if (arm.on) {
+        // Mano que va con el tronco (cruzada al pecho): `off` y `pole`, en el
+        // marco del pecho (delante, arriba, lado), aunque la columna se doble.
+        const turn = new THREE.Quaternion().setFromAxisAngle(Z, -(pose.tr + (pose.curl || 0)));
+        wrist = wp(arm.on).add(arm.off.clone().applyQuaternion(turn));
+        pole = arm.pole.clone().applyQuaternion(turn);
+      }
       if (arm.grip) {
         const up = wp('neck_01').sub(wp('pelvis')).normalize();
         ({ q, wrist, elbow } = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead));
@@ -488,7 +505,7 @@ export async function createFigure(scene, base = 'model/') {
         wrist = arm.palm.point.clone().sub(P.point.clone().applyQuaternion(q));
         elbow = twoBone(sh, wrist, M.upper, M.fore, arm.pole);
         for (const [b, oq] of openQ[k]) b.quaternion.copy(oq);
-      } else elbow = twoBone(sh, wrist, M.upper, M.fore, arm.pole);
+      } else elbow = twoBone(sh, wrist, M.upper, M.fore, pole);
       aim(B['upperarm_' + k], B['lowerarm_' + k], elbow);
       aim(B['lowerarm_' + k], B['hand_' + k], wrist);
       if (q) {
@@ -497,7 +514,8 @@ export async function createFigure(scene, base = 'model/') {
         hand.updateMatrixWorld(true);
         const ref = arm.grip ? fist[k].center : palm[k].point;
         const c = ref.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())).add(wp('hand_' + k));
-        err[k] = c.distanceTo((arm.grip || arm.palm).point);
+        // En el aire (`free`) la mano no toca nada: el punto solo dice hacia dónde va el brazo.
+        if (!arm.palm?.free) err[k] = c.distanceTo((arm.grip || arm.palm).point);
       }
     }
     return err;

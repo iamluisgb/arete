@@ -59,10 +59,12 @@ export function createStage(el, { controls: withControls = true, preserve = fals
   const target = new THREE.Vector3(0, BASE_Y, 0);
   // `view` encuadra lo que no cabe en el plano normal: en un press la barra
   // bloquea a casi 2,5 m con los discos, y sin subir y alejar la cámara se
-  // salía por arriba. { y: altura del centro, dist: factor de distancia }.
+  // salía por arriba. { y: altura del centro, dist: factor de
+  // distancia, narrow: factor extra en vertical (móvil), donde un cuerpo tumbado
+  // no cabe a lo ancho }.
   function setCam(name, view = {}) {
     target.y = view.y ?? BASE_Y;
-    const [x, y, z] = CAMS[name], k = view.dist ?? 1;
+    const [x, y, z] = CAMS[name], k = (view.dist ?? 1) * (camera.aspect < 1 ? view.narrow ?? 1 : 1);
     camera.position.set(x * k, target.y + (y - BASE_Y) * k, z * k);
     camera.lookAt(target);
     if (controls) { controls.target.copy(target); controls.update(); }

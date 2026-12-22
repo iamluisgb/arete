@@ -148,6 +148,29 @@ export const barGrip = (bar, side, z, forearm, back, pole) => ({
   grip: { point: V3(bar, side * z), axis: ZAX, forearm, back }, pole,
 });
 
+/** Barra sobre los trapecios: la llevan la sentadilla y la zancada con barra. */
+export function backBar(S, tr) {
+  const bar = torsoPoint(S, tr, -0.075, 0.05);
+  return {
+    props: [barbell(bar)], track: V3(bar),
+    arms: both((k, side) => barGrip(bar, side, 0.42,
+      new THREE.Vector3(0.15, -1, 0), new THREE.Vector3(-0.6, 0.8, 0), new THREE.Vector3(-0.4, -1, side * 0.2))),
+  };
+}
+
+/** Pesa rusa al pecho, cogida por los cuernos, bola abajo. */
+export function goblet(S, tr, fwd = 0.25) {
+  const handle = V3(torsoPoint(S, tr, fwd, 0.0));           // asa a la altura del hombro: la bola, contra el pecho
+  return {
+    props: [kettlebell(handle, ZAX, DOWN)], track: handle,
+    arms: both((k, side) => ({
+      grip: { point: handle.clone().add(new THREE.Vector3(0, KB.horn.y - KB.handle, side * KB.horn.z)), axis: Y,
+        forearm: new THREE.Vector3(-0.2, -1, side * 0.25), back: new THREE.Vector3(0, 0, side) },
+      pole: new THREE.Vector3(-0.2, -1, side * 0.4),
+    })),
+  };
+}
+
 // ── Sentadillas ──────────────────────────────────────────
 /**
  * @param {object} o
@@ -181,11 +204,7 @@ export function squat(o) {
     const pose = { H, tr, legs, props: [] };
 
     if (o.load === 'back') {
-      const bar = pointOf(tr);
-      pose.props.push(barbell(bar));
-      pose.track = V3(bar);
-      pose.arms = both((k, side) => barGrip(bar, side, 0.42,
-        new THREE.Vector3(0.15, -1, 0), new THREE.Vector3(-0.6, 0.8, 0), new THREE.Vector3(-0.4, -1, side * 0.2)));
+      Object.assign(pose, backBar(S, tr));
     } else if (o.load === 'front') {
       // Brazos cruzados: la barra sobre los deltoides, cada mano sobre el hombro
       // contrario y los codos al frente. El rack con agarre de halterofilia pide
@@ -203,16 +222,7 @@ export function squat(o) {
         rests: true,                                         // la mano apoyada en la barra: tocarla no es atravesar
       }));
     } else if (o.load === 'goblet') {
-      // La pesa al pecho, cogida por los cuernos, bola abajo.
-      const h = torsoPoint(S, tr, 0.25, 0.0);                // asa a la altura del hombro: la bola, contra el pecho
-      const handle = V3(h);
-      pose.props.push(kettlebell(handle, ZAX, DOWN));
-      pose.track = handle;
-      pose.arms = both((k, side) => ({
-        grip: { point: handle.clone().add(new THREE.Vector3(0, KB.horn.y - KB.handle, side * KB.horn.z)), axis: Y,
-          forearm: new THREE.Vector3(-0.2, -1, side * 0.25), back: new THREE.Vector3(0, 0, side) },
-        pole: new THREE.Vector3(-0.2, -1, side * 0.4),
-      }));
+      Object.assign(pose, goblet(S, tr));
     } else if (o.load === 'rack') {
       // Dos pesas en rack: el asa en la mano delante del pecho, antebrazo
       // vertical y la bola apoyada por fuera del antebrazo. La colocación
