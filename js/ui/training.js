@@ -2,6 +2,7 @@ import { saveDB, getSaveRevision } from '../data.js';
 import { ROMAN } from '../constants.js';
 import { getPrograms, getActiveProgram, getAllPhases, currentSessionOf } from '../programs.js';
 import { isOldVersionResult, workoutVersion } from '../workout-versions.js';
+import { bestTimeResult, isBetterTime, parseTimeResult } from '../workout-records.js';
 import { listCustomSessions, getCustomSession, isSessionRef, refToId, sessionRef, touchCustomSession } from '../sessions.js';
 import { esc, formatDateShort, phaseChipLabel } from '../utils.js';
 import { toast } from './toast.js';
@@ -593,7 +594,7 @@ function renderResultCard(ex, i, prevEx, shouldPrefill, exType, db) {
       return `<div class="round-item"><span class="ri-name">${esc(e.name)}</span><span class="ri-reps">${repsLabel}</span></div>`;
     }).join('');
     const prevRaw = prevEx?.sets[0]?.reps || '';
-    const hiitBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, getExerciseBestTime(db, ex.name), true) : '';
+    const hiitBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, bestTimeOf(db, ex), true) : '';
     const hiitPi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${hiitBadge}</div>` : '';
     return `<div class="ex-card">
       <div class="ex-mode-badge hiit">HIIT</div>
@@ -664,7 +665,7 @@ function renderWorkoutCard(ex, i, prevEx, shouldPrefill, db) {
   const cp = pv ? ' prefilled' : '';
   const prevRaw = prevEx?.sets[0]?.reps || '';
   const nRounds = (ex.rounds || []).length;
-  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, getExerciseBestTime(db, ex.name), true) : '';
+  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, bestTimeOf(db, ex), true) : '';
   const pi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${bestBadge}</div>` : '';
   const roundsHtml = (ex.rounds || []).map(r => {
     const exItems = (r.exercises || []).map(e => {
@@ -859,49 +860,19 @@ function getExerciseBestReps(db, name) {
   return count >= 2 ? { best, date: bestDate } : null;
 }
 
-function getExerciseBestTime(db, name) {
-  // For entries like "4R · 18:32" or plain "18:32"
-  function parseEntry(str) {
-    if (!str) return null;
-    const rMatch = str.match(/(\d+)R\s*·\s*(\d+):(\d+)/);
-    if (rMatch) return { rounds: parseInt(rMatch[1]), secs: parseInt(rMatch[2]) * 60 + parseInt(rMatch[3]) };
-    const tMatch = str.match(/(\d+):(\d+)/);
-    if (tMatch) return { rounds: 0, secs: parseInt(tMatch[1]) * 60 + parseInt(tMatch[2]) };
-    return null;
-  }
-  function isBetter(a, b) {
-    if (a.rounds !== b.rounds) return a.rounds > b.rounds;
-    return a.secs < b.secs;
-  }
-  let best = null, bestStr = null, bestDate = null, count = 0;
-  for (const w of db.workouts) {
-    for (const e of w.exercises) {
-      if (e.name !== name) continue;
-      const val = e.sets[0]?.reps;
-      const parsed = parseEntry(val);
-      if (!parsed || isOldVersionResult(w, e)) continue;
-      count++;
-      if (!best || isBetter(parsed, best)) { best = parsed; bestStr = val; bestDate = w.date; }
-    }
-  }
-  return count >= 2 ? { bestStr, best, date: bestDate } : null;
+/** Récord de tiempo del workout tal como está en la ficha. Con un solo resultado no hay con qué comparar. */
+function bestTimeOf(db, ex) {
+  const r = bestTimeResult(db, ex.name);
+  return r && r.count >= 2 ? r : null;
 }
 
 function _prevBadgeHtml(prevStr, bestResult, isTime) {
   if (!bestResult) return '';
   if (isTime) {
-    function parseEntry(str) {
-      if (!str) return null;
-      const rMatch = str.match(/(\d+)R\s*·\s*(\d+):(\d+)/);
-      if (rMatch) return { rounds: parseInt(rMatch[1]), secs: parseInt(rMatch[2]) * 60 + parseInt(rMatch[3]) };
-      const tMatch = str.match(/(\d+):(\d+)/);
-      if (tMatch) return { rounds: 0, secs: parseInt(tMatch[1]) * 60 + parseInt(tMatch[2]) };
-      return null;
-    }
-    const prev = parseEntry(prevStr);
+    const prev = parseTimeResult(prevStr);
     const best = bestResult.best;
     if (!prev) return '';
-    const isRecord = prev.rounds === best.rounds && prev.secs === best.secs;
+    const isRecord = !isBetterTime(best, prev);
     const dateStr = bestResult.date ? formatDateShort(bestResult.date) : '';
     if (isRecord) return `<span class="prev-badge prev-badge--record">★ tu récord</span>`;
     return `<span class="prev-badge">★ récord: ${bestResult.bestStr}${dateStr ? ` · ${dateStr}` : ''}</span>`;
