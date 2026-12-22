@@ -68,6 +68,18 @@ export const FACTORY_SIGNATURES = {
   'Artemis': '1d2pstg', 'Kronos': '1lbas8t',
 };
 
+/**
+ * Rondas de cada workout de fábrica: las que cuenta un tiempo escrito sin ellas. Va aparte del plan
+ * porque un resultado puede leerse con otro plan activo (tests/workout-versions.test.js lo coteja).
+ */
+export const FACTORY_ROUNDS = {
+  'Aphrodite': 5, 'Prometheus': 5, 'Nemesis': 5, 'Morpheus': 5, 'Nyx': 3, 'Athena': 5, 'Krios': 3,
+  'Persephone': 3, 'Poseidon': 4, 'Hermes': 4, 'Thanatos': 4, 'Atlas': 1, 'Hades': 3,
+  'HIIT-1 (Clásico)': 4, 'HIIT-2 (Aguja)': 5, 'HIIT-3 (Tempo)': 3, 'Metis': 3, 'Venus': 4,
+  'Gaia': 10, 'Dione': 3, 'Kentauros': 6, 'Helios': 1, 'Apollon': 3, 'Ares': 5, 'Hera': 5,
+  'Iris': 1, 'Uranos': 1, 'Zeus': 4, 'Artemis': 1, 'Kronos': 1,
+};
+
 export const isFactoryWorkout = name => Object.hasOwn(FACTORY_SIGNATURES, name || '');
 
 const limpio = v => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -90,9 +102,12 @@ export function workoutVariant(ex) {
 
 const workoutIn = (exercises, name) => (exercises || []).find(e => e?.mode === 'workout' && e.name === name);
 
+/** El plan propio activo, o undefined si el activo es de fábrica. */
+export const activeCustomPlan = db => (db?.customPrograms || []).find(p => p._customId === db.program);
+
 /** El workout `name` en el plan propio activo, o undefined. Uno de fábrica no puede estar editado. */
 function editedWorkout(db, name) {
-  const plan = (db?.customPrograms || []).find(p => p._customId === db.program);
+  const plan = activeCustomPlan(db);
   for (const fase of Object.values(plan || {})) {
     for (const exs of Object.values(fase?.sessions || {})) {
       const def = workoutIn(exs, name);

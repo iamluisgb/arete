@@ -2,7 +2,7 @@
 // récord, ni progreso, ni referencia. El historial no se toca.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CORRECTED_WORKOUTS, FACTORY_SIGNATURES, isOldVersionResult, roundsSignature, workoutVersion, workoutVariant } from '../js/workout-versions.js';
+import { CORRECTED_WORKOUTS, FACTORY_SIGNATURES, FACTORY_ROUNDS, isOldVersionResult, roundsSignature, workoutVersion, workoutVariant } from '../js/workout-versions.js';
 
 const PLAN = JSON.parse(readFileSync('programs/freeletics.json', 'utf8'));
 const NOMBRES = Object.keys(CORRECTED_WORKOUTS);
@@ -66,6 +66,8 @@ describe('huella de los workouts de fábrica', () => {
   // actualizar la huella hay que decidir qué pasa con ellos (VERSION y CORRECTED_WORKOUTS).
   it('la tabla es la de los planes', () => {
     expect(Object.fromEntries(deFabrica.map(ex => [ex.name, roundsSignature(ex)]))).toEqual(FACTORY_SIGNATURES);
+    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, ex.rounds.length]))).toEqual(FACTORY_ROUNDS);
+    expect(FACTORY_ROUNDS).toMatchObject(CORRECTED_WORKOUTS);
     for (const ex of deFabrica) expect(workoutVariant(ex), ex.name).toBeUndefined();
   });
 
@@ -220,6 +222,22 @@ describe('dónde se aplica', () => {
       expect(txt).toMatch(/5R · 8:00 \(versión anterior/);
       expect(txt).toMatch(/5R · 15:00($|\n)/);
       expect(txt).not.toMatch(/18:00 \(/);
+    }
+  });
+
+  it('Quirón y el MCP dicen que un tiempo sin rondas está completo, salvo si no se sabe', async () => {
+    const { makeToolExecutor } = await import('../js/ai/tools.js');
+    const { buildSnapshot } = await import('../js/ai/context.js');
+    const kb = JSON.parse(readFileSync('programs/kettlebell.json', 'utf8'));
+    const db = DB([hecho('Aphrodite', 1, '2026-12-01', '18:00'), hecho('Nemesis', 2, '2026-12-05', '8:00'), hecho('Atlas', V243 + 9e6, '2026-12-20', '9:00'),
+      hecho('Zeus', 3, '2026-12-02', '4R · 20:00'), hecho('Tormenta Perfecta', 4, '2026-12-02', '11:00'), hecho('Circuito', 5, '2026-12-02', '12:00'),
+      hecho('AMRAP 5min — Bloque 1', 6, '2026-12-02', '5:00'), hecho('Plancha', 7, '2026-12-02', '1:30')], 1);
+    for (const txt of [await makeToolExecutor(db, { getPrograms: () => kb })('get_workouts', {}), buildSnapshot(db, { programs: kb }, new Date('2026-12-21T10:00:00Z'))]) {
+      expect(txt).toContain('Aphrodite: 18:00 (completo: 5 rondas)');
+      expect(txt).toContain('Atlas: 9:00 (completo: 1 ronda)');
+      expect(txt).toContain('Tormenta Perfecta: 11:00 (completo: 4 rondas)');
+      expect(txt).toMatch(/Nemesis: 8:00 \(versión anterior/);
+      expect(txt.match(/\(completo/g)).toHaveLength(3);
     }
   });
 });

@@ -70,6 +70,16 @@ cantidades o descansos) lo convierte en otro workout para los récords: los resu
 la huella de sus rondas (`variant`) y solo se comparan entre iguales. Sin `variant`, son las de
 fábrica (`FACTORY_SIGNATURES`). Deshacer la edición devuelve los récords de antes.
 
+## Un tiempo sin rondas
+
+«18:00» cuenta como el workout completo, con las rondas que manda: en uno de 5, gana a «5R · 20:00» y
+pierde con «5R · 17:00». Es solo cómo se lee (`completeRounds`,
+[`js/workout-records.js`](../js/workout-records.js)); lo guardado no cambia. Donde no hay un número
+fijo de rondas (AMRAP, EMOM, tabata, intervalos, «máximas rondas») o el plan usa el mismo nombre con
+rondas distintas, no se supone ninguna. Parar el cronómetro en la primera ronda escribe «0R · 2:00»,
+que no compite. Límites: antes escribía «2:00» a secas y esos no se distinguen de uno completo; y un
+circuito (`rounds`) no guarda versión, así que se lee con las rondas que tiene hoy.
+
 ## Lo que no entra
 
 - **Triton**: retirado. Solo se encuentran totales, no las rondas. El circuito que Areté llamaba así

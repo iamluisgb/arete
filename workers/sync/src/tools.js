@@ -95,7 +95,7 @@ const EXTRA_READ = [
   },
 ];
 
-const SET = { type: 'object', properties: { kg: { type: ['number', 'string'], description: 'Carga en kg (vacío o 0 si es sin peso)' }, reps: { type: ['number', 'string'], description: 'Repeticiones, o un tiempo como "45s" en un aguante. En un workout contra el reloj, una sola serie con las rondas y el tiempo: "5R · 18:32"' } } };
+const SET = { type: 'object', properties: { kg: { type: ['number', 'string'], description: 'Carga en kg (vacío o 0 si es sin peso)' }, reps: { type: ['number', 'string'], description: 'Repeticiones, o un tiempo como "45s" en un aguante. En un workout contra el reloj, una sola serie con las rondas y el tiempo: "5R · 18:32". Un tiempo sin rondas ("18:32") cuenta como el workout completo: si no lo acabó, pon las que hizo' } } };
 export const WRITE_TOOLS = [
   {
     name: 'log_workout',
@@ -284,7 +284,7 @@ function progContext(db) {
   const runProg = getRunningProgramList().find((p) => p.id === db.runningProgram);
   return {
     name: active?.name, phaseName: phase?.name, sessionNames,
-    plannedPerWeek: sessionNames.length,
+    plannedPerWeek: sessionNames.length, programs: getPrograms(),
     runProgramName: runProg?.name, runWeek: runProg ? db.runningWeek : 0,
   };
 }

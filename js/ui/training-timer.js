@@ -449,9 +449,8 @@ export function stopExTimer(completed) {
       const t = activeExTimer.config.type;
       if (t === 'hiit-rounds' && totalElapsed > 5) {
         const roundsDone = Math.max(0, (activeExTimer.hiitCurrentRound || 1) - 1);
-        input.value = roundsDone > 0
-          ? `${roundsDone}R · ${exFmtTime(totalElapsed)}`
-          : exFmtTime(totalElapsed);
+        // Con «0R» incluido: un tiempo sin rondas se lee como el workout completo.
+        input.value = `${roundsDone}R · ${exFmtTime(totalElapsed)}`;
         input.classList.add('partial');
       } else if (t === 'stopwatch' && !input.value && totalElapsed > 5) {
         input.value = exFmtTime(totalElapsed);

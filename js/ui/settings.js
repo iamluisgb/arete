@@ -87,7 +87,7 @@ function renderRecords(db, prog) {
   });
   // Un workout contra el reloj se compara como en su ficha: a igualdad de rondas, menos tiempo.
   for (const [name, rec] of Object.entries(records)) {
-    const best = rec.timed && bestTimeResult(db, name, { workouts, isOther });
+    const best = rec.timed && bestTimeResult(db, name, { workouts, isOther, programs: getPrograms() });
     if (best) { rec.bestResult = best.bestStr; rec.resDate = best.date; }
   }
   const p = document.getElementById('rmPanel');

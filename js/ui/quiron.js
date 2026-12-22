@@ -278,7 +278,7 @@ function progContext(db) {
   const runProg = getRunningProgramList().find(p => p.id === db.runningProgram);
   return {
     name: active?.name, phaseName: phase?.name, sessionNames,
-    plannedPerWeek: sessionNames.length,
+    plannedPerWeek: sessionNames.length, programs: getPrograms(),
     runProgramName: runProg?.name, runWeek: runProg ? db.runningWeek : 0,
   };
 }

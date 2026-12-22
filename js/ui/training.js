@@ -2,7 +2,7 @@ import { saveDB, getSaveRevision } from '../data.js';
 import { ROMAN } from '../constants.js';
 import { getPrograms, getActiveProgram, getAllPhases, currentSessionOf, sameProgram } from '../programs.js';
 import { otherVersionFilter, workoutVersion, workoutVariant } from '../workout-versions.js';
-import { bestTimeResult, isBetterTime, parseTimeResult } from '../workout-records.js';
+import { bestTimeResult, completeRounds, isBetterTime, parseTimeResult } from '../workout-records.js';
 import { listCustomSessions, getCustomSession, isSessionRef, refToId, sessionRef, touchCustomSession } from '../sessions.js';
 import { esc, formatDateShort, phaseChipLabel } from '../utils.js';
 import { toast } from './toast.js';
@@ -597,7 +597,7 @@ function renderResultCard(ex, i, prevEx, shouldPrefill, exType, db) {
       return `<div class="round-item"><span class="ri-name">${esc(e.name)}</span><span class="ri-reps">${repsLabel}</span></div>`;
     }).join('');
     const prevRaw = prevEx?.sets[0]?.reps || '';
-    const hiitBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, bestTimeOf(db, ex), true) : '';
+    const hiitBadge = prevRaw && db ? _timeBadgeHtml(db, ex, prevEx) : '';
     const hiitPi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${hiitBadge}</div>` : '';
     return `<div class="ex-card">
       <div class="ex-mode-badge hiit">HIIT</div>
@@ -668,7 +668,7 @@ function renderWorkoutCard(ex, i, prevEx, shouldPrefill, db) {
   const cp = pv ? ' prefilled' : '';
   const prevRaw = prevEx?.sets[0]?.reps || '';
   const nRounds = (ex.rounds || []).length;
-  const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, bestTimeOf(db, ex), true) : '';
+  const bestBadge = prevRaw && db ? _timeBadgeHtml(db, ex, prevEx) : '';
   const pi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${bestBadge}</div>` : '';
   const roundsHtml = (ex.rounds || []).map((r, ri) => {
     const exItems = (r.exercises || []).map(e => {
@@ -883,26 +883,26 @@ function bestTimeOf(db, ex) {
   return r && r.count >= 2 ? r : null;
 }
 
-function _prevBadgeHtml(prevStr, bestResult, isTime) {
+/** Insignia del tiempo anterior: si es el récord o cuál es. Se lee igual que el récord, con sus rondas. */
+function _timeBadgeHtml(db, ex, prevEx) {
+  const r = bestTimeOf(db, ex);
+  const w = db.workouts.find(x => x.exercises?.includes(prevEx));
+  const prev = r && parseTimeResult(prevEx.sets[0]?.reps, completeRounds(db, w, prevEx, { def: ex }));
+  if (!prev) return '';
+  if (!isBetterTime(r.best, prev)) return `<span class="prev-badge prev-badge--record">★ tu récord</span>`;
+  return `<span class="prev-badge">★ récord: ${esc(r.bestStr)}${r.date ? ` · ${formatDateShort(r.date)}` : ''}</span>`;
+}
+
+function _prevBadgeHtml(prevStr, bestResult) {
   if (!bestResult) return '';
-  if (isTime) {
-    const prev = parseTimeResult(prevStr);
-    const best = bestResult.best;
-    if (!prev) return '';
-    const isRecord = !isBetterTime(best, prev);
-    const dateStr = bestResult.date ? formatDateShort(bestResult.date) : '';
-    if (isRecord) return `<span class="prev-badge prev-badge--record">★ tu récord</span>`;
-    return `<span class="prev-badge">★ récord: ${bestResult.bestStr}${dateStr ? ` · ${dateStr}` : ''}</span>`;
-  } else {
-    const prevMax = (prevStr || '').split('·').reduce((m, p) => {
-      const r = parseInt((p.match(/×(\d+)/) || [])[1]) || 0;
-      return Math.max(m, r);
-    }, 0);
-    const { best, date } = bestResult;
-    const dateStr = date ? formatDateShort(date) : '';
-    if (prevMax >= best) return `<span class="prev-badge prev-badge--record">★ tu récord</span>`;
-    return `<span class="prev-badge">★ récord: ${best} reps${dateStr ? ` · ${dateStr}` : ''}</span>`;
-  }
+  const prevMax = (prevStr || '').split('·').reduce((m, p) => {
+    const r = parseInt((p.match(/×(\d+)/) || [])[1]) || 0;
+    return Math.max(m, r);
+  }, 0);
+  const { best, date } = bestResult;
+  const dateStr = date ? formatDateShort(date) : '';
+  if (prevMax >= best) return `<span class="prev-badge prev-badge--record">★ tu récord</span>`;
+  return `<span class="prev-badge">★ récord: ${best} reps${dateStr ? ` · ${dateStr}` : ''}</span>`;
 }
 
 /** Pre-fill the training form for editing an existing workout */
