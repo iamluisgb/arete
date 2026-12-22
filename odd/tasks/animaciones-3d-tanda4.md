@@ -1,7 +1,7 @@
 # Areté: animaciones 3D de ejercicios — tanda 4
 
-**Estado: lista en la rama `ejercicios-3d-tanda-4`, pendiente de revisión de Luis.** 21 animaciones
-nuevas (de 30 a 51), elegidas por cuántas veces salen en los planes y porque los patrones que ya
+**Estado: lista en la rama `ejercicios-3d-tanda-4`, pendiente de revisión de Luis.** 34 animaciones
+nuevas (de 30 a 64), elegidas por cuántas veces salen en los planes y porque los patrones que ya
 funcionaban las cubren.
 
 | Patrón | Ejercicios |
@@ -19,15 +19,19 @@ funcionaban las cubren.
   del pie, palma) y se interpola con una cúbica monótona: así un pie apoyado ni patina ni se hunde.
   Si una rodilla rozaría el suelo al pasar, se abre hacia fuera lo justo.
 - **`pose.curl` es la única flexión de columna**, y solo la usan sit-up y crunch.
-- **`view.narrow`** aleja la cámara solo en vertical. Sin él, a 390 px se cortaban la plancha y las
+- **El encuadre es automático** (`figure.extent` + `setCam`). A 390 px se cortaban la plancha y las
   flexiones con rodillas, que ya estaban en producción.
-- **Comprobado** en las 51: agarre < 5 mm, choques < 1 cm, articulaciones en límites, y ningún hueso
-  fuera del encuadre móvil.
+- **Los 13 últimos son solo datos** (`moves.js`): clean, snatch (desde swing y desde el suelo), high
+  pull, clean y press, windmill, turco, renegade row, plancha lateral, zancada lateral, press en el
+  suelo, flexión con palmada y zancada con salto. Cómo se añaden: `docs/ANIM3D.md`.
+- **Comprobado** en las 64 con `npm run anim3d -- check`: agarre ≤ 5 mm, choques ≤ 1 cm y
+  articulaciones en límites.
 
 ## Fuera, y por qué
 
 - «Push Press»: con barra en un plan y con pesa rusa en otro; mismo nombre, dos ejercicios.
 - «Zancadas caminando»: avanza en cada paso; la animación vuelve al sitio.
 - «Sentadilla 1 pierna»: no está claro si es pistol o búlgara.
-- Clean, snatch, turco, windmill, renegade row, plancha lateral: piden patrones nuevos (giro del
-  tronco, cambio de agarre). Siguiente tanda.
+- «Clean» y «Clean & Push Press»: con barra y con pesa rusa según el plan.
+- Con barra, clean y push press: el motor lleva pesas rusas, todavía no la barra.
+- «Around the World» y «Desplante en Ocho»: la pesa cambia de mano, que el motor aún no hace.

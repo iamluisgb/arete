@@ -40,7 +40,7 @@ export function lunge(o = {}) {
 /** Sentadilla búlgara: el empeine de atrás sobre un banco. Los pies no se mueven. */
 export function bulgarian(o = {}) {
   const h = o.bench ?? 0.4, front = v2(0.2, M.ankleH);
-  const Ar = v2(-0.62, h + 0.09), toe = v2(-0.76, h + 0.05);
+  const Ar = v2(-0.62, h + 0.096), toe = v2(-0.76, h + 0.066);
   const props = [bench(-0.98, -0.1, { h, len: 0.62, width: 0.4 })];
   return s => {
     const p = sm(s);

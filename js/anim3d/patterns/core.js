@@ -16,7 +16,7 @@ const bentLegs = (H, footX = 0.42) => both((k, side) => {
 
 /** Puños junto a las sienes y codos abiertos: la cabeza no cuelga de las manos. */
 const temples = () => both((k, side) => ({
-  on: 'Head', off: new THREE.Vector3(0.01, 0.05, side * 0.2), pole: new THREE.Vector3(0.05, 0, side), rests: true,
+  on: 'Head', off: new THREE.Vector3(-0.01, 0.05, side * 0.235), pole: new THREE.Vector3(0.05, 0, side), rests: true,
 }));
 
 /**

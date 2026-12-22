@@ -38,12 +38,12 @@ describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
   it('sin animación, nada', () => {
     expect(anim3dId('Zancadas caminando')).toBeNull();   // avanza: no es la zancada en el sitio
     expect(anim3dId('Push Press')).toBeNull();           // con barra o con pesa rusa: ambiguo
-    expect(anim3dId('Plancha Lateral')).toBeNull();
+    expect(anim3dId('Clean')).toBeNull();                // con barra en un plan y con pesa rusa en otro
     expect(anim3dId('Fondos')).toBeNull();          // banco o paralelas: ambiguo
     expect(anim3dId('')).toBeNull();
   });
   it('cada animación del índice existe en el catálogo del motor', () => {
-    const src = readFileSync('js/anim3d/exercises.js', 'utf8');
+    const src = readFileSync('js/anim3d/exercises.js', 'utf8') + readFileSync('js/anim3d/moves.js', 'utf8');
     const ids = [...src.matchAll(/\{ id: '([^']+)'/g)].map(m => m[1]);
     expect(Object.keys(ANIM3D_NAMES).sort()).toEqual(ids.sort());
   });

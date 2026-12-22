@@ -82,7 +82,7 @@ export function kbRow(o = {}) {
       H, tr, legs, props: [kettlebell(handle, XAX, new THREE.Vector3(0, -1, 0))], track: handle,
       arms: {
         r: { grip: { point: handle, axis: XAX, forearm: new THREE.Vector3(-0.1 * s, 1, 0), back: new THREE.Vector3(0, 0, 1) }, pole: new THREE.Vector3(-1, 0.3 * s, 0.25) },
-        l: { wrist: legs.l.K.clone().add(new THREE.Vector3(-0.02, 0.17, -0.02)), pole: new THREE.Vector3(-0.3, 0, -1), rests: true },
+        l: { wrist: legs.l.K.clone().add(new THREE.Vector3(-0.015, 0.185, -0.02)), pole: new THREE.Vector3(-0.3, 0, -1), rests: true },
       },
     };
   };

@@ -42,7 +42,7 @@ export function burpee({ jump = true } = {}) {
 export function standup() {
   const x = 0.2;                                         // el conjunto, centrado en la sala
   const foot = { b: [0.058 + x, 0.015, 0.1], pitch: 0, knee: [1, 0.1, 0] };
-  const fwd = { p: [0.52, 0.06, 0.12], at: 'S', f: [1, 0, 0.001], d: [0, -1, 0], pole: [0, 0.1, 1] };
+  const fwd = { p: [0.5, 0.16, 0.24], at: 'S', f: [1, 0, 0.001], d: [0, -1, 0], pole: [0, 0.1, 1] };
   return flow([
     { s: 0, H: [-0.46 + x, 0.115], tr: -87, follow: 0, foot, hand: { p: [0.2, 0.5, -0.04], at: 'S', f: [0.4, 1, 0.001], d: [0, 0, -1], pole: [0.3, 0, 1] } },
     { s: 0.3, H: [-0.45 + x, 0.115], tr: 0, foot, hand: fwd },

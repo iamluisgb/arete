@@ -7,41 +7,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, rad, BAR_R, PLATE_R, KB } from './poses.js';
+import { trunkQuat } from './patterns/flow.js';
 
 const Z = new THREE.Vector3(0, 0, 1);
 const V = (p, z = 0) => new THREE.Vector3(p.x, p.y, z);
 
 // ── Materiales ───────────────────────────────────────────
-/** Mármol envejecido: marfil cálido con grano fino y manchas muy suaves. */
-function marbleTexture() {
-  const N = 1024;
-  const c = document.createElement('canvas');
-  c.width = c.height = N;
-  const g = c.getContext('2d');
-  g.fillStyle = '#e4d6bf';
-  g.fillRect(0, 0, N, N);
-  const rnd = seeded(3);
-  for (let i = 0; i < 220; i++) {
-    const x = rnd() * N, y = rnd() * N, r = 40 + rnd() * 160;
-    const grd = g.createRadialGradient(x, y, 0, x, y, r);
-    grd.addColorStop(0, rnd() < 0.55 ? 'rgba(190,160,120,.10)' : 'rgba(250,242,228,.12)');
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd;
-    g.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-  const img = g.getImageData(0, 0, N, N);
-  for (let i = 0; i < img.data.length; i += 4) {
-    const n = (rnd() - 0.5) * 14;
-    img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n * 0.9;
-  }
-  g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.flipY = false;
-  return t;
-}
-
 /** Generador pseudoaleatorio con semilla: la misma estatua en cada carga. */
 function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -64,12 +35,18 @@ function hideUnderShorts(m) {
 
 /** Tela mate; el bajo y la cintura se recortan por la altura en reposo, así el corte sale recto. */
 function clothMaterial(params) {
-  const m = new THREE.MeshStandardMaterial({ ...params, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ ...params, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x8a7a6a), side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
     sh.vertexShader = 'attribute float restY;\nvarying float vRestY;\n' + sh.vertexShader
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestY = restY;');
     sh.fragmentShader = 'varying float vRestY;\n' + sh.fragmentShader
-      .replace('void main() {', `void main() {\n  if (vRestY < ${HEM_Y.toFixed(3)} || vRestY > ${WAIST_Y.toFixed(3)}) discard;`);
+      .replace('void main() {', `void main() {\n  if (vRestY < ${HEM_Y.toFixed(3)} || vRestY > ${WAIST_Y.toFixed(3)}) discard;`)
+      // Cinturilla y dobladillo, y un tejido fino que rompe el plano liso.
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float band = smoothstep(${(WAIST_Y - 0.034).toFixed(3)}, ${(WAIST_Y - 0.031).toFixed(3)}, vRestY);
+  float hem = 1.0 - smoothstep(${(HEM_Y + 0.016).toFixed(3)}, ${(HEM_Y + 0.019).toFixed(3)}, vRestY);
+  float seam = smoothstep(0.0026, 0.0008, min(abs(vRestY - ${(WAIST_Y - 0.0325).toFixed(4)}), abs(vRestY - ${(HEM_Y + 0.0175).toFixed(4)})));
+  diffuseColor.rgb *= (1.0 + 0.5 * band + 0.12 * hem) * (1.0 - 0.55 * seam) * (0.94 + 0.12 * step(0.5, fract(vRestY * 420.0)) * band);`);
   };
   m.customProgramCacheKey = () => 'cloth';
   return m;
@@ -79,9 +56,9 @@ function clothMaterial(params) {
 // El modelo viene con cuerpo de superhéroe. El canon clásico es más contenido:
 // cada vértice se acerca al eje de sus huesos según cuánto sobra en esa zona.
 const SLIM = {
-  clavicle: 0.68, upperarm: 0.78, lowerarm: 0.87,
-  neck_01: 0.74, spine_03: 0.85, spine_02: 0.9, spine_01: 0.96,
-  thigh: 0.91, calf: 0.93,
+  clavicle: 0.84, upperarm: 0.91, lowerarm: 0.92,
+  neck_01: 0.84, spine_03: 0.94, spine_02: 0.94, spine_01: 0.96,
+  thigh: 0.96, calf: 0.97,
 };
 const SLIM_CHILD = {
   clavicle: 'upperarm', upperarm: 'lowerarm', lowerarm: 'hand',
@@ -159,30 +136,37 @@ export async function createFigure(scene, base = 'model/') {
   hair.applyMatrix4(new THREE.Matrix4().copy(B.Head.matrixWorld).invert().multiply(model.matrixWorld));
   const caps = [];
   hair.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; caps.push(o); } });
-  for (const cap of caps) cap.add(sculptCurls(cap));
+  for (const cap of caps) { cap.add(sculptCurls(cap)); shade(cap.geometry, 0.55); }
+  model.traverse(o => { if (o.isMesh && o !== body) shade(o.geometry, 1); });
   B.Head.add(hair);
 
-  // ── Proporciones ──
+  // ── Más malla y proporciones ──
+  refine(body);
   sculptClassic(body);
 
   // ── Pantalones ──
-  const marbleMap = marbleTexture();
   const clothMats = {
-    marble: clothMaterial({ color: 0x34302d, roughness: 0.92, metalness: 0 }),
+    marble: clothMaterial({ color: 0x3d3733, roughness: 0.88, metalness: 0 }),
     bronze: clothMaterial({ color: 0x241e1a, roughness: 0.8, metalness: 0.1 }),
   };
   makeShorts();
   setBuild('classic');
 
+  // La textura horneada (tools/bake-anim3d-texture.py) trae veta, oclusión y
+  // pátina de los surcos; el bronce la usa como pátina: lo hundido, oscuro.
+  const marbleMap = body.material.map;
+  marbleMap.anisotropy = 8;
+  const skin = o => hideUnderShorts(new THREE.MeshPhysicalMaterial({ normalMap, ...o }));
+  const plain = o => new THREE.MeshPhysicalMaterial(o);      // rizos y ojos: no usan el mapa del cuerpo
+  const MARBLE = { color: 0xf6e8d2, roughness: 0.5, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.25, sheenColor: new THREE.Color(0xffe9d0), sheenRoughness: 0.7 };
+  const BRONZE = { color: 0x9a6638, roughness: 0.4, metalness: 0.9, clearcoat: 0.15, clearcoatRoughness: 0.6 };
   const finishMats = {
-    marble: hideUnderShorts(new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, map: marbleMap, normalMap, normalScale: new THREE.Vector2(1.25, 1.25),
-      roughness: 0.66, metalness: 0, sheen: 0.35, sheenColor: new THREE.Color(0xfff0dc), sheenRoughness: 0.8,
-    })),
-    bronze: hideUnderShorts(new THREE.MeshPhysicalMaterial({
-      color: 0x8a5a33, normalMap, normalScale: new THREE.Vector2(1.2, 1.2),
-      roughness: 0.42, metalness: 0.9, clearcoat: 0.15, clearcoatRoughness: 0.6,
-    })),
+    marble: skin({ ...MARBLE, map: marbleMap, normalScale: new THREE.Vector2(1.1, 1.1) }),
+    bronze: skin({ ...BRONZE, map: marbleMap, normalScale: new THREE.Vector2(1.1, 1.1) }),
+  };
+  const plainMats = {
+    marble: plain({ ...MARBLE, color: 0xdccdb6, vertexColors: true }),
+    bronze: plain({ ...BRONZE, color: 0x8a5a33, vertexColors: true }),
   };
   setFinish('marble');
   // La mano abierta, antes de cerrar el puño: la usan los apoyos (flexiones,
@@ -204,6 +188,11 @@ export async function createFigure(scene, base = 'model/') {
     palm[k] = { dir, toPalm, point: knuck.multiplyScalar(0.55).addScaledVector(toPalm, 0.02) };
   }
   M.gripOff = fist.l.center.length();
+
+  /** Tono uniforme por vértice (el casquete bajo los rizos va en sombra). */
+  function shade(g, v) {
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(v), 3));
+  }
 
   function sculptCurls(capMesh) {
     const rnd = seeded(7);
@@ -249,13 +238,64 @@ export async function createFigure(scene, base = 'model/') {
       const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, rnd() * Math.PI * 2));
       const q = new THREE.Quaternion().setFromUnitVectors(Z, nn).multiply(tilt);
       geo.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(nn, 0.0035), q, new THREE.Vector3(1, 1, 1)));
-      return geo.toNonIndexed();
+      // Cada rizo, claro por fuera y oscuro donde nace.
+      const flat = geo.toNonIndexed(), gp = flat.attributes.position, tone = new Float32Array(gp.count * 3);
+      for (let i = 0; i < gp.count; i++) {
+        const h = new THREE.Vector3().fromBufferAttribute(gp, i).sub(p).dot(nn);
+        tone.fill(THREE.MathUtils.clamp(0.62 + h * 38, 0.45, 1.04), i * 3, i * 3 + 3);
+      }
+      flat.setAttribute('color', new THREE.BufferAttribute(tone, 3));
+      return flat;
     });
     const merged = mergeGeometries(parts);
     merged.computeVertexNormals();
     const curls = new THREE.Mesh(merged, capMesh.material);
     curls.castShadow = true; curls.receiveShadow = true;
     return curls;
+  }
+
+  /**
+   * Una subdivisión de la piel: cada triángulo, en cuatro. El punto medio de
+   * cada arista no va en la recta sino hacia la superficie curva que dicen las
+   * normales (teselado de Phong): el contorno deja de verse a facetas.
+   */
+  function refine(mesh) {
+    const g = mesh.geometry, idx = g.index, src = g.attributes, n0 = src.position.count, edge = new Map(), ends = [];
+    const mid = (a, b) => {
+      const k = a < b ? a * n0 + b : b * n0 + a;
+      let m = edge.get(k);
+      if (m === undefined) { m = n0 + ends.length; edge.set(k, m); ends.push([a, b]); }
+      return m;
+    };
+    const tri = [];
+    for (let i = 0; i < idx.count; i += 3) {
+      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      tri.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+    }
+    const n = n0 + ends.length, out = new THREE.BufferGeometry();
+    const P = new THREE.Vector3(), Q = new THREE.Vector3(), Np = new THREE.Vector3(), Nq = new THREE.Vector3();
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let i = 0; i < n0; i++) {
+      P.fromBufferAttribute(src.position, i).toArray(pos, i * 3); Np.fromBufferAttribute(src.normal, i).toArray(nor, i * 3);
+      uv[i * 2] = src.uv.getX(i); uv[i * 2 + 1] = src.uv.getY(i);
+      for (let k = 0; k < 4; k++) { si[i * 4 + k] = src.skinIndex.getComponent(i, k); sw[i * 4 + k] = src.skinWeight.getComponent(i, k); }
+    }
+    ends.forEach(([a, b], e) => {
+      const i = n0 + e;
+      P.fromArray(pos, a * 3); Q.fromArray(pos, b * 3); Np.fromArray(nor, a * 3); Nq.fromArray(nor, b * 3);
+      const m = P.clone().add(Q).multiplyScalar(0.5);
+      const da = P.sub(m).dot(Np), db = Q.sub(m).dot(Nq);
+      Np.clone().multiplyScalar(da).addScaledVector(Nq, db).multiplyScalar(0.36).add(m).toArray(pos, i * 3);
+      Np.add(Nq).normalize().toArray(nor, i * 3);
+      uv[i * 2] = (uv[a * 2] + uv[b * 2]) / 2; uv[i * 2 + 1] = (uv[a * 2 + 1] + uv[b * 2 + 1]) / 2;
+      const w = new Map();                                 // pesos: la media de los dos extremos, los cuatro mayores
+      for (const v of [a, b]) for (let k = 0; k < 4; k++) if (sw[v * 4 + k]) w.set(si[v * 4 + k], (w.get(si[v * 4 + k]) || 0) + sw[v * 4 + k]);
+      const top = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((t, x) => t + x[1], 0);
+      top.forEach(([bone, x], k) => { si[i * 4 + k] = bone; sw[i * 4 + k] = x / sum; });
+    });
+    for (const [name, a, k] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['skinIndex', si, 4], ['skinWeight', sw, 4]]) out.setAttribute(name, new THREE.BufferAttribute(a, k));
+    out.setIndex(tri);
+    mesh.geometry = out;
   }
 
   function sculptClassic(mesh) {
@@ -342,7 +382,7 @@ export async function createFigure(scene, base = 'model/') {
   }
 
   function setFinish(name) {
-    model.traverse(o => { if (o.isMesh) o.material = o.userData.cloth ? clothMats[name] : finishMats[name]; });
+    model.traverse(o => { if (o.isMesh) o.material = o.userData.cloth ? clothMats[name] : o === body ? finishMats[name] : plainMats[name]; });
   }
 
   function knuckleAxis(k) { return wp('index_01_' + k).sub(wp('pinky_01_' + k)).normalize(); }
@@ -428,15 +468,26 @@ export async function createFigure(scene, base = 'model/') {
     model.updateMatrixWorld(true);
 
     // Pelvis y tronco en bloque.
-    rotateWorld(B.pelvis, new THREE.Quaternion().setFromAxisAngle(Z, -pose.tr));
+    rotateWorld(B.pelvis, trunkQuat(pose.tr, pose.yaw, pose.lean));
     const hipMid = wp('thigh_l').add(wp('thigh_r')).multiplyScalar(0.5);
     const pelvisW = wp('pelvis');
     B.pelvis.position.copy(B.pelvis.parent.worldToLocal(V(pose.H, pose.hipZ || 0).add(pelvisW.sub(hipMid))));
     model.updateMatrixWorld(true);
     // Columna: la única flexión de tronco que se permite, y solo donde es el
     // ejercicio (abdominales). `curl` radianes repartidos entre tres vértebras.
+    // Giro del pecho sobre la cadera, repartido entre las tres vértebras y sobre el eje de la espalda.
+    const spineUp = new THREE.Vector3(0, 1, 0).applyQuaternion(trunkQuat(pose.tr, pose.yaw, pose.lean));
+    if (pose.twist) for (const n of ['spine_01', 'spine_02', 'spine_03']) rotateWorld(B[n], new THREE.Quaternion().setFromAxisAngle(spineUp, -pose.twist / 3));
     if (pose.curl) for (const n of ['spine_01', 'spine_02', 'spine_03']) rotateWorld(B[n], new THREE.Quaternion().setFromAxisAngle(Z, -pose.curl / 3));
     rotateWorld(B.neck_01, new THREE.Quaternion().setFromAxisAngle(Z, pose.tr * (pose.headFollow ?? 0.45) + (pose.neck || 0)));   // pose.neck: la cabeza se echa atrás para dejar pasar la barra; pose.headFollow: cuánto se endereza la cabeza hacia la vertical (0,45 de pie; 0 tumbado o en plancha, en línea con el tronco)
+
+    if (pose.yaw || pose.lean) {
+      // Con la pelvis girada, enderezar la cabeza es llevarla hacia la vertical, no girar en el plano de perfil.
+      rotateWorld(B.neck_01, new THREE.Quaternion().setFromAxisAngle(Z, -pose.tr * (pose.headFollow ?? 0.45)));
+      const axis = spineUp.clone().cross(new THREE.Vector3(0, 1, 0)), ang = spineUp.angleTo(new THREE.Vector3(0, 1, 0));
+      if (axis.lengthSq() > 1e-6) rotateWorld(B.neck_01, new THREE.Quaternion().setFromAxisAngle(axis.normalize(), ang * (pose.headFollow ?? 0.45)));
+    }
+    if (pose.headTurn) rotateWorld(B.neck_01, new THREE.Quaternion().setFromAxisAngle(spineUp, -pose.headTurn));
 
     // Piernas.
     for (const k of ['l', 'r']) {
@@ -447,7 +498,7 @@ export async function createFigure(scene, base = 'model/') {
       // Talón arriba con la bola en el suelo: los dedos se quedan planos, no se clavan.
       if (leg.toeFlat) {
         const ball = B['ball_' + k], cur = ball.getWorldQuaternion(new THREE.Quaternion());
-        const flat = cur.clone().slerp(toeRest[k], leg.toeFlat);
+        const flat = cur.clone().slerp(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -(leg.toeYaw || 0)).multiply(toeRest[k]), leg.toeFlat);
         rotateWorld(ball, flat.multiply(cur.invert()));
       }
     }
@@ -496,6 +547,12 @@ export async function createFigure(scene, base = 'model/') {
       if (arm.grip) {
         const up = wp('neck_01').sub(wp('pelvis')).normalize();
         ({ q, wrist, elbow } = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead));
+        // Bloqueo: el implemento se aleja del hombro real hasta estirar el codo.
+        if (arm.grip.straight > 0) for (let i = 0; i < 2; i++) {
+          const dir = arm.grip.point.clone().sub(sh).normalize();
+          arm.grip.point.addScaledVector(dir, (M.upper + M.fore - 0.006 - wrist.distanceTo(sh)) * arm.grip.straight);
+          ({ q, wrist, elbow } = fistQuat(k, arm.grip, sh, arm.pole, up, pose.overhead));
+        }
       } else if (arm.palm) {
         // Mano abierta apoyada: la palma sobre `point`, mirando hacia `down`
         // (hacia la superficie), los dedos hacia `fingers`.
@@ -505,7 +562,11 @@ export async function createFigure(scene, base = 'model/') {
         wrist = arm.palm.point.clone().sub(P.point.clone().applyQuaternion(q));
         elbow = twoBone(sh, wrist, M.upper, M.fore, arm.pole);
         for (const [b, oq] of openQ[k]) b.quaternion.copy(oq);
-      } else elbow = twoBone(sh, wrist, M.upper, M.fore, pole);
+      } else {
+        elbow = twoBone(sh, wrist, M.upper, M.fore, pole);
+        // Mano libre: relajada, a medio cerrar. Un puño vacío parecía un pulgar arriba.
+        for (const [b, oq] of openQ[k]) b.quaternion.slerp(oq, 0.68);
+      }
       aim(B['upperarm_' + k], B['lowerarm_' + k], elbow);
       aim(B['lowerarm_' + k], B['hand_' + k], wrist);
       if (q) {
@@ -515,6 +576,12 @@ export async function createFigure(scene, base = 'model/') {
         const ref = arm.grip ? fist[k].center : palm[k].point;
         const c = ref.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())).add(wp('hand_' + k));
         // En el aire (`free`) la mano no toca nada: el punto solo dice hacia dónde va el brazo.
+        // Apoyada, los dedos se estiran sobre la superficie en vez de clavarse en ella.
+        if (arm.palm && !arm.palm.free) for (const f of FINGERS) for (const [a, b] of [['01', '02'], ['02', '03'], ['03', '04_leaf']]) {
+          const from = wp(`${f}_${a}_${k}`), dir = wp(`${f}_${b}_${k}`).sub(from);
+          const into = dir.dot(arm.palm.down);
+          if (into > 0) aim(B[`${f}_${a}_${k}`], B[`${f}_${b}_${k}`], from.add(dir.addScaledVector(arm.palm.down, -into * 0.85)));
+        }
         if (!arm.palm?.free) err[k] = c.distanceTo((arm.grip || arm.palm).point);
       }
     }
@@ -575,7 +642,7 @@ export async function createFigure(scene, base = 'model/') {
     body.updateMatrixWorld(true);
     const pos = body.geometry.attributes.position, out = [];
     const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i += 2) {
+    for (let i = 0; i < pos.count; i += 7) {
       v.fromBufferAttribute(pos, i);
       body.applyBoneTransform(i, v);
       out.push([i, v.clone().applyMatrix4(body.matrixWorld)]);
@@ -681,5 +748,19 @@ export async function createFigure(scene, base = 'model/') {
     return worst;
   }
 
-  return { model, bones: B, apply, setFinish, setBuild, collisions, joints, jointCheck };
+  /** Puntos por los que pasa el movimiento (huesos, coronilla y pesas): para encuadrarlo entero. */
+  function extent(poseAt, n = 8) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const pose = poseAt(i / n);
+      apply(pose);
+      for (const [name, b] of Object.entries(B)) if (name !== 'root') pts.push(b.getWorldPosition(new THREE.Vector3()));
+      const head = wp('Head');
+      pts.push(head.clone().addScaledVector(head.clone().sub(wp('neck_01')).normalize(), 0.2));
+      for (const p of pose.props || []) if (p.kind === 'kettlebell') pts.push(p.handle.clone().addScaledVector(p.down, KB.handle + KB.r));
+    }
+    return pts;
+  }
+
+  return { model, bones: B, apply, extent, setFinish, setBuild, collisions, joints, jointCheck };
 }
