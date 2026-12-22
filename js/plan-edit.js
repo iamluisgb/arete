@@ -15,7 +15,7 @@
 //    id de fábrica sigan contando (programs.js · sameProgram).
 
 import { validateProgram, programPhaseKeys, getProgramById, isBuiltinProgram } from './programs.js';
-import { unknownExercises, VALID_RUN_MODES } from './sessions.js';
+import { unknownExercises, leafExercises, VALID_RUN_MODES } from './sessions.js';
 import { getScheduleConfig, PLAN_STRENGTH, PLAN_RUNNING } from './schedule-config.js';
 import { upsertGoal, removeGoal, validateGoal, GOAL_TYPES } from './goals.js';
 import { markDeleted } from './data.js';
@@ -34,18 +34,16 @@ const REVISIONS_MAX = 10;
 const DIA = 864e5;
 const DIAS = ['', 'L', 'M', 'X', 'J', 'V', 'S', 'D'];
 const LANE_ES = { strength: 'Fuerza', running: 'Carrera' };
-const META = new Set(['_meta', '_customId', '_forkedFrom', '_revisions', 'uid', 'updatedAt']);
 
 const clone = o => (o == null ? o : JSON.parse(JSON.stringify(o)));
 const laneOf = program => (program?._meta?.sport === 'running' ? 'running' : 'strength');
 const phaseLabel = (lane, k) => (lane === 'running' ? `Semana ${k}` : `Fase ${k}`);
-const phaseKeys = p => programPhaseKeys(p).filter(k => !META.has(k));
+const phaseKeys = programPhaseKeys;
 
 /** El contenido de un programa sin metadatos de sync ni versiones. */
 export function programContent(p) {
   if (!p) return null;
-  const { _customId, _forkedFrom, _revisions, uid, updatedAt, ...content } = p;
-  return clone(content);
+  return clone(Object.fromEntries(['_meta', ...phaseKeys(p)].map(k => [k, p[k]])));
 }
 
 /** Los ids activos de los dos carriles y sus días. */
@@ -68,7 +66,7 @@ const fmtDays = days => (days || []).map(d => DIAS[d]).join('·') || 'ninguno';
 
 const allNames = p => {
   const out = new Set();
-  for (const k of phaseKeys(p || {})) for (const exs of Object.values(p[k]?.sessions || {})) for (const ex of exs || []) if (ex?.name) out.add(ex.name);
+  for (const k of phaseKeys(p || {})) for (const exs of Object.values(p[k]?.sessions || {})) for (const ex of leafExercises(exs)) if (ex?.name) out.add(ex.name);
   return out;
 };
 
@@ -100,7 +98,7 @@ export function validateLane(program, lane, { antes = null } = {}) {
         continue;
       }
       if (exs.some(ex => VALID_RUN_MODES.has(ex.mode))) return `${donde}: los tramos de carrera van en el plan de carrera`;
-      const nuevos = unknownExercises(exs.filter(ex => !conocidos.has(ex.name)));
+      const nuevos = unknownExercises(leafExercises(exs).filter(ex => !conocidos.has(ex.name)));
       if (nuevos.length) return `${donde}: ${nuevos.map(n => `«${n}»`).join(', ')} no está en el catálogo (búscalo con find_exercises y usa el nombre exacto)`;
     }
   }

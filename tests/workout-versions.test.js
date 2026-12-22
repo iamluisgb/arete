@@ -2,7 +2,7 @@
 // récord, ni progreso, ni referencia. El historial no se toca.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CORRECTED_WORKOUTS, isOldVersionResult, workoutVersion } from '../js/workout-versions.js';
+import { CORRECTED_WORKOUTS, FACTORY_SIGNATURES, isOldVersionResult, roundsSignature, workoutVersion, workoutVariant } from '../js/workout-versions.js';
 
 const PLAN = JSON.parse(readFileSync('programs/freeletics.json', 'utf8'));
 const NOMBRES = Object.keys(CORRECTED_WORKOUTS);
@@ -55,6 +55,26 @@ describe('de qué versión es un resultado', () => {
       const w = { id: 1, date: '2026-01-01', exercises: [{ name, sets: [{ kg: '', reps: '3R · 12:00' }] }] };
       expect(viejo(w), name).toBe(false);
     }
+  });
+});
+
+describe('huella de los workouts de fábrica', () => {
+  const deFabrica = ['arete', 'freeletics', 'kettlebell'].flatMap(f => Object.values(JSON.parse(readFileSync(`programs/${f}.json`, 'utf8')))
+    .flatMap(fase => Object.values(fase.sessions || {}).flat()).filter(ex => ex.mode === 'workout'));
+
+  // Si falla: ha cambiado un workout de fábrica y sus tiempos guardados son de otro. Antes de
+  // actualizar la huella hay que decidir qué pasa con ellos (VERSION y CORRECTED_WORKOUTS).
+  it('la tabla es la de los planes', () => {
+    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, roundsSignature(ex)]))).toEqual(FACTORY_SIGNATURES);
+    for (const ex of deFabrica) expect(workoutVariant(ex), ex.name).toBeUndefined();
+  });
+
+  it('cambia con lo que se hace, no con cómo está escrito', () => {
+    const n = () => structuredClone(PLAN[1].sessions.Nemesis[0]);
+    const con = f => { const ex = n(); f(ex); return workoutVariant(ex); };
+    expect(con(ex => { ex.desc = 'Otra nota'; ex.rounds[0].name = 'Primera'; ex.rounds[0].exercises[0].reps = '50'; })).toBeUndefined();
+    for (const f of [ex => ex.rounds.pop(), ex => { ex.rest = '30s'; }, ex => { ex.rounds[0].exercises[0].reps = 40; }, ex => ex.rounds[0].exercises.reverse()]) expect(con(f)).toBeTruthy();
+    expect(workoutVariant({ name: 'Nemesis', sets: 3, reps: '5' })).toBeUndefined();
   });
 });
 

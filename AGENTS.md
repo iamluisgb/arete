@@ -232,6 +232,11 @@ tres sesiones al mismo peso. Dos fuentes de verdad para el mismo número es una 
   la historia: a las treinta sesiones ese número solo puede crecer y ya no dice nada.
 - **Un aguante cronometrado no es una serie de reps** (`2min`, `1min/lado`): se queda fuera de
   la gráfica y se enseña crudo en la tabla.
+- **El récord de un workout se calcula en un sitio** ([`js/workout-records.js`](js/workout-records.js)),
+  para la ficha y para Récords personales: más rondas y, a igualdad, menos tiempo. Solo entre
+  resultados de la misma versión ([`js/workout-versions.js`](js/workout-versions.js)): ni los de un
+  workout corregido ni los de uno editado con otras rondas. Cambiar un workout de fábrica rompe un
+  test a propósito: hay que decidir qué pasa con los tiempos guardados.
 
 ## Running: se importa, no se trackea
 

@@ -62,6 +62,14 @@ corrección (2026-12-19, 10:03 UTC), trae un tiempo y sus rondas son las de hoy.
 hecho después de esa fecha en un dispositivo sin actualizar, con las mismas rondas que el workout de
 hoy, no se distingue de uno bueno.
 
+## Editar un workout
+
+Quirón, el MCP y el importador aceptan `mode: "workout"`; `validateWorkoutRounds`
+([`js/sessions.js`](../js/sessions.js)) comprueba las rondas. Cambiar lo que se hace (ejercicios,
+cantidades o descansos) lo convierte en otro workout para los récords: los resultados se guardan con
+la huella de sus rondas (`variant`) y solo se comparan entre iguales. Sin `variant`, son las de
+fábrica (`FACTORY_SIGNATURES`). Deshacer la edición devuelve los récords de antes.
+
 ## Lo que no entra
 
 - **Triton**: retirado. Solo se encuentran totales, no las rondas. El circuito que Areté llamaba así

@@ -1,7 +1,7 @@
 import { formatDate, esc } from '../utils.js';
-import { getActiveProgram, getCustomPrograms, getPrograms } from '../programs.js';
+import { getActiveProgram, getCustomPrograms, getPrograms, sameProgram } from '../programs.js';
 import { formatRunDuration } from './running-helpers.js';
-import { isOldVersionResult } from '../workout-versions.js';
+import { otherVersionFilter } from '../workout-versions.js';
 import { bestTimeResult, isTimeTrial } from '../workout-records.js';
 import { getScheduleConfig, schedulePlan } from '../schedule.js';
 import { deloadEnabled, deloadShared } from '../plan.js';
@@ -66,11 +66,13 @@ function planExercise(name) {
 }
 
 function renderRecords(db, prog) {
-  const workouts = db.workouts.filter(w => (w.program || 'arete') === prog);
+  // Editar un plan de fábrica lo bifurca: los entrenos de antes siguen siendo suyos.
+  const workouts = db.workouts.filter(w => sameProgram(w.program || 'arete', prog));
+  const isOther = otherVersionFilter(db);
   const records = {};
   workouts.forEach(w => {
     w.exercises.forEach(ex => {
-      if (isOldVersionResult(w, ex)) return;
+      if (isOther(w, ex)) return;
       if (!records[ex.name]) records[ex.name] = { maxKg: 0, bestResult: '', bestNum: 0, kgDate: '', resDate: '', count: 0, timed: false };
       const rec = records[ex.name];
       rec.count++;
@@ -85,7 +87,7 @@ function renderRecords(db, prog) {
   });
   // Un workout contra el reloj se compara como en su ficha: a igualdad de rondas, menos tiempo.
   for (const [name, rec] of Object.entries(records)) {
-    const best = rec.timed && bestTimeResult(db, name, { workouts });
+    const best = rec.timed && bestTimeResult(db, name, { workouts, isOther });
     if (best) { rec.bestResult = best.bestStr; rec.resDate = best.date; }
   }
   const p = document.getElementById('rmPanel');

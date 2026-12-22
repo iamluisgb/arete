@@ -12,11 +12,19 @@
 
 import { saveDB, markDeleted } from './data.js';
 import { EXERCISE_MEDIA } from './exercise-media.js';
+import { resolveExercise } from './exercise-ontology.js';
 import { lookupMedia } from './ui/exercise-pict.js';
 
 // Mismos modos que acepta un plan (programs.js los valida con estos sets).
-export const VALID_MODES = new Set(['sets', 'result', 'interval', 'tabata', 'rounds', 'ladder', 'pyramid', 'amrap', 'emom', 'superset']);
+export const VALID_MODES = new Set(['sets', 'result', 'interval', 'tabata', 'rounds', 'ladder', 'pyramid', 'amrap', 'emom', 'superset', 'workout']);
 export const VALID_RUN_MODES = new Set(['run-steady', 'run-intervals']);
+
+const MAX_ROUNDS = 50;
+const MAX_STEPS = 30;
+// Lo que la ficha y el cronómetro saben leer: «90s», «2min», «1min 30s». «1:30» lo tomarían por 1 s.
+const DURATION = /^\d+\s*(s|min|h)(\s*\d+\s*s)?$/i;
+const isDuration = v => (typeof v === 'number' && v > 0) || DURATION.test(String(v ?? '').trim());
+const extraKeys = (o, ok) => Object.keys(o).filter(k => !ok.includes(k));
 
 const REF_PREFIX = 'cs:';
 const MAX_EXERCISES = 20;
@@ -41,6 +49,48 @@ export function listCustomSessions(db) {
 }
 
 /**
+ * Valida un `mode: "workout"`: rondas fijas contra el reloj, cada una con sus ejercicios. Un campo
+ * que la ficha no pinta se rechaza en vez de guardarse callado: quien edita creería que está puesto.
+ * Devuelve string de error o null.
+ */
+export function validateWorkoutRounds(ex) {
+  const forma = '{ "name", "mode": "workout", "rest"?, "desc"?, "rounds": [ { "name": "Ronda 1", "exercises": [ { "name": "Burpees", "reps": 10 } ] } ] }';
+  if (!Array.isArray(ex.rounds) || !ex.rounds.length) return `"rounds" tiene que ser la lista de rondas, no un número: ${forma}`;
+  if (ex.rounds.length > MAX_ROUNDS) return `tiene ${ex.rounds.length} rondas (máximo ${MAX_ROUNDS})`;
+  const sobra = ['sets', 'reps', 'exercises', 'kg', 'count', 'duration'].filter(k => ex[k] != null);
+  if (sobra.length) return `${sobra.join(', ')} no va en un workout: las cantidades van dentro de cada ronda. ${forma}`;
+  if (ex.rest != null && ex.rest !== '' && !isDuration(ex.rest)) return `el descanso entre rondas "${ex.rest}" no se entiende: usa "30s" o "2min"`;
+  for (const [i, r] of ex.rounds.entries()) {
+    const ronda = `ronda ${i + 1}`;
+    if (!Array.isArray(r?.exercises) || !r.exercises.some(e => e && !e.isRest)) return `la ${ronda} no tiene ejercicios`;
+    if (r.exercises.length > MAX_STEPS) return `la ${ronda} tiene ${r.exercises.length} pasos (máximo ${MAX_STEPS})`;
+    const deMas = extraKeys(r, ['name', 'exercises']);
+    if (deMas.length) return `la ${ronda} lleva ${deMas.join(', ')}, que no existe ahí: el descanso entre rondas es "rest" en el workout, o un paso { "name": "Descanso", "duration": "30s", "isRest": true }`;
+    for (const e of r.exercises) {
+      if (!e || !String(e.name || '').trim()) return `un ejercicio de la ${ronda} no tiene nombre`;
+      const donde = `"${e.name}" en la ${ronda}`;
+      const raro = extraKeys(e, ['name', 'reps', 'duration', 'perSide', 'isRest']);
+      if (raro.length) return `${donde} lleva ${raro.join(', ')}: solo caben name, reps (o una distancia, "400 m"), duration, perSide e isRest`;
+      if (e.duration != null && !isDuration(e.duration)) return `la duración "${e.duration}" de ${donde} no se entiende: usa "30s" o "2min"`;
+      if (e.isRest || /^descanso$/i.test(String(e.name).trim())) {
+        if (!e.isRest || e.duration == null) return `un descanso dentro de la ${ronda} es { "name": "Descanso", "duration": "30s", "isRest": true }`;
+        continue;
+      }
+      if (e.reps == null && e.duration == null) return `${donde} no dice cuánto: pon reps o duration`;
+      if (e.reps != null && !(typeof e.reps === 'number' ? e.reps > 0 : /^[1-9]/.test(String(e.reps).trim()))) return `las repeticiones "${e.reps}" de ${donde} no se entienden: usa un número o una distancia como "2×40 m"`;
+    }
+  }
+  return null;
+}
+
+/** Los ejercicios que se hacen de verdad: de un workout, los de sus rondas (el suyo es un nombre propio). */
+export function leafExercises(exercises) {
+  return (exercises || []).flatMap(ex => (ex?.mode === 'workout'
+    ? (Array.isArray(ex.rounds) ? ex.rounds : []).flatMap(r => (r?.exercises || []).filter(e => e && !e.isRest))
+    : [ex]));
+}
+
+/**
  * Valida la lista de ejercicios de UNA sesión (de una suelta o de una fase de un
  * plan). Devuelve string de error o null. Fuente única: programs.js la usa para
  * validar cada sesión de un plan.
@@ -54,6 +104,12 @@ export function validateSessionExercises(exercises, label = 'la sesión') {
     if (!ex || !ex.name) return `un ejercicio de ${label} no tiene nombre`;
     if (ex.mode && !VALID_MODES.has(ex.mode) && !VALID_RUN_MODES.has(ex.mode)) {
       return `modo "${ex.mode}" no válido en "${ex.name}"`;
+    }
+    if (ex.mode === 'workout') {
+      const err = validateWorkoutRounds(ex);
+      if (err) return `"${ex.name}" en ${label}: ${err}`;
+    } else if (Array.isArray(ex.rounds) && ex.rounds.some(r => r && typeof r === 'object')) {
+      return `"${ex.name}" en ${label} lleva rondas con ejercicios: eso es "mode": "workout" (o quita "rounds")`;
     }
   }
   return null;
@@ -76,11 +132,11 @@ export function catalogExerciseNames() {
   return Object.values(EXERCISE_MEDIA).map(e => e.alias[0]).filter(Boolean);
 }
 
-/** Ejercicios sin ilustración ni consejo: sin match la sesión se siente más pobre. */
+/** Ejercicios que no están en el catálogo. De un workout, los de sus rondas. */
 export function unknownExercises(exercises) {
-  return (exercises || [])
-    .filter(ex => ex && ex.name && ex.type !== 'hiit' && !lookupMedia(ex.name))
-    .map(ex => ex.name);
+  return [...new Set(leafExercises(exercises)
+    .filter(ex => ex && ex.name && ex.type !== 'hiit' && !lookupMedia(ex.name) && !resolveExercise(ex.name))
+    .map(ex => ex.name))];
 }
 
 /** Normaliza una sesión generada: recorta nombre y descarta claves vacías. */

@@ -71,10 +71,7 @@ export function getActiveProgram() { return activeProgram; }
 
 /** @returns {Object} Phases/sessions for the active program */
 export function getPrograms() {
-  const prog = ALL_PROGRAMS[activeProgram];
-  if (!prog) return {};
-  const { _meta, _customId, ...phases } = prog;
-  return phases;
+  return phasesOf(ALL_PROGRAMS[activeProgram]);
 }
 
 /** @returns {Array<{id:string, name:string, desc:string}>} All available programs */
@@ -111,7 +108,7 @@ export function getCustomPrograms(db) {
 export function validateProgram(data) {
   if (!data || typeof data !== 'object') return 'El archivo no contiene un objeto JSON válido';
   if (!data._meta?.name) return 'Falta _meta.name (nombre del programa)';
-  const phases = Object.keys(data).filter(k => k !== '_meta');
+  const phases = programPhaseKeys(data);
   if (phases.length === 0) return 'El programa necesita al menos una fase (ej: "1": { ... })';
   for (const k of phases) {
     const phase = data[k];
@@ -190,11 +187,15 @@ export function currentSessionOf(w) {
   return MOVED_SESSIONS[w?.program]?.[`${w.phase}|${w.session}`] || { phase: w?.phase, session: w?.session };
 }
 
-const META_KEYS = new Set(['_meta', '_customId', '_forkedFrom', '_revisions']);
+// Lo que un plan propio lleva además de sus fases: quién lo hizo, de dónde sale, sus versiones y
+// las marcas del sync. Si una se cuela como fase, la app enseña fases fantasma y el plan deja de
+// poder editarse.
+const META_KEYS = new Set(['_meta', '_customId', '_forkedFrom', '_revisions', '_autor', 'uid', 'updatedAt']);
 /** @returns {string[]} claves de fase de un objeto-programa (sin metadatos) */
 export function programPhaseKeys(program) {
   return Object.keys(program || {}).filter(k => !META_KEYS.has(k));
 }
+const phasesOf = program => Object.fromEntries(programPhaseKeys(program).map(k => [k, program[k]]));
 
 /** Re-sincroniza las entradas CUSTOM del registro en memoria desde db (las de fábrica no se tocan) */
 export function reindexCustomPrograms(db) {
@@ -290,10 +291,7 @@ export function getRunningProgram(id) {
 
 /** @returns {Object} Phases (weeks) for a running program, excluding _meta/_customId */
 export function getRunningPhases(programId) {
-  const prog = ALL_RUNNING_PROGRAMS[programId];
-  if (!prog) return {};
-  const { _meta, _customId, ...phases } = prog;
-  return phases;
+  return phasesOf(ALL_RUNNING_PROGRAMS[programId]);
 }
 
 /** Validate running-specific modes in a program */

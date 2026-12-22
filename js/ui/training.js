@@ -1,7 +1,7 @@
 import { saveDB, getSaveRevision } from '../data.js';
 import { ROMAN } from '../constants.js';
-import { getPrograms, getActiveProgram, getAllPhases, currentSessionOf } from '../programs.js';
-import { isOldVersionResult, workoutVersion } from '../workout-versions.js';
+import { getPrograms, getActiveProgram, getAllPhases, currentSessionOf, sameProgram } from '../programs.js';
+import { otherVersionFilter, workoutVersion, workoutVariant } from '../workout-versions.js';
 import { bestTimeResult, isBetterTime, parseTimeResult } from '../workout-records.js';
 import { listCustomSessions, getCustomSession, isSessionRef, refToId, sessionRef, touchCustomSession } from '../sessions.js';
 import { esc, formatDateShort, phaseChipLabel } from '../utils.js';
@@ -38,6 +38,8 @@ export function resolveSession(db, ref) {
     // Suelta borrada: solo se puede resolver desde la copia del entreno en edición.
     return _editSpec && _editSpec.ref === ref ? _editSpec : null;
   }
+  // El entreno en edición no encaja en la sesión de hoy: manda lo que se hizo (startEdit).
+  if (_editSpec?.manda && _editSpec.ref === ref) return _editSpec;
   const exercises = getPrograms()[db.phase]?.sessions?.[ref];
   if (exercises) return { name: ref, exercises, customId: null };
   // Plan que ya no tiene la sesión con ese nombre: igual que las sueltas
@@ -156,6 +158,7 @@ function cacheSelectors() {
 function clearEditState() {
   if (!editingId) return;
   editingId = null;
+  if (_editSpec?.manda) _editSpec = null;
   $saveBtn.textContent = 'Guardar sesión';
   $saveBtn.style.background = '';
 }
@@ -179,7 +182,7 @@ export function populateSessions(db, opts = {}) {
     + (customs.length ? `<optgroup label="Tus sesiones">${customs.map(s => opt(s.name, s.name)).join('')}</optgroup>` : '');
 
   const prog = getActiveProgram();
-  const lastW = db.workouts.filter(w => !w.sessionId && w.phase === db.phase && (w.program || 'arete') === prog).sort((a, b) => a.date.localeCompare(b.date)).pop();
+  const lastW = db.workouts.filter(w => !w.sessionId && w.phase === db.phase && sameProgram(w.program || 'arete', prog)).sort((a, b) => a.date.localeCompare(b.date)).pop();
   if (lastW && ss.length > 1) {
     const lastIdx = ss.indexOf(lastW.session);
     const nextIdx = (lastIdx + 1) % ss.length;
@@ -463,7 +466,7 @@ export function loadSessionTemplate(db, autoPrefill) {
 
   const deload = enDescarga(db, sess);
   $exerciseList.innerHTML = exercises.map((ex, i) => {
-    const prevEx = prev ? prev.exercises[i] : null;
+    const prevEx = prevExercise(prev, ex, i);
     const mode = ex.mode || (ex.type === 'hiit' || ex.type === 'density' ? 'result' : 'sets');
     switch (mode) {
       case 'sets': return renderSetsCard(ex, i, prevEx, shouldPrefill, db, deload);
@@ -667,12 +670,12 @@ function renderWorkoutCard(ex, i, prevEx, shouldPrefill, db) {
   const nRounds = (ex.rounds || []).length;
   const bestBadge = prevRaw && db ? _prevBadgeHtml(prevRaw, bestTimeOf(db, ex), true) : '';
   const pi = prevEx ? `<div class="prev-data">Anterior: <span>${prevRaw || '—'}</span>${bestBadge}</div>` : '';
-  const roundsHtml = (ex.rounds || []).map(r => {
+  const roundsHtml = (ex.rounds || []).map((r, ri) => {
     const exItems = (r.exercises || []).map(e => {
       const label = e.duration ? e.duration : (e.perSide ? `${e.reps} c/lado` : `${e.reps}`);
       return `<div class="round-item"><span class="ri-name">${esc(e.name)}</span><span class="ri-reps">${label}</span></div>`;
     }).join('');
-    return `<details class="workout-round"><summary class="workout-round-title">${esc(r.name)}</summary><div class="round-list">${exItems}</div></details>`;
+    return `<details class="workout-round"><summary class="workout-round-title">${esc(r.name || `Ronda ${ri + 1}`)}</summary><div class="round-list">${exItems}</div></details>`;
   }).join('');
   const totalHtml = workoutTotals(ex).map(({ name, total }) =>
     `<div class="round-item"><span class="ri-name">${esc(name)}</span><span class="ri-reps">${esc(total)}</span></div>`
@@ -786,16 +789,30 @@ function esDeSesion(w, name, phase) {
   return hoy.session === name && hoy.phase === phase;
 }
 
+/**
+ * Lo que se hizo la otra vez en el ejercicio `i` de la sesión. Por nombre: al editar el plan los
+ * huecos se mueven, y las series de uno acabarían precargadas en otro. Por posición solo dentro del
+ * mismo plan, que es como se siguen los ejercicios que cambiaron de nombre.
+ */
+function prevExercise(prev, ex, i) {
+  if (!prev) return null;
+  const name = ex.name || ex.mode;
+  if (prev.exercises[i]?.name === name) return prev.exercises[i];
+  return prev.exercises.find(e => e.name === name)
+    || (prev.sessionId || (prev.program || 'arete') === getActiveProgram() ? prev.exercises[i] : null);
+}
+
 // Entreno anterior de esta misma sesión. Una suelta se identifica por su id: no
 // pertenece a una fase ni a un plan, así que casar por (nombre, fase, programa)
 // la dejaría sin prefill en cuanto el atleta cambia de plan.
 function getPrevSession(db, sess) {
   if (!sess) return null;
-  const f = sess.customId
+  // Un tiempo de otra versión del workout (corregido o editado) no es referencia del de hoy.
+  const isOther = otherVersionFilter(db, sess.exercises);
+  const f = (sess.customId
     ? db.workouts.filter(w => w.sessionId === sess.customId)
-    : db.workouts.filter(w => !w.sessionId && (w.program || 'arete') === getActiveProgram() && esDeSesion(w, sess.name, db.phase)
-      // Un tiempo de la versión anterior del workout no es referencia de la de hoy.
-      && !(w.exercises || []).some(e => isOldVersionResult(w, e)));
+    : db.workouts.filter(w => !w.sessionId && sameProgram(w.program || 'arete', getActiveProgram()) && esDeSesion(w, sess.name, db.phase)))
+    .filter(w => !(w.exercises || []).some(e => isOther(w, e)));
   return f.length ? f[f.length - 1] : null;
 }
 
@@ -862,7 +879,7 @@ function getExerciseBestReps(db, name) {
 
 /** Récord de tiempo del workout tal como está en la ficha. Con un solo resultado no hay con qué comparar. */
 function bestTimeOf(db, ex) {
-  const r = bestTimeResult(db, ex.name);
+  const r = bestTimeResult(db, ex.name, { def: ex });
   return r && r.count >= 2 ? r : null;
 }
 
@@ -890,6 +907,7 @@ function _prevBadgeHtml(prevStr, bestResult, isTime) {
 
 /** Pre-fill the training form for editing an existing workout */
 export function startEdit(workout, db) {
+  clearEditState();
   _formExpanded = true;
   // Entreno de una sesión suelta: se edita contra la copia guardada con él, aunque
   // la suelta ya no exista. La opción se inyecta al vuelo si hace falta.
@@ -929,7 +947,16 @@ export function startEdit(workout, db) {
   if (![...$trainSession.options].some(o => o.value === workout.session)) {
     $trainSession.insertAdjacentHTML('beforeend', `<option value="${esc(workout.session)}">${esc(workout.session)}</option>`);
   }
-  if (!resolveSession(db, workout.session)) {
+  // Lo mismo si el plan se ha editado y la sesión sigue ahí, pero con otros ejercicios o menos
+  // series: volcar el entreno en esas casillas y guardarlo cambiaría lo que se hizo.
+  const hoy = resolveSession(db, workout.session);
+  const planPropio = (db.customPrograms || []).some(p => p._customId === db.program);
+  const encaja = hoy && (!planPropio || workout.exercises.every((e, i) => {
+    const h = hoy.exercises[i];
+    const deSeries = h && (!h.mode || h.mode === 'sets') && h.type !== 'hiit' && h.type !== 'density';
+    return h && e.name === (h.name || h.mode) && !(deSeries && h.sets < (e.sets || []).length);
+  }));
+  if (!encaja) {
     // Los ejercicios del récord tienen sets como ARRAY de {kg, reps}; la
     // plantilla los necesita NUMÉRICOS (renderSetsCard/saveWorkout iteran
     // s < ex.sets) y su etiqueta reps no se guarda por ejercicio: se toma la
@@ -943,6 +970,7 @@ export function startEdit(workout, db) {
         reps: e.reps || e.sets?.[0]?.reps || '',
       })),
       customId: null,
+      manda: true,
     };
   }
 
@@ -1081,7 +1109,9 @@ export function saveWorkout(db, { fromRunner = false } = {}) {
         const r = document.querySelector(`[data-ex="${i}"][data-set="${s}"][data-field="reps"]`);
         sets.push({ kg: k ? k.value : '', reps: r ? r.value : '' });
       }
-      return { name: ex.name, sets };
+      // Un workout editado desde su copia (startEdit) llega aquí como una serie: no pierde sus marcas.
+      const { version, variant } = original?.exercises?.[i]?.name === ex.name ? original.exercises[i] : {};
+      return { name: ex.name, sets, ...(version && { version }), ...(variant && { variant }) };
     } else {
       const r = document.querySelector(`[data-ex="${i}"][data-set="0"][data-field="reps"]`);
       const exObj = { name: ex.name || ex.mode, sets: [{ kg: '', reps: r ? r.value : '' }] };
@@ -1095,6 +1125,9 @@ export function saveWorkout(db, { fromRunner = false } = {}) {
       // antiguo no lo convierte en uno de la versión nueva.
       const version = original ? original.exercises?.[i]?.version : workoutVersion(ex);
       if (version) exObj.version = version;
+      // Y si sus rondas no son las de fábrica, con cuáles.
+      const variant = original ? original.exercises?.[i]?.variant : workoutVariant(ex);
+      if (variant) exObj.variant = variant;
       return exObj;
     }
   });

@@ -5,7 +5,7 @@
 
 import { workoutTonnage, epley } from './metrics.js';
 import { nextPrescription } from '../progression.js';
-import { oldVersionNote } from '../workout-versions.js';
+import { oldVersionNote, otherVersionFilter } from '../workout-versions.js';
 import { isDeloadWeek, deloadSets } from '../plan.js';
 import { exerciseText } from '../exercise-text.js';
 import { computeProfile, nextTest, formatMetric, ROMAN, LEVEL_NAMES, CALIBRATION_NOTE, levelText } from '../domains.js';
@@ -483,6 +483,7 @@ export function makeToolExecutor(db, deps = {}) {
     if (name === 'get_exercise_history') {
       const q = String(args.name || '').toLowerCase().trim();
       if (!q) return 'ERROR: falta el nombre del ejercicio.';
+      const isOther = otherVersionFilter(db);
       const rows = [];
       for (const w of (db.workouts || [])) {
         for (const ex of (w.exercises || [])) {
@@ -494,7 +495,7 @@ export function makeToolExecutor(db, deps = {}) {
             const rm = epley(s.kg, s.reps);
             if (rm != null && (!best || rm > best)) best = rm;
           }
-          rows.push({ date: w.date, line: `${w.date} [${ex.name}] ${sets}${best ? ` — e1RM ${best.toFixed(1)} kg` : ''}${oldVersionNote(w, ex)}` });
+          rows.push({ date: w.date, line: `${w.date} [${ex.name}] ${sets}${best ? ` — e1RM ${best.toFixed(1)} kg` : ''}${oldVersionNote(w, ex, isOther)}` });
         }
       }
       if (!rows.length) return `Sin registros para "${args.name}".`;
@@ -503,6 +504,7 @@ export function makeToolExecutor(db, deps = {}) {
     }
 
     if (name === 'get_workouts') {
+      const isOther = otherVersionFilter(db);
       const rows = [...(db.workouts || [])]
         .filter(w => inRange(w.date, args.from, args.to))
         .sort((a, b) => b.date.localeCompare(a.date))
@@ -511,7 +513,7 @@ export function makeToolExecutor(db, deps = {}) {
           const exs = (w.exercises || []).map(ex => {
             const sets = (ex.sets || []).filter(s => s.kg || s.reps)
               .map(s => (s.kg ? `${s.kg}×${s.reps || '?'}` : String(s.reps || ''))).join(' ');
-            return `${ex.name}: ${sets}${oldVersionNote(w, ex)}`;
+            return `${ex.name}: ${sets}${oldVersionNote(w, ex, isOther)}`;
           }).join(' · ');
           return `${w.date} [${w.session || 'sesión'}] tonelaje ${workoutTonnage(w)} kg${w.notes ? ` (${w.notes})` : ''}\n  ${exs}`;
         });

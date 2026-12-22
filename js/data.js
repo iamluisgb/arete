@@ -1,3 +1,4 @@
+import { stampVariants } from './workout-versions.js';
 import { today } from './utils.js';
 import { mergeDBv2 } from './sync/merge.js';
 import { stripHeavyFields, splitAndStoreRoutes, clearRunStore, getAllRunRoutes } from './run-store.js';
@@ -160,7 +161,7 @@ export function normalizeWorkout(w, meta = {}) {
 /** Aplica un workout ingerido: le asigna id/fase/programa y lo añade. Devuelve token de undo. */
 export function applyWorkout(db, workout, meta = {}) {
   const id = Date.now() + Math.floor(Math.random() * 1000);
-  const norm = normalizeWorkout(workout);
+  const norm = stampVariants(db, normalizeWorkout(workout));
   const w = { id, ...norm, phase: meta.phase ?? db.phase, program: meta.program ?? db.program ?? 'arete' };
   if (meta.deload) w.deload = true;
   if (!Array.isArray(db.workouts)) db.workouts = [];

@@ -4,7 +4,7 @@
 //
 // Módulo puro: no lee programas ni toca la db.
 
-import { isOldVersionResult } from './workout-versions.js';
+import { otherVersionFilter, isFactoryWorkout } from './workout-versions.js';
 
 /** «5R · 18:32», «18:32» o «1:02:33» → { rounds, secs }. null si no es el resultado de un workout. */
 export function parseTimeResult(str) {
@@ -24,17 +24,17 @@ export function isBetterTime(a, b) {
 
 /**
  * Mejor tiempo de `name` en `workouts`, o null si no hay ninguno. No cuentan los hechos con otra
- * versión del workout.
+ * versión del workout. `def` es el workout tal como se va a hacer, si se conoce.
  * @returns {{ best: {rounds:number, secs:number}, bestStr: string, date: string, count: number }|null}
  */
-export function bestTimeResult(db, name, { workouts = db.workouts } = {}) {
+export function bestTimeResult(db, name, { workouts = db.workouts, def, isOther = otherVersionFilter(db, def ? [def] : []) } = {}) {
   let out = null, count = 0;
   for (const w of workouts || []) {
     for (const e of w.exercises || []) {
       if (e.name !== name) continue;
       const bestStr = e.sets?.[0]?.reps;
       const t = parseTimeResult(bestStr);
-      if (!t || isOldVersionResult(w, e)) continue;
+      if (!t || isOther(w, e)) continue;
       count++;
       if (!out || isBetterTime(t, out.best)) out = { best: t, bestStr, date: w.date };
     }
@@ -50,5 +50,6 @@ export function bestTimeResult(db, name, { workouts = db.workouts } = {}) {
 export function isTimeTrial(ex, def) {
   const t = parseTimeResult(ex?.sets?.[0]?.reps);
   if (!t || ex.sets.length !== 1 || parseFloat(ex.sets[0].kg) > 0) return false;
-  return t.rounds > 0 || ex.type === 'hiit' || def?.type === 'hiit' || def?.mode === 'workout';
+  return t.rounds > 0 || ex.type === 'hiit' || def?.type === 'hiit' || def?.mode === 'workout'
+    || Boolean(ex.variant) || isFactoryWorkout(ex.name);
 }

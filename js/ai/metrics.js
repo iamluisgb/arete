@@ -267,7 +267,7 @@ export function bodyTrend(bodyLogs, ref = new Date()) {
 }
 
 /** Últimas n sesiones de fuerza, compactadas a texto (para el snapshot del LLM) */
-export function lastStrengthSessions(workouts, n = 8) {
+export function lastStrengthSessions(workouts, n = 8, isOther = undefined) {
   return [...(workouts || [])]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, n)
@@ -275,7 +275,7 @@ export function lastStrengthSessions(workouts, n = 8) {
       const exs = (w.exercises || []).map(ex => {
         const sets = (ex.sets || []).filter(s => s.kg || s.reps)
           .map(s => (s.kg ? `${s.kg}×${s.reps || '?'}` : String(s.reps || ''))).join(' ');
-        return `${ex.name}: ${sets}${oldVersionNote(w, ex)}`;
+        return `${ex.name}: ${sets}${oldVersionNote(w, ex, isOther)}`;
       }).join(' · ');
       return `${w.date} [${w.session || 'sesión'}]${w.notes ? ` (${w.notes})` : ''} — ${exs}`;
     });

@@ -25,6 +25,8 @@ import {
   validateSession, normalizeSession, applySessionProposal, undoSessionCommit,
   catalogExerciseNames, unknownExercises, sessionRef,
 } from '../sessions.js';
+import { applyOps, diffLane, programContent } from '../plan-edit.js';
+import { exerciseText } from '../exercise-text.js';
 import { validateWorkout, normalizeWorkout, applyWorkout, undoWorkout, validateRun, normalizeRun, applyRun, undoRun } from '../data.js';
 import { esc } from '../utils.js';
 import { isDeloadWeek, isRunDeloadWeek } from '../plan.js';
@@ -574,9 +576,9 @@ async function send(db, text, opts = {}) {
         try {
           if (req.type === 'program_request') {
             bubble.innerHTML = '<span class="q-typing">generando tu plan…</span>';
-            const { program, prose } = await generatePlan(db, req, signal);
+            const { program, summary, prose } = await generatePlan(db, req, signal);
             proseParts.push(prose);
-            built.push({ type: 'program', program, basedOn: req.basedOn || null, summary: program._meta?.desc || '', id: uid() });
+            built.push({ type: 'program', program, basedOn: req.basedOn || null, summary: summary || program._meta?.desc || '', id: uid() });
           } else if (req.type === 'session_request') {
             bubble.innerHTML = '<span class="q-typing">preparando la sesión…</span>';
             const { session, prose } = await generateSession(db, req, signal);
@@ -667,10 +669,35 @@ function offerReport(db) {
 // emiten JSON grande fiablemente en el contenido. Pedimos prosa + un bloque ```json,
 // extraemos y validamos; reintenta una vez con el error de validación.
 
+const WORKOUT_MODE_HELP = `{ "name": "Mi workout", "mode": "workout", "rest": "60s" (entre rondas, opcional), "rounds": [ { "name": "Ronda 1", "exercises": [ { "name": "Burpees", "reps": 10 }, { "name": "Descanso", "duration": "30s", "isRest": true }, { "name": "Sprint", "reps": "2×40 m" } ] } ] }, sin "sets" ni "reps" fuera de las rondas.`;
+
 const PLAN_SCHEMA_HELP = `Forma EXACTA del plan (schema de Areté):
 - Fuerza: { "_meta": { "name": "...", "desc": "..." }, "1": { "name": "Semana 1", "desc": "...", "sessions": { "Día 1": [ { "name": "Sentadilla", "sets": 3, "reps": "5", "type": "main", "kg": 90 } ] } }, "2": { ... } }
 - Running: añade "_meta": { ..., "sport": "running" }; los bloques de sesión llevan { "name", "mode": "run-steady"|"run-intervals", "duration", "zone", "pace", "distance", "reps" }.
-Una clave numérica ("1","2",...) por fase o semana. type: "main" | "assist" | "hiit". En fuerza, incluye "kg" objetivo cuando puedas calibrar con el e1RM. Devuelve UN solo bloque \`\`\`json, sin texto después.`;
+Una clave numérica ("1","2",...) por fase o semana. type: "main" | "assist" | "hiit". En fuerza, incluye "kg" objetivo cuando puedas calibrar con el e1RM. Un workout por rondas contra el reloj: ${WORKOUT_MODE_HELP}
+Devuelve UN solo bloque \`\`\`json, sin texto después.`;
+
+// Un plan largo no cabe en la respuesta del modelo (Freeletics son 25.000 caracteres): pedírselo
+// entero lo corta a medias. Por encima de esto se le piden solo los cambios, y lo demás no se toca.
+const FULL_PLAN_MAX_CHARS = 9000;
+
+const PLAN_OPS_HELP = `Devuelve SOLO los cambios, no el plan entero: { "operations": [ … ] }. Todo lo que no toques se queda como está. Operaciones ("phase" es el número de fase o de semana; "session", el nombre exacto):
+- { "op": "update_exercise", "phase": 1, "session": "…", "exercise_name": "…", "changes": { campo: valor, o null para quitarlo } }. En un workout, "rounds" se cambia entero: manda todas las rondas.
+- { "op": "add_exercise", "phase", "session", "exercise": { … }, "position"? } · { "op": "remove_exercise", "phase", "session", "exercise_name" }
+- { "op": "set_session", "phase", "session", "exercises": [ … ] } (crea o reemplaza) · { "op": "remove_session", "phase", "session" } · { "op": "rename_session", "phase", "session", "name" }
+- { "op": "update_phase", "phase", "changes": { "name", "desc", "weeks", "deload" } } · { "op": "set_phase", "phase", "name", "desc", "weeks", "sessions": { … } } · { "op": "remove_phase", "phase" } · { "op": "rename_plan", "name" }`;
+
+/** El plan `base` con las operaciones que devolvió el modelo. { program, summary } o { error }. */
+export function applyPlanOps(base, operations) {
+  const lane = base._meta?.sport === 'running' ? 'running' : 'strength';
+  if (!Array.isArray(operations)) return { error: 'falta la lista "operations"' };
+  if (operations.some(o => o?.op === 'set_days')) return { error: 'los días de entreno se cambian en Ajustes → Programación semanal, no aquí' };
+  const antes = programContent(base);
+  const r = applyOps({ [lane]: antes }, operations.map(o => ({ ...o, lane })));
+  if (r.error) return r;
+  const cambios = diffLane(antes, r.plan[lane], lane);
+  return cambios.length ? { program: r.plan[lane], summary: cambios.join(' · ') } : { error: 'las operaciones no cambian nada del plan' };
+}
 
 function extractJsonBlock(text) {
   const m = text.match(/```json\s*([\s\S]*?)```/) || text.match(/```\s*([\s\S]*?)```/);
@@ -680,26 +707,33 @@ function extractJsonBlock(text) {
 async function generatePlan(db, req, signal) {
   const snapshot = buildSnapshot(db, progContext(db));
   let editContext = '';
+  let porCambios = null;
   if (req.basedOn) {
     const base = getProgramById(req.basedOn);
     if (base) {
-      const { _revisions, ...clean } = base;
-      editContext = `\n\nEDITAS el plan existente "${base._meta?.name}" (id ${req.basedOn}). Su JSON actual es:\n${JSON.stringify(clean)}\nAplica los cambios pedidos y devuelve el plan ENTERO ya modificado.`;
+      const json = JSON.stringify(programContent(base));
+      if (json.length > FULL_PLAN_MAX_CHARS) porCambios = base;
+      editContext = `\n\nEDITAS el plan existente "${base._meta?.name}" (id ${req.basedOn}). Su JSON actual es:\n${json}\n${porCambios ? 'Aplica los cambios pedidos.' : 'Aplica los cambios pedidos y devuelve el plan ENTERO ya modificado.'}`;
     }
   }
   const ask = (extra) => [
     buildSystemMessage(snapshot),
-    { role: 'user', content: `Genera un plan de entrenamiento. Objetivo: ${req.goal}.${editContext}\n\nResponde en DOS partes: (1) 2-3 frases en prosa explicando la calibración con mis datos y una nota de seguridad; (2) un ÚNICO bloque \`\`\`json con el plan completo.\n\n${PLAN_SCHEMA_HELP}${extra || ''}` },
+    { role: 'user', content: `Genera un plan de entrenamiento. Objetivo: ${req.goal}.${editContext}\n\nResponde en DOS partes: (1) 2-3 frases en prosa explicando la calibración con mis datos y una nota de seguridad; (2) un ÚNICO bloque \`\`\`json con ${porCambios ? 'los cambios' : 'el plan completo'}.\n\n${porCambios ? `${PLAN_OPS_HELP}\n\nPara los ejercicios y sesiones nuevos:\n` : ''}${PLAN_SCHEMA_HELP}${extra || ''}` },
   ];
 
   let lastErr = '';
   for (let attempt = 0; attempt < 2; attempt++) {
-    const extra = attempt === 0 ? '' : `\n\nEl intento anterior falló: ${lastErr}. Corrígelo y devuelve el plan completo.`;
+    const extra = attempt === 0 ? '' : `\n\nEl intento anterior falló: ${lastErr}. Corrígelo y devuelve ${porCambios ? 'los cambios' : 'el plan completo'}.`;
     const full = await LLM.chatStream({ messages: ask(extra), maxTokens: 4096, signal });
     const { json, prose } = extractJsonBlock(full);
     if (!json) { lastErr = 'no devolviste un bloque ```json'; continue; }
     let parsed;
     try { parsed = JSON.parse(json); } catch { lastErr = 'el JSON no era parseable'; continue; }
+    if (porCambios) {
+      const r = applyPlanOps(porCambios, parsed?.operations);
+      if (r.error) { lastErr = r.error; continue; }
+      return { ...r, prose: prose || 'Te he preparado los cambios. Revísalos y aplícalos si te encajan.' };
+    }
     const err = validateProgram(parsed);
     if (err) { lastErr = err; continue; }
     return { program: parsed, prose: prose || 'Te he preparado este plan. Revísalo y aplícalo si te encaja.' };
@@ -718,7 +752,8 @@ const SESSION_SCHEMA_HELP = () => `Forma EXACTA de una sesión (schema de Areté
 - "sets" numérico; "reps" como texto ("5", "8-10", "F" al fallo, "2min").
 - "type": "main" | "assist" | "extra".
 - Un bloque HIIT: { "name": "HIIT final", "type": "hiit", "sets": 1, "reps": "Tiempo", "rounds": 3, "rest": "90s", "exercises": [ { "name": "Burpees", "reps": 10 } ] }.
-- Modos especiales opcionales en "mode": sets, result, interval, tabata, rounds, ladder, pyramid, amrap, emom, superset. Sin "mode" son series normales.
+- Modos especiales opcionales en "mode": sets, result, interval, tabata, rounds, ladder, pyramid, amrap, emom, superset, workout. Sin "mode" son series normales.
+- Un workout por rondas contra el reloj: ${WORKOUT_MODE_HELP}
 - Entre 3 y 8 ejercicios. Incluye "kg" objetivo cuando puedas calibrarlo con su e1RM.
 - Es UNA sola sesión: nada de semanas, fases ni progresión a varias semanas.
 USA EXACTAMENTE estos nombres de ejercicio siempre que exista uno equivalente (los que no estén se quedan sin ilustración ni consejo en la app):
@@ -999,6 +1034,7 @@ function renderSessionCard(db, p, msg) {
   const s = p.session || {};
   const exs = s.exercises || [];
   const detail = exs.map(ex => {
+    if (ex.mode && ex.mode !== 'sets') return `<div class="q-prop-line">${esc(exerciseText(ex))}</div>`;
     const target = ex.type === 'hiit'
       ? `${ex.rounds || ''}${ex.rounds ? ' rondas' : 'HIIT'}`
       : `${ex.sets || ''}${ex.sets && ex.reps ? '×' : ''}${ex.reps || ''}${ex.kg ? ` · ${ex.kg} kg` : ''}`;
