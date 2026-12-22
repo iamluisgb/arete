@@ -1,6 +1,6 @@
 # Areté: animaciones 3D de ejercicios — tanda 4
 
-**Estado: lista en la rama `ejercicios-3d-tanda-4`, pendiente de revisión de Luis.** 34 animaciones
+**Estado: fusionada en `main` el 22-dic-2026.** 34 animaciones
 nuevas (de 30 a 64), elegidas por cuántas veces salen en los planes y porque los patrones que ya
 funcionaban las cubren.
 
@@ -29,11 +29,16 @@ funcionaban las cubren.
   articulaciones en límites y ningún tirón. `figure.smooth` quita los saltos de puño, codo y rodilla,
   que en capturas no se ven: los tenían también dominada supina y thruster.
 
+## Barra (rama `ejercicios-3d-barra`)
+
+- `opts.bar`: clean, push press, roll-out y press jabalina. Con pesa rusa, además: clean desde swing,
+  push press y clean con push press. De 64 a 71.
+- `POR_PLAN` (`catalog.js`): «Clean» y «Push Press» abren el de barra en Areté y el de pesa rusa en
+  Efecto Kettlebell, también si el plan está bifurcado. Antes, allí se veía la ilustración de barra.
+- `fijo: true` protege del autoajuste la postura que define el ejercicio.
+
 ## Fuera, y por qué
 
-- «Push Press»: con barra en un plan y con pesa rusa en otro; mismo nombre, dos ejercicios.
 - «Zancadas caminando»: avanza en cada paso; la animación vuelve al sitio.
-- «Sentadilla 1 pierna»: no está claro si es pistol o búlgara.
-- «Clean» y «Clean & Push Press»: con barra y con pesa rusa según el plan.
-- Con barra, clean y push press: el motor lleva pesas rusas, todavía no la barra.
+- «Sentadilla 1 pierna»: no está claro si es pistol o búlgara. «Sit-up(s) con Barra»: no dice dónde va la barra.
 - «Around the World» y «Desplante en Ocho»: la pesa cambia de mano, que el motor aún no hace.

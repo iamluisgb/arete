@@ -702,6 +702,8 @@ export async function createFigure(scene, base = 'model/') {
         if (!arm.palm?.free) err[k] = c.distanceTo((arm.grip || arm.palm).point);
       }
     }
+    // Barra a dos manos: va donde han quedado los dos puños (el bloqueo pudo moverlos).
+    if (pose.link) pose.link.prop.pos.copy(pose.link.points[0]).add(pose.link.points[1]).multiplyScalar(0.5);
     return err;
   }
 
@@ -798,10 +800,10 @@ export async function createFigure(scene, base = 'model/') {
       if (isHand) continue;
       for (const pr of pose.props || []) {
         if (pr.kind === 'barbell') {
-          const c = pr.pos;
-          const dx = Math.hypot(p.x - c.x, p.y - c.y);
-          if (Math.abs(p.z - c.z) < 0.62) hit(BAR_R - dx, `${seg} en la barra`);
-          else if (Math.abs(p.z - c.z) < 0.76) hit(PLATE_R - dx, `${seg} en un disco`);
+          const off = p.clone().sub(pr.pos), along = pr.dir ? off.dot(pr.dir) : off.z;
+          const dx = Math.sqrt(Math.max(off.lengthSq() - along * along, 0));
+          if (Math.abs(along) < 0.62) hit(BAR_R - dx, `${seg} en la barra`);
+          else if (Math.abs(along) < 0.76) hit(PLATE_R - dx, `${seg} en un disco`);
         } else if (pr.kind === 'kettlebell') {
           const center = pr.handle.clone().addScaledVector(pr.down, KB.handle);
           hit(KB.r - p.distanceTo(center), `${seg} en la pesa`);
@@ -875,6 +877,7 @@ export async function createFigure(scene, base = 'model/') {
       const head = wp('Head');
       pts.push(head.clone().addScaledVector(head.clone().sub(wp('neck_01')).normalize(), 0.2));
       for (const p of pose.props || []) if (p.kind === 'kettlebell') pts.push(p.handle.clone().addScaledVector(p.down, KB.handle + KB.r));
+      for (const p of pose.props || []) if (p.kind === 'barbell') pts.push(p.pos.clone().add(new THREE.Vector3(0, PLATE_R, 0)));
     }
     return pts;
   }

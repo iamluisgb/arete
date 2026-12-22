@@ -36,7 +36,7 @@ describe('lookupMedia', () => {
   });
 
   it('devuelve null si no hay match fiable', () => {
-    expect(lookupMedia('Press Jabalina')).toBeNull();
+    expect(lookupMedia('Burpees con salto de rana')).toBeNull();
     expect(lookupMedia('Ejercicio inventado que no existe')).toBeNull();
     expect(lookupMedia('')).toBeNull();
   });
@@ -45,7 +45,7 @@ describe('lookupMedia', () => {
     const m = lookupMedia('Sentadilla');
     expect(m.frames).toEqual([0, 1, 2, 3].map(i => `assets/anim3d/frames/squat-${i}.webp`));
     expect(m.tip).toBeTruthy();                       // el consejo se conserva
-    lookupMedia('Push Press').frames.forEach(f => expect(f).toMatch(/^assets\/exercises\/.+\.webp$/));
+    lookupMedia('Power Swing').frames.forEach(f => expect(f).toMatch(/^assets\/exercises\/.+\.webp$/));
   });
 
   it('«Squat» del plan de pesa rusa enseña la goblet', () => {
@@ -60,7 +60,7 @@ describe('lookupMedia', () => {
 
 describe('pictHtml', () => {
   it('devuelve cadena vacía sin match, para concatenar sin condicionales', () => {
-    expect(pictHtml('Press Jabalina')).toBe('');
+    expect(pictHtml('Burpees con salto de rana')).toBe('');
   });
 
   it('marca el número de fotogramas y se oculta a lectores de pantalla', () => {
@@ -83,7 +83,7 @@ describe('pictHtml', () => {
 describe('tipFor', () => {
   it('da consejo en español cuando lo hay, y cadena vacía si no', () => {
     expect(typeof tipFor('Sentadilla')).toBe('string');
-    expect(tipFor('Press Jabalina')).toBe('');
+    expect(tipFor('Ejercicio sin consejo')).toBe('');
   });
 });
 

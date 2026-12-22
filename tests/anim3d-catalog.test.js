@@ -1,7 +1,8 @@
 // Índice de animaciones 3D: nombres exactos de los planes → animación.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
-import { anim3dId, ANIM3D_NAMES } from '../js/anim3d/catalog.js';
+import { setActiveProgram, reindexCustomPrograms } from '../js/programs.js';
+import { anim3dId, ANIM3D_NAMES, POR_PLAN } from '../js/anim3d/catalog.js';
 
 describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
   it('«Squat» del plan de pesa rusa es la goblet, no la sentadilla con barra', () => {
@@ -35,10 +36,21 @@ describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
       expect(sw, f).toContain(`'./${f}'`);
     }
   });
+  it('el mismo nombre abre lo que toca en cada plan, también en uno bifurcado', () => {
+    expect(anim3dId('Clean')).toBe('clean');
+    expect(anim3dId('Push Press')).toBe('push-press');
+    reindexCustomPrograms({ customPrograms: [{ _customId: 'mio', _forkedFrom: 'kettlebell', _meta: { name: 'Mío' } }] });
+    for (const id of ['kettlebell', 'mio']) {
+      setActiveProgram(id);
+      expect(anim3dId('Clean'), id).toBe('kb-clean-colgado');
+      expect(anim3dId('Push Press'), id).toBe('kb-push-press');
+      expect(anim3dId('Swing'), id).toBe('kb-swing');
+    }
+    setActiveProgram('arete');
+    expect(anim3dId('Clean')).toBe('clean');
+  });
   it('sin animación, nada', () => {
     expect(anim3dId('Zancadas caminando')).toBeNull();   // avanza: no es la zancada en el sitio
-    expect(anim3dId('Push Press')).toBeNull();           // con barra o con pesa rusa: ambiguo
-    expect(anim3dId('Clean')).toBeNull();                // con barra en un plan y con pesa rusa en otro
     expect(anim3dId('Fondos')).toBeNull();          // banco o paralelas: ambiguo
     expect(anim3dId('')).toBeNull();
   });
@@ -51,7 +63,8 @@ describe('animaciones 3D: qué ejercicio abre cada nombre', () => {
     const names = new Set();
     const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (typeof x.name === 'string') names.add(x.name); Object.values(x).forEach(walk); } };
     for (const p of ['arete', 'freeletics', 'kettlebell']) walk(JSON.parse(readFileSync(`programs/${p}.json`, 'utf8')));
-    const missing = Object.values(ANIM3D_NAMES).filter(ns => !ns.some(n => names.has(n)));
+    const porPlan = new Set(Object.values(POR_PLAN).flatMap(Object.values));
+    const missing = Object.entries(ANIM3D_NAMES).filter(([id, ns]) => !porPlan.has(id) && !ns.some(n => names.has(n)));
     expect(missing).toEqual([]);
   });
 });

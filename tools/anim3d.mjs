@@ -104,7 +104,7 @@ async function setup() {
     const patch = {}, xs = mv.keys.map(k => k.s), N = 40;   // de cero: los índices de un ajuste viejo pueden no valer
     const get = path => { const [i, part, f] = path.split('.'); const k = tuned(mv.keys, patch)[i]; return f ? k[part][f] : k[part]; };
     const orig = path => { const [i, part, f] = path.split('.'); return f ? mv.keys[i][part][f] : mv.keys[i][part]; };
-    const paths = mv.keys.flatMap((k, i) => [...['hand', 'handL', 'handR'].filter(h => k[h]).flatMap(h => ['p', 'pole', 'back', 'down'].filter(f => k[h][f] && (f !== 'p' || k[h].at)).map(f => `${i}.${h}.${f}`)),
+    const paths = mv.keys.flatMap((k, i) => k.fijo ? [] : [...['hand', 'handL', 'handR'].filter(h => k[h]).flatMap(h => ['p', 'pole', 'back', 'down'].filter(f => k[h][f] && (f !== 'p' || k[h].at)).map(f => `${i}.${h}.${f}`)),
       ...['foot', 'footL', 'footR'].filter(h => k[h]?.knee).map(h => `${i}.${h}.knee`), `${i}.H`]);
     const ds = pace(mv.tempo);
     const cost = (poseAt, s) => {
