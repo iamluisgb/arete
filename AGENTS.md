@@ -565,7 +565,8 @@ Polar, Worker de sync con cifrado de extremo a extremo, MCP con token). Lo que n
   ninguna respuesta pasa de `MAX_CHARS` sin decir cómo acotarla.
 - **Tests**: `npm test` corre también `node --test workers/sync/test/`, y
   `tests/raiatech-sync.test.js` prueba el cliente contra el Worker real en proceso.
-- **Deploy del Worker**: `npx wrangler@4 deploy` en `workers/sync`. Secretos (`USER_SALT`, que no se
+- **Deploy del Worker**: `npx wrangler@4 deploy` en `workers/sync`. Sube también el sourcemap
+  (`upload_source_maps` en `wrangler.jsonc`), que se queda en Cloudflare y no se sirve. Secretos (`USER_SALT`, que no se
   cambia nunca, `USAGE_TOKEN`, `TEST_LICENSES`) en `~/workspace/.env` como `ARETE_SYNC_*` y
   `ARETE_TEST_LICENSE`.
 

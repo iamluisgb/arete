@@ -11,6 +11,10 @@
   "name": "arete-sync",
   "main": "src/index.js",
   "compatibility_date": "2026-07-01",
+  // El sourcemap sube en cada deploy, sin opciones en el comando: los errores de los logs señalan la
+  // línea de src/ y no la del empaquetado. Queda en Cloudflare, solo para las trazas: el Worker no
+  // lo sirve (no tiene `assets`) ni puede leerlo.
+  "upload_source_maps": true,
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "vars": {
     // Igualdad exacta de string con el Origin. 8000 = `python3 -m http.server`.
