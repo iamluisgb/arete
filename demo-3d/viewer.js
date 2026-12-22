@@ -89,7 +89,6 @@ $select.addEventListener('change', () => setEx($select.value));
 segGroup('camSeg', d => setCam(d.cam));
 segGroup('speedSeg', d => { speed = parseFloat(d.speed); });
 segGroup('finishSeg', d => { figure?.setFinish(d.finish); props.setFinish(d.finish); });
-segGroup('buildSeg', d => figure?.setBuild(d.build));
 document.getElementById('play').addEventListener('click', e => {
   playing = !playing;
   e.currentTarget.textContent = playing ? 'Pausa' : 'Seguir';

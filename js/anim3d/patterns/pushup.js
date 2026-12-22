@@ -81,7 +81,7 @@ export function pushup(o = {}) {
   const hz = o.hands?.z ?? 0.25, hy = o.incline ?? 0, hx = o.hands?.x ?? 0.01;
   const feetZ = o.feetZ ?? 0.07;
   const top = (o.top ?? 0.51) + hy, bottom = (o.bottom ?? 0.19) + hy;
-  const body = phi => (o.knees ? plankOnKnees(v2(-0.3, 0.055), phi, feetZ) : plankOnToes(v2(-0.8, 0.02), phi, feetZ));
+  const body = phi => (o.knees ? plankOnKnees(v2(-0.3, 0.084), phi, feetZ) : plankOnToes(v2(-0.8, 0.02), phi, feetZ));
   const phiAt = y => solve(ph => body(ph).S.y, y, rad(-5), rad(80));
   // Las manos se fijan bajo los hombros arriba: al bajar, el cuerpo gira sobre
   // los pies y los hombros avanzan, así que abajo quedan junto al pecho.

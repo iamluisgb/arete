@@ -61,7 +61,32 @@ manos (`barraRack`, `barraArriba`, `barraPecho`, `pesoMuerto`), o `'R'`, a una m
 - **El autoajuste no toca lo que define el ejercicio** (apoyos, pies, inclinación): solo manos en
   vuelo, dirección de codos y rodillas y unos centímetros de cadera. Si no basta, falta una postura
   intermedia, y si se pasa, `fijo: true` en la postura que define el ejercicio: la pesa del snatch atravesaba la cabeza hasta añadir la que la rodea por fuera.
-- **La superficie se hornea** con `tools/bake-anim3d-texture.py`: veta, oclusión y pátina en una sola
-  imagen. Tras tocarla, `build` de todos los ids, o las ilustraciones no casarán con la animación.
+- **La figura se construye con un programa**, `tools/anim3d-figura/build.sh`: ver abajo. Tras tocarla,
+  `check` y `build` de todos los ids, o las ilustraciones no casarán con la animación.
 - Los patrones de `patterns/` (press, remo, peso muerto…) son reglas geométricas anteriores al motor.
   Siguen valiendo; lo nuevo va en `moves.js`.
+
+## La figura
+
+`tools/anim3d-figura/` genera `assets/anim3d/hero.*` y `body_*.webp` en un minuto. No hay nada
+modelado a mano: cada paso es código y se puede repetir.
+
+| Paso | Qué hace |
+|---|---|
+| `cuerpo.py` | Parte de la malla base de MakeHuman (datos CC0), la lleva a las medidas de `M` en `poses.js` y reduce sus 163 huesos a los nuestros |
+| `escultura.py` | Talla los músculos: cada uno es un contorno sobre un mapa plano del cuerpo que se infla |
+| `superficie.py` | Malla ligera (28.000 vértices) y texturas: relieve fino, oclusión y mármol |
+| `figura.py` | Pantalón, ojos, pelo por mechones, esqueleto y gltf |
+
+Lo que no es obvio:
+
+- **La malla se ata en su pose A y el esqueleto reposa en T**, con los nodos de siempre
+  (`esqueleto.json`). Por eso los movimientos no dependen de la figura: cambiarla es volver a medir.
+- **Huesos `mid_*`**: giran la mitad que su articulación y se llevan la piel que comparten dos
+  huesos. Sin ellos, el hombro arriba, el codo cerrado y los nudillos se hunden.
+- **`uptwist_*` y `lotwist_*`** reparten la torsión del brazo. El bíceps mira hacia donde se dobla el
+  codo y la rótula hacia donde se dobla la rodilla (`settleArm`, `settleLeg`).
+- **Los músculos se contraen** (`contract`): cada vértice sabe de qué músculo es (`_flex`) y el
+  sombreador lo empuja hacia fuera según el ángulo de la articulación.
+- **El puño se calcula**: cada dedo rodea la barra con sus falanges. Si cambia `BAR_R`, cambia solo.
+- La piel que tapa el pantalón no existe en la malla ligera, así que no puede asomar.

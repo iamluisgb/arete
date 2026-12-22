@@ -30,7 +30,7 @@ export function createStage(el, { controls: withControls = true, preserve = fals
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.34;
+  scene.environmentIntensity = 0.24;
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
   let controls = null;
@@ -43,9 +43,9 @@ export function createStage(el, { controls: withControls = true, preserve = fals
     controls.maxPolarAngle = rad(88);
   }
 
-  scene.add(new THREE.HemisphereLight(0xfff1e0, 0x1a1512, 0.25));
-  const key = new THREE.SpotLight(0xffe3c2, 62, 14, rad(30), 0.7, 2);
-  key.position.set(1.4, 4.6, 2.9);
+  scene.add(new THREE.HemisphereLight(0xfff1e0, 0x1a1512, 0.18));
+  const key = new THREE.SpotLight(0xffe3c2, 58, 14, rad(30), 0.7, 2);
+  key.position.set(1.9, 4.7, 2.5);
   key.target.position.set(0, 0.9, 0);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -53,7 +53,7 @@ export function createStage(el, { controls: withControls = true, preserve = fals
   key.shadow.normalBias = 0.02;
   key.shadow.radius = 8;
   scene.add(key, key.target);
-  const fill = new THREE.DirectionalLight(0xcfd8e6, 0.3);
+  const fill = new THREE.DirectionalLight(0xdcdcde, 0.3);
   fill.position.set(-2.5, 1.2, 2.0);
   scene.add(fill);
   const rim = new THREE.DirectionalLight(0xffe2bd, 1.7);

@@ -1,11 +1,10 @@
-// La figura: modelo Universal Base Characters de Quaternius (CC0) convertido
-// en estatua de mármol (o bronce) con proporciones clásicas, rizos tallados,
-// pantalones cortos y manos en puño. `apply(pose)` coloca el esqueleto en una
-// pose de poses.js.
+// La figura: atleta anatómico tallado en mármol (o fundido en bronce), con
+// pantalón corto y manos en puño. La malla, el pelo y las texturas salen de
+// tools/anim3d-figura (base MakeHuman, CC0; la musculatura es nuestra).
+// `apply(pose)` coloca el esqueleto en una pose de poses.js.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, rad, BAR_R, PLATE_R, KB } from './poses.js';
 import { trunkQuat } from './patterns/flow.js';
 
@@ -13,64 +12,46 @@ const Z = new THREE.Vector3(0, 0, 1);
 const V = (p, z = 0) => new THREE.Vector3(p.x, p.y, z);
 
 // ── Materiales ───────────────────────────────────────────
-/** Generador pseudoaleatorio con semilla: la misma estatua en cada carga. */
-function seeded(seed) {
-  return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-}
-
-// Pantalones: cintura al ombligo y bajo a un palmo de la rodilla (altura en reposo).
-const WAIST_Y = 1.1, HEM_Y = 0.63;
-
-/** La piel no se pinta bajo los pantalones: al flexionar la cadera asomaría a través de la tela. */
-function hideUnderShorts(m) {
+// Cada vértice sabe de qué músculo es y cuánto sobresale (`_flex`: músculo,
+// relieve, lado). Contraerlo es empujarlo un poco más hacia fuera.
+const FLEX_H = 0.011, HALF = 0.95;                       // relieve máximo (m) y media talla de la malla cuantizada (QS/2 en el constructor)
+function flexing(m, uFlex) {
   m.onBeforeCompile = sh => {
-    sh.vertexShader = 'attribute float restY;\nvarying float vRestY;\n' + sh.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestY = restY;');
-    sh.fragmentShader = 'varying float vRestY;\n' + sh.fragmentShader
-      .replace('void main() {', `void main() {\n  if (vRestY > ${(HEM_Y + 0.015).toFixed(3)} && vRestY < ${(WAIST_Y - 0.01).toFixed(3)}) discard;`);
+    sh.uniforms.uFlex = uFlex;
+    sh.vertexShader = `attribute vec4 _flex;\nuniform float uFlex[${uFlex.value.length}];\n` + sh.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  transformed += normalize(objectNormal) * (_flex.y / 255.0 * ${(FLEX_H / HALF).toFixed(5)} * uFlex[int(_flex.x) * 2 + int(_flex.z)]);`);
   };
-  m.customProgramCacheKey = () => 'skin-under-shorts';
+  m.customProgramCacheKey = () => 'piel-flex';
   return m;
 }
 
-/** Tela mate; el bajo y la cintura se recortan por la altura en reposo, así el corte sale recto. */
+/** Tela de punto: cinturilla con canalé, costuras y un tejido fino que rompe el plano liso. `uv.y` es la altura en reposo. */
+const WAIST_Y = 1.045, HEM_Y = 0.70;
 function clothMaterial(params) {
-  const m = new THREE.MeshPhysicalMaterial({ ...params, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x8a7a6a), side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.92, metalness: 0, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x9a8a78), side: THREE.DoubleSide, ...params });
   m.onBeforeCompile = sh => {
-    sh.vertexShader = 'attribute float restY;\nvarying float vRestY;\n' + sh.vertexShader
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestY = restY;');
-    sh.fragmentShader = 'varying float vRestY;\n' + sh.fragmentShader
-      .replace('void main() {', `void main() {\n  if (vRestY < ${HEM_Y.toFixed(3)} || vRestY > ${WAIST_Y.toFixed(3)}) discard;`)
-      // Cinturilla y dobladillo, y un tejido fino que rompe el plano liso.
+    sh.vertexShader = 'varying vec2 vTela;\n' + sh.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTela = uv * 2.0;');
+    sh.fragmentShader = 'varying vec2 vTela;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-  float band = smoothstep(${(WAIST_Y - 0.034).toFixed(3)}, ${(WAIST_Y - 0.031).toFixed(3)}, vRestY);
-  float hem = 1.0 - smoothstep(${(HEM_Y + 0.016).toFixed(3)}, ${(HEM_Y + 0.019).toFixed(3)}, vRestY);
-  float seam = smoothstep(0.0026, 0.0008, min(abs(vRestY - ${(WAIST_Y - 0.0325).toFixed(4)}), abs(vRestY - ${(HEM_Y + 0.0175).toFixed(4)})));
-  diffuseColor.rgb *= (1.0 + 0.5 * band + 0.12 * hem) * (1.0 - 0.55 * seam) * (0.94 + 0.12 * step(0.5, fract(vRestY * 420.0)) * band);`);
+  float y = vTela.y;
+  float band = smoothstep(${(WAIST_Y - 0.031).toFixed(4)}, ${(WAIST_Y - 0.029).toFixed(4)}, y);
+  float seam = smoothstep(0.0022, 0.0006, min(abs(y - ${(WAIST_Y - 0.03).toFixed(4)}), abs(y - ${(HEM_Y + 0.022).toFixed(4)})));
+  float fw = fwidth(y) * 260.0;
+  float rib = mix(0.5 + 0.5 * sin(vTela.x * 900.0), 0.5, clamp(fwidth(vTela.x) * 300.0, 0.0, 1.0)) * band;
+  diffuseColor.rgb *= (1.0 + 0.35 * band - 0.35 * rib) * (1.0 - 0.5 * seam);`);
   };
-  m.customProgramCacheKey = () => 'cloth';
+  m.customProgramCacheKey = () => 'tela';
   return m;
 }
-
-// ── Proporciones clásicas ────────────────────────────────
-// El modelo viene con cuerpo de superhéroe. El canon clásico es más contenido:
-// cada vértice se acerca al eje de sus huesos según cuánto sobra en esa zona.
-const SLIM = {
-  clavicle: 0.84, upperarm: 0.91, lowerarm: 0.92,
-  neck_01: 0.84, spine_03: 0.94, spine_02: 0.94, spine_01: 0.96,
-  thigh: 0.96, calf: 0.97,
-};
-const SLIM_CHILD = {
-  clavicle: 'upperarm', upperarm: 'lowerarm', lowerarm: 'hand',
-  neck_01: 'Head', spine_03: 'neck_01', spine_02: 'spine_03', spine_01: 'spine_02',
-  thigh: 'calf', calf: 'foot',
-};
 
 // ── Manos ────────────────────────────────────────────────
-// Un puño fijo con forma de agarre; se mide el hueco que deja y en cada
-// fotograma la mano entera se coloca con ese hueco sobre el implemento.
+// Un puño fijo con forma de agarre: cada dedo rodea la barra con sus tres
+// falanges como cuerdas de un mismo círculo. En cada fotograma la mano entera
+// se coloca con el centro de ese círculo sobre el implemento.
 const FINGERS = ['index', 'middle', 'ring', 'pinky'];
-const FIST = { '01': 70, '02': 95, '03': 65 };
+const GRIP_R = BAR_R + 0.0105;                          // del centro de la barra al hueso del dedo
 
 /** Base ortonormal (como matriz) a partir de un eje y una segunda dirección. */
 function basis(a, u) {
@@ -94,9 +75,7 @@ function twoBone(root, target, a, b, pole) {
 export async function createFigure(scene, base = 'model/') {
   const B = {};
   const rest = new Map();
-  const proportions = [];
   const fist = {};
-  let shorts = null;
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _p = new THREE.Quaternion();
   const wp = n => B[n].getWorldPosition(new THREE.Vector3());
 
@@ -119,56 +98,39 @@ export async function createFigure(scene, base = 'model/') {
   const model = gltf.scene;
   model.rotation.y = Math.PI / 2;                     // el modelo mira a +z; el atleta, a +x
   scene.add(model);
-  let normalMap = null, body = null;
+  const { musculos, frente, medio } = gltf.parser.json.extras;
+  const parts = {};
   model.traverse(o => {
     if (o.isBone) { B[o.name] = o; rest.set(o, { p: o.position.clone(), q: o.quaternion.clone() }); }
-    if (o.isMesh) {
-      o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
-      if (o.material.name.includes('Superhero')) { normalMap = o.material.normalMap; body = o; }
-      if (o.material.name.includes('Hair')) o.visible = false;   // cejas pintadas: una estatua no las tiene
-    }
+    if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; parts[o.name] = o; }
   });
+  const body = parts.cuerpo;
+  parts.pantalon.userData.cloth = true;
   model.updateMatrixWorld(true);
   const toeRest = { l: B.ball_l.getWorldQuaternion(new THREE.Quaternion()), r: B.ball_r.getWorldQuaternion(new THREE.Quaternion()) };
 
-  // ── Rizos tallados sobre el casquete del peinado ──
-  const hair = (await new GLTFLoader().loadAsync(base + 'hair.gltf')).scene;
-  hair.applyMatrix4(new THREE.Matrix4().copy(B.Head.matrixWorld).invert().multiply(model.matrixWorld));
-  const caps = [];
-  hair.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; caps.push(o); } });
-  for (const cap of caps) { cap.add(sculptCurls(cap)); shade(cap.geometry, 0.55); }
-  model.traverse(o => { if (o.isMesh && o !== body) shade(o.geometry, 1); });
-  B.Head.add(hair);
-
-  // ── Más malla y proporciones ──
-  refine(body);
-  sculptClassic(body);
-
-  // ── Pantalones ──
-  const clothMats = {
-    marble: clothMaterial({ color: 0x3d3733, roughness: 0.88, metalness: 0 }),
-    bronze: clothMaterial({ color: 0x241e1a, roughness: 0.8, metalness: 0.1 }),
+  // ── Acabados ──
+  // Las texturas horneadas traen el relieve fino, la oclusión de los surcos y
+  // la veta. El bronce usa la misma como pátina: lo hundido, oscuro.
+  const tex = async (file, srgb) => {
+    const t = await new THREE.TextureLoader().loadAsync(base + file);
+    t.flipY = false; t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
   };
-  makeShorts();
-  setBuild('classic');
-
-  // La textura horneada (tools/bake-anim3d-texture.py) trae veta, oclusión y
-  // pátina de los surcos; el bronce la usa como pátina: lo hundido, oscuro.
-  const marbleMap = body.material.map;
-  marbleMap.anisotropy = 8;
-  const skin = o => hideUnderShorts(new THREE.MeshPhysicalMaterial({ normalMap, ...o }));
-  const plain = o => new THREE.MeshPhysicalMaterial(o);      // rizos y ojos: no usan el mapa del cuerpo
-  const MARBLE = { color: 0xf6e8d2, roughness: 0.5, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.45, sheen: 0.25, sheenColor: new THREE.Color(0xffe9d0), sheenRoughness: 0.7 };
-  const BRONZE = { color: 0x9a6638, roughness: 0.4, metalness: 0.9, clearcoat: 0.15, clearcoatRoughness: 0.6 };
-  const finishMats = {
-    marble: skin({ ...MARBLE, map: marbleMap, normalScale: new THREE.Vector2(1.1, 1.1) }),
-    bronze: skin({ ...BRONZE, map: marbleMap, normalScale: new THREE.Vector2(1.1, 1.1) }),
-  };
-  const plainMats = {
-    marble: plain({ ...MARBLE, color: 0xdccdb6, vertexColors: true }),
-    bronze: plain({ ...BRONZE, color: 0x8a5a33, vertexColors: true }),
+  const [marbleMap, normalMap] = await Promise.all([tex('body_marble.webp', true), tex('body_normal.webp')]);
+  const uFlex = { value: new Array((musculos.length + 1) * 2).fill(0) };
+  const MARBLE = { color: 0xcdbfad, roughness: 0.44, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.38, sheen: 0.3, sheenColor: new THREE.Color(0xffe2c4), sheenRoughness: 0.6 };
+  const BRONZE = { color: 0xa06a3a, roughness: 0.36, metalness: 0.92, clearcoat: 0.18, clearcoatRoughness: 0.5 };
+  const finishMats = {};
+  for (const [name, look] of Object.entries({ marble: MARBLE, bronze: BRONZE })) finishMats[name] = {
+    cuerpo: flexing(new THREE.MeshPhysicalMaterial({ ...look, map: marbleMap, normalMap }), uFlex),
+    ojos: new THREE.MeshPhysicalMaterial({ ...look, vertexColors: true }),
+    pelo: new THREE.MeshPhysicalMaterial({ ...look, color: name === 'marble' ? 0xb3a593 : 0x86552c, roughness: look.roughness + 0.12, vertexColors: true, side: THREE.DoubleSide }),
+    pantalon: clothMaterial(name === 'marble' ? { color: 0x37322f } : { color: 0x241e1a, roughness: 0.8, metalness: 0.1 }),
   };
   setFinish('marble');
+
   // La mano abierta, antes de cerrar el puño: la usan los apoyos (flexiones,
   // plancha, fondos en banco), donde la palma va plana sobre una superficie.
   const openQ = { l: new Map(), r: new Map() };
@@ -189,203 +151,96 @@ export async function createFigure(scene, base = 'model/') {
   }
   M.gripOff = fist.l.center.length();
 
-  /** Tono uniforme por vértice (el casquete bajo los rizos va en sombra). */
-  function shade(g, v) {
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(v), 3));
-  }
-
-  function sculptCurls(capMesh) {
-    const rnd = seeded(7);
-    const g = capMesh.geometry;
-    const pos = g.attributes.position, idx = g.index;
-    g.computeBoundingBox();
-    const center = g.boundingBox.getCenter(new THREE.Vector3());
-    center.y -= 0.03;
-    const tris = [];
-    let total = 0;
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
-    const count = idx ? idx.count / 3 : pos.count / 3;
-    for (let i = 0; i < count; i++) {
-      const [ia, ib, ic] = idx ? [idx.getX(3 * i), idx.getX(3 * i + 1), idx.getX(3 * i + 2)] : [3 * i, 3 * i + 1, 3 * i + 2];
-      a.fromBufferAttribute(pos, ia); b.fromBufferAttribute(pos, ib); c.fromBufferAttribute(pos, ic);
-      n.subVectors(c, b).cross(new THREE.Vector3().subVectors(a, b));
-      const area = n.length() / 2;
-      n.normalize();
-      const out = a.clone().add(b).add(c).divideScalar(3).sub(center).normalize();
-      if (n.dot(out) < 0) n.negate();
-      if (n.dot(out) < 0.35 || n.y < -0.4) continue;
-      tris.push({ a: a.clone(), b: b.clone(), c: c.clone(), n: n.clone(), area });
-      total += area;
-    }
-    const pts = [];
-    const minD = 0.0125;
-    for (let tries = 0; tries < 14000 && pts.length < 460; tries++) {
-      let r = rnd() * total, t = tris[0];
-      for (const tr of tris) { r -= tr.area; if (r <= 0) { t = tr; break; } }
-      let u = rnd(), v = rnd();
-      if (u + v > 1) { u = 1 - u; v = 1 - v; }
-      const p = t.a.clone().addScaledVector(t.b.clone().sub(t.a), u).addScaledVector(t.c.clone().sub(t.a), v);
-      if (pts.some(q => q.p.distanceToSquared(p) < minD * minD)) continue;
-      pts.push({ p, n: t.n });
-    }
-    const ring = new THREE.TorusGeometry(1, 0.6, 6, 14, Math.PI * 1.45);
-    const knob = new THREE.SphereGeometry(1, 10, 8);
-    knob.scale(1, 1, 0.62);
-    const parts = pts.map(({ p, n: nn }) => {
-      const big = 0.0075 + rnd() * 0.0045;
-      const geo = (rnd() < 0.55 ? ring : knob).clone();
-      geo.scale(big, big, big * 0.9);
-      const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler((rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, rnd() * Math.PI * 2));
-      const q = new THREE.Quaternion().setFromUnitVectors(Z, nn).multiply(tilt);
-      geo.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(nn, 0.0035), q, new THREE.Vector3(1, 1, 1)));
-      // Cada rizo, claro por fuera y oscuro donde nace.
-      const flat = geo.toNonIndexed(), gp = flat.attributes.position, tone = new Float32Array(gp.count * 3);
-      for (let i = 0; i < gp.count; i++) {
-        const h = new THREE.Vector3().fromBufferAttribute(gp, i).sub(p).dot(nn);
-        tone.fill(THREE.MathUtils.clamp(0.62 + h * 38, 0.45, 1.04), i * 3, i * 3 + 3);
-      }
-      flat.setAttribute('color', new THREE.BufferAttribute(tone, 3));
-      return flat;
-    });
-    const merged = mergeGeometries(parts);
-    merged.computeVertexNormals();
-    const curls = new THREE.Mesh(merged, capMesh.material);
-    curls.castShadow = true; curls.receiveShadow = true;
-    return curls;
-  }
-
-  /**
-   * Una subdivisión de la piel: cada triángulo, en cuatro. El punto medio de
-   * cada arista no va en la recta sino hacia la superficie curva que dicen las
-   * normales (teselado de Phong): el contorno deja de verse a facetas.
-   */
-  function refine(mesh) {
-    const g = mesh.geometry, idx = g.index, src = g.attributes, n0 = src.position.count, edge = new Map(), ends = [];
-    const mid = (a, b) => {
-      const k = a < b ? a * n0 + b : b * n0 + a;
-      let m = edge.get(k);
-      if (m === undefined) { m = n0 + ends.length; edge.set(k, m); ends.push([a, b]); }
-      return m;
-    };
-    const tri = [];
-    for (let i = 0; i < idx.count; i += 3) {
-      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
-      tri.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
-    }
-    const n = n0 + ends.length, out = new THREE.BufferGeometry();
-    const P = new THREE.Vector3(), Q = new THREE.Vector3(), Np = new THREE.Vector3(), Nq = new THREE.Vector3();
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
-    for (let i = 0; i < n0; i++) {
-      P.fromBufferAttribute(src.position, i).toArray(pos, i * 3); Np.fromBufferAttribute(src.normal, i).toArray(nor, i * 3);
-      uv[i * 2] = src.uv.getX(i); uv[i * 2 + 1] = src.uv.getY(i);
-      for (let k = 0; k < 4; k++) { si[i * 4 + k] = src.skinIndex.getComponent(i, k); sw[i * 4 + k] = src.skinWeight.getComponent(i, k); }
-    }
-    ends.forEach(([a, b], e) => {
-      const i = n0 + e;
-      P.fromArray(pos, a * 3); Q.fromArray(pos, b * 3); Np.fromArray(nor, a * 3); Nq.fromArray(nor, b * 3);
-      const m = P.clone().add(Q).multiplyScalar(0.5);
-      const da = P.sub(m).dot(Np), db = Q.sub(m).dot(Nq);
-      Np.clone().multiplyScalar(da).addScaledVector(Nq, db).multiplyScalar(0.36).add(m).toArray(pos, i * 3);
-      Np.add(Nq).normalize().toArray(nor, i * 3);
-      uv[i * 2] = (uv[a * 2] + uv[b * 2]) / 2; uv[i * 2 + 1] = (uv[a * 2 + 1] + uv[b * 2 + 1]) / 2;
-      const w = new Map();                                 // pesos: la media de los dos extremos, los cuatro mayores
-      for (const v of [a, b]) for (let k = 0; k < 4; k++) if (sw[v * 4 + k]) w.set(si[v * 4 + k], (w.get(si[v * 4 + k]) || 0) + sw[v * 4 + k]);
-      const top = [...w].sort((x, y) => y[1] - x[1]).slice(0, 4), sum = top.reduce((t, x) => t + x[1], 0);
-      top.forEach(([bone, x], k) => { si[i * 4 + k] = bone; sw[i * 4 + k] = x / sum; });
-    });
-    for (const [name, a, k] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['skinIndex', si, 4], ['skinWeight', sw, 4]]) out.setAttribute(name, new THREE.BufferAttribute(a, k));
-    out.setIndex(tri);
-    mesh.geometry = out;
-  }
-
-  function sculptClassic(mesh) {
-    const geo = mesh.geometry;
-    const pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
-    const toMesh = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
-    const axis = mesh.skeleton.bones.map(b => {
-      const baseName = b.name.replace(/_[lr]$/, '');
-      const f = SLIM[baseName];
-      if (!f) return null;
-      const side = b.name.endsWith('_l') ? '_l' : b.name.endsWith('_r') ? '_r' : '';
-      const child = B[SLIM_CHILD[baseName] + (['Head', 'neck_01', 'spine_02', 'spine_03'].includes(SLIM_CHILD[baseName]) ? '' : side)];
-      if (!child) return null;
-      const a = b.getWorldPosition(new THREE.Vector3()).applyMatrix4(toMesh);
-      const c = child.getWorldPosition(new THREE.Vector3()).applyMatrix4(toMesh);
-      return { a, d: c.clone().sub(a), f };
-    });
-    const athletic = pos.array.slice();
-    const out = pos.array.slice();
-    const v = new THREE.Vector3(), acc = new THREE.Vector3(), proj = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i);
-      acc.set(0, 0, 0);
-      let wsum = 0;
-      for (let k = 0; k < 4; k++) {
-        const w = sw.getComponent(i, k);
-        if (!w) continue;
-        const ax = axis[si.getComponent(i, k)];
-        if (ax) {
-          const t = THREE.MathUtils.clamp(v.clone().sub(ax.a).dot(ax.d) / ax.d.lengthSq(), 0, 1);
-          proj.copy(ax.a).addScaledVector(ax.d, t);
-          acc.addScaledVector(proj.clone().lerp(v, ax.f), w);
-        } else acc.addScaledVector(v, w);
-        wsum += w;
-      }
-      if (wsum > 0) { acc.divideScalar(wsum); out[i * 3] = acc.x; out[i * 3 + 1] = acc.y; out[i * 3 + 2] = acc.z; }
-    }
-    proportions.push({ attr: pos, athletic, classic: out });
-  }
-
-  function makeShorts() {
-    const g = body.geometry;
-    const pos = g.attributes.position, idx = g.index;
-    const y = new Float32Array(pos.count);
-    const v = new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) y[i] = v.fromBufferAttribute(pos, i).applyMatrix4(body.matrixWorld).y;
-    const keep = [];
-    for (let i = 0; i < idx.count; i += 3) {
-      const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
-      const lo = Math.min(y[a], y[b], y[c]), hi = Math.max(y[a], y[b], y[c]);
-      if (hi > HEM_Y && lo < WAIST_Y) keep.push(a, b, c);
-    }
-    const geo = new THREE.BufferGeometry();
-    for (const name of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) geo.setAttribute(name, g.attributes[name].clone());
-    geo.setIndex(keep);
-    geo.setAttribute('restY', new THREE.BufferAttribute(y, 1));
-    const mesh = new THREE.SkinnedMesh(geo, clothMats.marble);
-    mesh.userData.cloth = true;
-    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-    mesh.bind(body.skeleton, body.bindMatrix);
-    body.parent.add(mesh);
-    body.geometry.setAttribute('restY', new THREE.BufferAttribute(y, 1));
-    shorts = { mesh, y };
-  }
-
-  function fitShorts(build) {
-    const { mesh, y } = shorts;
-    const src = proportions[0];
-    const skin = build === 'classic' ? src.classic : src.athletic;
-    const nrm = body.geometry.attributes.normal;
-    const out = mesh.geometry.attributes.position;
-    for (let i = 0; i < out.count; i++) {
-      const flare = THREE.MathUtils.clamp((HEM_Y + 0.12 - y[i]) / 0.12, 0, 1);
-      const off = 0.007 + 0.013 * flare * flare;
-      out.setXYZ(i, skin[i * 3] + nrm.getX(i) * off, skin[i * 3 + 1] + nrm.getY(i) * off, skin[i * 3 + 2] + nrm.getZ(i) * off);
-    }
-    out.needsUpdate = true;
-    mesh.geometry.computeVertexNormals();
-  }
-
-  function setBuild(name) {
-    for (const p of proportions) { p.attr.array.set(name === 'classic' ? p.classic : p.athletic); p.attr.needsUpdate = true; }
-    if (shorts) fitShorts(name);
-  }
-
   function setFinish(name) {
-    model.traverse(o => { if (o.isMesh) o.material = o.userData.cloth ? clothMats[name] : o === body ? finishMats[name] : plainMats[name]; });
+    for (const [part, m] of Object.entries(finishMats[name])) parts[part].material = m;
+  }
+
+  // ── Anatomía en movimiento ─────────────────────────────
+  const Y = new THREE.Vector3(0, 1, 0);
+  /** Gira un hueso sobre su propio eje hasta que `local` (en su marco) mire hacia `want`. Devuelve el giro (rad). */
+  function roll(bone, local, want, k = 1) {
+    const q = bone.getWorldQuaternion(new THREE.Quaternion()), ax = Y.clone().applyQuaternion(q);
+    const flat = v => v.addScaledVector(ax, -v.dot(ax));
+    const a = flat(local.clone().applyQuaternion(q)), b = flat(want.clone());
+    if (a.lengthSq() < 1e-8 || b.lengthSq() < 1e-8) return 0;
+    const ang = Math.atan2(a.clone().cross(b).dot(ax), a.dot(b)) * k;
+    rotateWorld(bone, new THREE.Quaternion().setFromAxisAngle(ax, ang));
+    return ang;
+  }
+  /** Contrae un hueso auxiliar de torsión: giro `ang` sobre el eje de su padre. */
+  const twist = (name, ang) => { B[name].quaternion.setFromAxisAngle(Y, ang); B[name].updateMatrixWorld(true); };
+  const FRONT = {}, HAND = {};
+  for (const k of ['l', 'r']) {
+    for (const n of ['upperarm_', 'thigh_']) FRONT[n + k] = new THREE.Vector3(...frente[n + k]);
+    HAND[k] = new THREE.Quaternion(...frente['hand_' + k]).invert();
+  }
+  const ramp = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const flex = (name, k, v) => { uFlex.value[(musculos.indexOf(name) + 1) * 2 + (k === 'l' ? 1 : 0)] = v; };
+
+  /** El bíceps mira al lado por el que se dobla el codo; la muñeca gira a lo largo del antebrazo, no de golpe. */
+  function settleArm(k) {
+    const up = B['upperarm_' + k], fo = B['lowerarm_' + k], ha = B['hand_' + k];
+    const hq = ha.getWorldQuaternion(new THREE.Quaternion()), wrist = wp('hand_' + k);
+    const ang = roll(up, FRONT['upperarm_' + k], wrist.clone().sub(wp('lowerarm_' + k)));
+    aim(fo, ha, wrist);
+    ha.quaternion.copy(fo.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hq));
+    ha.updateMatrixWorld(true);
+    twist('uptwist_' + k, -ang * 0.6);
+    const rel = ha.quaternion.clone().multiply(HAND[k]);
+    let t = 2 * Math.atan2(rel.y, rel.w);
+    if (t > Math.PI) t -= 2 * Math.PI; else if (t < -Math.PI) t += 2 * Math.PI;
+    twist('lotwist_' + k, t * 0.6);
+  }
+  /** La rótula mira hacia donde se dobla la rodilla o, con la pierna recta, hacia donde apunta el pie. */
+  function settleLeg(k, leg) {
+    const th = B['thigh_' + k], ca = B['calf_' + k];
+    const hip = wp('thigh_' + k), knee = wp('calf_' + k), line = leg.A.clone().sub(hip).normalize();
+    const off = knee.clone().sub(hip); off.addScaledVector(line, -off.dot(line));
+    const toe = leg.toe.clone().sub(leg.A); toe.addScaledVector(line, -toe.dot(line));
+    const w = ramp(0.012, 0.06, off.length());
+    const want = off.clone().normalize().multiplyScalar(w).addScaledVector(toe.lengthSq() > 1e-6 ? toe.normalize() : off.normalize(), 1 - w);
+    roll(th, FRONT['thigh_' + k], want);
+    aim(ca, B['foot_' + k], leg.A);
+  }
+  // Huesos intermedios: giran la mitad que su articulación. Reparten la piel del
+  // hombro, el codo, la cadera y la rodilla, que sin ellos se hunde al doblar.
+  const MID = Object.entries(medio).map(([n, q]) => [B['mid_' + n], B[n], new THREE.Quaternion(...q), n.startsWith('upperarm') ? 0.4 : 0.5]);
+  function settleMids() {
+    for (const [mid, bone, q0, half] of MID) { mid.position.copy(bone.position); mid.quaternion.copy(q0).slerp(bone.quaternion, half); mid.updateMatrixWorld(true); }
+  }
+  /** Contracción según lo que hace cada articulación: 0 relajado, 1 a tope. */
+  function contract(pose) {
+    const ang = (a, b, c) => 180 - THREE.MathUtils.radToDeg(wp(a).sub(wp(b)).angleTo(wp(c).sub(wp(b))));
+    const up = wp('neck_01').sub(wp('pelvis')).normalize();
+    for (const k of ['l', 'r']) {
+      const elbow = ang('upperarm_' + k, 'lowerarm_' + k, 'hand_' + k), knee = ang('thigh_' + k, 'calf_' + k, 'foot_' + k);
+      const load = pose.arms[k].grip || pose.arms[k].palm ? 1 : 0.35;
+      const lift = THREE.MathUtils.radToDeg(wp('lowerarm_' + k).sub(wp('upperarm_' + k)).angleTo(up.clone().negate()));
+      const heel = ang('calf_' + k, 'foot_' + k, 'ball_' + k);
+      const e = ramp(20, 120, elbow), str = ramp(70, 8, elbow);
+      flex('biceps', k, 0.95 * e * (0.6 + 0.4 * load)); flex('braquial', k, 0.6 * e); flex('braquiorradial', k, 0.35 * load + 0.4 * e);
+      flex('triceps', k, 0.45 * load * str + 0.1); flex('extensores', k, 0.4 * load); flex('flexores', k, 0.45 * load);
+      flex('deltoides', k, 0.4 * ramp(20, 100, lift) * (0.5 + 0.5 * load));
+      flex('trapecio', k, 0.4 * ramp(60, 150, lift) + (pose.shrug ? 0.6 * ramp(0, 0.05, pose.shrug) : 0));
+      flex('dorsal', k, 0.3 * load * ramp(120, 30, lift)); flex('pecho', k, 0.12 * load);
+      flex('cuadriceps', k, 0.4 * ramp(100, 10, knee)); flex('isquios', k, 0.35 * ramp(20, 100, knee));
+      flex('gemelos', k, 0.7 * ramp(75, 35, heel)); flex('soleo', k, 0.6 * ramp(75, 35, heel));
+      flex('recto', k, 0.35 * ramp(0, 0.5, pose.curl || 0));
+    }
   }
 
   function knuckleAxis(k) { return wp('index_01_' + k).sub(wp('pinky_01_' + k)).normalize(); }
+
+  /** Centro del hueco del puño: el del círculo que recorren el corazón y el anular. */
+  function ringCenter(k, axis) {
+    const out = new THREE.Vector3();
+    for (const f of ['middle', 'ring']) {
+      const a = wp(`${f}_01_${k}`), b = wp(`${f}_02_${k}`), mid = a.clone().add(b).multiplyScalar(0.5), chord = b.clone().sub(a);
+      const inward = axis.clone().cross(chord).normalize();
+      out.add(mid.addScaledVector(inward, Math.sqrt(Math.max(GRIP_R ** 2 - chord.lengthSq() / 4, 0))));
+    }
+    return out.multiplyScalar(0.5);
+  }
 
   function makeFist(k) {
     model.updateMatrixWorld(true);
@@ -397,26 +252,36 @@ export async function createFigure(scene, base = 'model/') {
     rotateWorld(probe, new THREE.Quaternion().setFromAxisAngle(axis, rad(30)));
     if (wp('middle_04_leaf_' + k).y > before.y) axis.negate();
     probe.quaternion.copy(q0); probe.updateMatrixWorld(true);
-    for (const f of FINGERS) for (const n of ['01', '02', '03']) {
-      rotateWorld(B[`${f}_${n}_${k}`], new THREE.Quaternion().setFromAxisAngle(axis, rad(FIST[n])));
+    for (const f of FINGERS) {
+      const j = ['01', '02', '03', '04_leaf'].map(n => wp(`${f}_${n}_${k}`));
+      const half = j.slice(1).map((p, i) => Math.asin(Math.min(p.distanceTo(j[i]) / 2 / GRIP_R, 0.9)));
+      const turn = [half[0] + rad(8), half[0] + half[1], half[1] + half[2]];
+      // La mano en reposo ya trae los dedos algo doblados: se gira solo lo que falta.
+      const flat = new THREE.Vector3().subVectors(wp('middle_01_' + k), wp('hand_' + k));
+      let from = flat.addScaledVector(axis, -flat.dot(axis));
+      ['01', '02', '03'].forEach((n, i) => {
+        const dir = wp(`${f}_${['02', '03', '04_leaf'][i]}_${k}`).sub(wp(`${f}_${n}_${k}`)); dir.addScaledVector(axis, -dir.dot(axis));
+        const now = Math.atan2(from.clone().cross(dir).dot(axis), from.dot(dir));
+        rotateWorld(B[`${f}_${n}_${k}`], new THREE.Quaternion().setFromAxisAngle(axis, turn[i] - now));
+        from = wp(`${f}_${['02', '03', '04_leaf'][i]}_${k}`).sub(wp(`${f}_${n}_${k}`)); from.addScaledVector(axis, -from.dot(axis));
+      });
     }
-    const tAxis = new THREE.Vector3().crossVectors(wp('thumb_02_' + k).sub(wp('thumb_01_' + k)).normalize(), new THREE.Vector3(0, -1, 0)).normalize();
-    const tb = wp('thumb_04_leaf_' + k);
-    const qt = B['thumb_02_' + k].quaternion.clone();
-    rotateWorld(B['thumb_02_' + k], new THREE.Quaternion().setFromAxisAngle(tAxis, rad(30)));
-    if (wp('thumb_04_leaf_' + k).distanceTo(wp('middle_02_' + k)) > tb.distanceTo(wp('middle_02_' + k))) tAxis.negate();
-    B['thumb_02_' + k].quaternion.copy(qt); B['thumb_02_' + k].updateMatrixWorld(true);
-    rotateWorld(B['thumb_01_' + k], new THREE.Quaternion().setFromAxisAngle(tAxis, rad(20)));
-    rotateWorld(B['thumb_02_' + k], new THREE.Quaternion().setFromAxisAngle(tAxis, rad(35)));
-    rotateWorld(B['thumb_03_' + k], new THREE.Quaternion().setFromAxisAngle(tAxis, rad(40)));
+    // El pulgar cierra el puño por encima del índice y el corazón: se busca con
+    // giros pequeños de sus tres huesos, el primero más rígido que los demás.
+    const ring = ringCenter(k, axis);
+    const over = wp('index_02_' + k).add(wp('index_03_' + k)).add(wp('middle_02_' + k)).add(wp('middle_03_' + k)).multiplyScalar(0.25);
+    const goal = over.clone().add(over.clone().sub(ring).setComponent(2, 0).normalize().multiplyScalar(0.017));
+    for (let i = 0; i < 24; i++) for (const [n, give] of [['03', 0.5], ['02', 0.4], ['01', 0.16]]) {
+      const bone = B[`thumb_${n}_${k}`], at = wp(`thumb_${n}_${k}`), tip = wp('thumb_04_leaf_' + k).sub(at).normalize(), to = goal.clone().sub(at).normalize();
+      rotateWorld(bone, new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(tip, to), give));
+    }
     for (const f of [...FINGERS, 'thumb']) for (const n of ['01', '02', '03']) {
       const b = B[`${f}_${n}_${k}`];
       rest.get(b).q.copy(b.quaternion);
     }
     const hq = hand.getWorldQuaternion(new THREE.Quaternion()).invert();
     const hp = wp('hand_' + k);
-    const loop = ['middle_01_', 'middle_02_', 'middle_03_', 'middle_04_leaf_'].map(n => wp(n + k));
-    const center = loop.reduce((acc, p) => acc.add(p), new THREE.Vector3()).divideScalar(loop.length);
+    const center = ringCenter(k, axis);
     fist[k] = {
       center: center.clone().sub(hp).applyQuaternion(hq),
       axis: knuckleAxis(k).applyQuaternion(hq),
@@ -605,6 +470,7 @@ export async function createFigure(scene, base = 'model/') {
       }
       aim(B['thigh_' + k], B['calf_' + k], leg.K);
       aim(B['calf_' + k], B['foot_' + k], leg.A);
+      settleLeg(k, leg);
       aim(B['foot_' + k], B['ball_' + k], leg.toe);
       // Talón arriba con la bola en el suelo: los dedos se quedan planos, no se clavan.
       if (leg.toeFlat) {
@@ -680,7 +546,7 @@ export async function createFigure(scene, base = 'model/') {
       } else {
         elbow = twoBone(sh, wrist, M.upper, M.fore, pole);
         // Mano libre: relajada, a medio cerrar. Un puño vacío parecía un pulgar arriba.
-        for (const [b, oq] of openQ[k]) b.quaternion.slerp(oq, 0.68);
+        for (const [b, oq] of openQ[k]) b.quaternion.slerp(oq, 0.82);
       }
       if (arm.swivel) elbow = twoBone(sh, wrist, M.upper, M.fore, arm.swivel);
       seen[k].arm = [sh, elbow.clone(), wrist.clone()];
@@ -702,6 +568,9 @@ export async function createFigure(scene, base = 'model/') {
         if (!arm.palm?.free) err[k] = c.distanceTo((arm.grip || arm.palm).point);
       }
     }
+    for (const k of ['l', 'r']) settleArm(k);
+    settleMids();
+    contract(pose);
     // Barra a dos manos: va donde han quedado los dos puños (el bloqueo pudo moverlos).
     if (pose.link) pose.link.prop.pos.copy(pose.link.points[0]).add(pose.link.points[1]).multiplyScalar(0.5);
     return err;
@@ -722,10 +591,10 @@ export async function createFigure(scene, base = 'model/') {
   const segOfBone = name => {
     if (/^(pelvis|spine_0[123]|clavicle_[lr])$/.test(name)) return 'torso';
     if (/^(neck_01|Head)$/.test(name)) return 'head';
-    let m = name.match(/^(thigh|calf)_([lr])$/); if (m) return `${m[1]}_${m[2]}`;
+    let m = name.match(/^(?:mid_)?(thigh|calf)_([lr])$/); if (m) return `${m[1]}_${m[2]}`;
     m = name.match(/^(foot|ball)_([lr])$/); if (m) return `foot_${m[2]}`;
-    m = name.match(/^upperarm_([lr])$/); if (m) return `upper_${m[1]}`;
-    m = name.match(/^lowerarm_([lr])$/); if (m) return `fore_${m[1]}`;
+    m = name.match(/^(?:mid_)?up(?:perarm|twist)_([lr])$/); if (m) return `upper_${m[1]}`;
+    m = name.match(/^(?:mid_)?lo(?:werarm|twist)_([lr])$/); if (m) return `fore_${m[1]}`;
     m = name.match(/_([lr])$/); if (m) return `hand_${m[1]}`;
     return 'torso';
   };
@@ -802,7 +671,9 @@ export async function createFigure(scene, base = 'model/') {
         if (pr.kind === 'barbell') {
           const off = p.clone().sub(pr.pos), along = pr.dir ? off.dot(pr.dir) : off.z;
           const dx = Math.sqrt(Math.max(off.lengthSq() - along * along, 0));
-          if (Math.abs(along) < 0.62) hit(BAR_R - dx, `${seg} en la barra`);
+          // La barra apoyada en el deltoides (frontal con brazos cruzados) hunde un poco la carne: eso es apoyo.
+          const soft = seg.startsWith('upper_') && pose.arms[seg.slice(-1)].rests ? 0.008 : 0;
+          if (Math.abs(along) < 0.62) hit(BAR_R - dx - soft, `${seg} en la barra`);
           else if (Math.abs(along) < 0.76) hit(PLATE_R - dx, `${seg} en un disco`);
         } else if (pr.kind === 'kettlebell') {
           const center = pr.handle.clone().addScaledVector(pr.down, KB.handle);
@@ -882,5 +753,5 @@ export async function createFigure(scene, base = 'model/') {
     return pts;
   }
 
-  return { model, bones: B, apply, smooth, extent, setFinish, setBuild, collisions, joints, jointCheck };
+  return { model, bones: B, apply, smooth, extent, setFinish, collisions, joints, jointCheck };
 }
