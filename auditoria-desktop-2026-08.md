@@ -460,7 +460,7 @@ Pendiente, por orden de valor:
 Queda fuera de este documento, y sigue abierto:
 
 - **La copia de la PWA en `arete-android/www` es del 28 de julio** y no tiene el radar de los 7 dominios, ni running reinterpretado, ni nada de escritorio. `npm run sync` copia lo que haya en `www/`, así que el problema se repetirá: lo que hace falta es traerlo desde el `HEAD` de la PWA, como hace `build-pages.mjs` con `dist/`.
-- **La tabla de umbrales femenina** (`mejoras_arete.md` #7). Necesita datos normativos, no código.
+- **La tabla de umbrales femenina** (ARE-11 en `BACKLOG.md`). Necesita datos normativos, no código.
 - **El parser de `.FIT`.** Garmin exporta eso por defecto y hoy se rechaza pidiendo GPX, justo en la vía de entrada principal.
 - **`saveDB` serializa la base entera en cada escritura**, síncrono y en el hilo de UI, una vez por serie.
 

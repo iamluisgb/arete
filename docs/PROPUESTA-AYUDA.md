@@ -80,7 +80,7 @@ llegar:
 1. **«He cambiado algo y no veo el cambio.»** El service worker sirve la versión cacheada
    (`AGENTS.md`, "Despliegue"): es el ticket nº 1 de toda PWA.
 2. **«Mi nivel no sube.»** Cinco causas distintas: sin peso corporal no hay ratios; el básico no está
-   en la ontología y devuelve `null` en silencio (R3-001 de `mejoras_arete.md`); más de 12 reps y
+   en la ontología y devuelve `null` en silencio (R3-001, hoy ARE-13.1 en `BACKLOG.md`); más de 12 reps y
    Epley no estima (`REP_CAP`); el dominio nunca se midió; el test caducó (42/70 días).
 3. **«El peso de hoy no ha subido.»** Un estancamiento es fallar **al mismo peso**; los modos que no
    son de series no llevan progresión; una pesa rusa sube de pesa en pesa, no de 2,5 en 2,5.

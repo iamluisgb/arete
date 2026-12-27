@@ -219,7 +219,7 @@ Decisiones de diseño (spec, decididas antes de codificar — detalle en memoria
 
 ## F6 — OpenAlex, para las referencias 🟢 ← paralelo, no toca la app
 
-Independiente de todo lo anterior. Resuelve el bloque P3 de [`mejoras_arete.md`](../mejoras_arete.md)
+Independiente de todo lo anterior. Resuelve ARE-12 de [`BACKLOG.md`](../BACKLOG.md), el antiguo bloque P3 de `mejoras_arete.md`
 (#8 Cejudo, #9/#10 Saeidifard vs Shailendra, #11 IDs de PMC).
 
 - [ ] `tools/verify-refs.py` — dado un claim, consulta `api.openalex.org` (CC0, sin API key)
@@ -243,7 +243,7 @@ el de ahora, porque suena anclado sin estarlo.
 
 ## Lo que este plan NO arregla
 
-- **La calibración solo para hombre de ~75 kg** (`mejoras_arete.md` #7). Sigue siendo el
+- **La calibración solo para hombre de ~75 kg** (ARE-11 en `BACKLOG.md`). Sigue siendo el
   agujero de producto más caro y ninguna ontología de ejercicios lo toca.
 - **La exactitud numérica.** Ya es exacta; `metrics.js` calcula en JS.
 - **Running.** Intacto. Toda la ganancia está en el lado de fuerza.

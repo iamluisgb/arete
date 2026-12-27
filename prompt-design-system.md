@@ -226,7 +226,7 @@ Tabla: pantalla → esfuerzo → riesgo → qué se rompe si sale mal. Ordenada.
    cacheada** y creerás que tus cambios no se aplican.
 4. **`npm test` pasa.** Hay tests sobre `tests/` que tocan clases y DOM.
 5. **No cambies comportamiento.** Esto es un rediseño de presentación. Si encuentras un bug de
-   lógica, anótalo en `mejoras_arete.md`; no lo arregles de paso.
+   lógica, anótalo en `BACKLOG.md`, como Idea; no lo arregles de paso.
 
 ---
 

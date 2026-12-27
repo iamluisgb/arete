@@ -1,7 +1,7 @@
 # Mejoras UX/UI — Areté
 
 Checklist de la auditoría UX/UI completa (2026-09). Cada punto lleva severidad, evidencia
-con rutas y la recomendación. Los que ya estaban en `mejoras_arete.md` no se duplican (ver
+con rutas y la recomendación. Los que ya estaban en `mejoras_arete.md` (hoy, en `BACKLOG.md`) no se duplican (ver
 "Ya anotado" al final). Prioridad: **P0** = daña la tesis del producto o excluye usuarios,
 **P1** = fricción real en un flujo crítico, **P2** = pulido.
 
@@ -107,10 +107,10 @@ pestaña. Candidato a evaluar, no necesariamente a hacer: el draft ya salva la s
 
 ## Ya anotado (no duplicar)
 
-- Dos temporizadores de descanso en paralelo — `mejoras_arete.md` #6.
-- Tabla de umbrales femenina — `mejoras_arete.md` #7.
-- Advisory F3 (liftMetric silencioso, test skipIf, índice de alias) — `mejoras_arete.md` #9.
+- Dos temporizadores de descanso en paralelo — ARE-14 en `BACKLOG.md`.
+- Tabla de umbrales femenina — ARE-11 en `BACKLOG.md`.
+- Advisory F3 (liftMetric silencioso, test skipIf, índice de alias) — ARE-13 en `BACKLOG.md`.
 - Filas en confianza `media` de la ontología — pendientes de revisión humana.
 - Auditoría de capacidades del navegador (2026-10): las transiciones de pantalla y las container
-  queries del layout ancho son UX, pero viven en `mejoras_arete.md` #16 y #17 junto al resto de la
-  auditoría, para no partirla.
+  queries del layout ancho son UX, pero viven en ARE-10 de `BACKLOG.md`, y el resto de la
+  auditoría, en ARE-8 y ARE-9.
