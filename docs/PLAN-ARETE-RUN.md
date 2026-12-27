@@ -3,6 +3,8 @@
 Fecha: 2026-12-08 · Estado: **R0–R5 programadas (8-dic); falta probarlas en el móvil** · Plataforma: Android (el móvil de Luis; corre
 sin reloj).
 
+**Lo pendiente se lleva en [`BACKLOG.md`](../BACKLOG.md)**: ARE-2 (R0 a R5), ARE-3 y ARE-4 («Después»). Aquí queda el diseño.
+
 ## Por qué
 
 La PWA no puede grabar una carrera: con la pantalla bloqueada, Android estrangula

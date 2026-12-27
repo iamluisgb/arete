@@ -106,7 +106,7 @@ Un test manual guarda **una fila por métrica, con ids distintos**: el merge de 
 por id y tres McGill con el mismo id se comerían entre ellos.
 
 Los umbrales están calibrados para hombre de ~75 kg. Está declarado en pantalla
-(`CALIBRATION_NOTE`), no solo en el blog: falta la columna femenina (ver `mejoras_arete.md` #7).
+(`CALIBRATION_NOTE`), no solo en el blog: falta la columna femenina (ver ARE-11 en `BACKLOG.md`).
 
 ## Navegación
 

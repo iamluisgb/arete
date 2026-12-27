@@ -1005,8 +1005,8 @@ Los controles de Entrenar estaban repartidos entre los dos bordes. El modo y el 
 - **El selector de ejercicio de Progreso sigue siendo un segundo carril lateral.** Convertirlo en
   una fila de chips llenaría el ancho, pero no escala: con treinta ejercicios en el histórico son
   cuatro líneas de cromo antes del primer dato. Se ha estrechado a 200px y se ha dejado lateral.
-- **Lo anotado en `mejoras_arete.md`** que es lógica y no presentación: el parser de `.FIT`, la
-  tabla de umbrales femenina y `saveDB` serializando la base entera en cada escritura.
+- **Lo que es lógica y no presentación**: el parser de `.FIT` (ARE-5 en `BACKLOG.md`), la
+  tabla de umbrales femenina (ARE-11) y `saveDB` serializando la base entera en cada escritura.
 
 ## 10. Guía de contribución
 

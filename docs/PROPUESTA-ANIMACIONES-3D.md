@@ -44,7 +44,7 @@ Por qué Quaternius:
 - **CC0 de verdad.** El `.glb` se sirve desde la web y cualquiera puede bajarlo; con
   Mixamo eso es zona gris. Con CC0 no hay nada que citar ni que vigilar.
 - **Hombre y mujer con el mismo esqueleto.** Las animaciones sirven para los dos sin
-  rehacer nada. Encaja con la columna femenina pendiente de `mejoras_arete.md` #7.
+  rehacer nada. Encaja con la columna femenina pendiente, ARE-11 en `BACKLOG.md`.
 - **El estilo encaja.** Con un material plano en los colores de la app, sin cara ni
   pelo, se lee como un maniquí técnico y no como un avatar de videojuego.
 - La versión estándar es gratis; la de código fuente (`.blend` con el esqueleto montado)
