@@ -1,5 +1,6 @@
-// Los 11 workouts corregidos en el PR #23 empiezan de cero: un tiempo de la versión anterior no es
-// récord, ni progreso, ni referencia. El historial no se toca.
+// Los workouts corregidos empiezan de cero: un tiempo de la versión anterior no es récord, ni
+// progreso, ni referencia. El historial no se toca. Los 11 del PR #23 son versión 2; Apollon entra
+// también en la versión 2 al pasar a 90 s de descanso (con su propia fecha de corte).
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CORRECTED_WORKOUTS, FACTORY_SIGNATURES, FACTORY_ROUNDS, isOldVersionResult, roundsSignature, workoutVersion, workoutVariant } from '../js/workout-versions.js';
@@ -8,6 +9,8 @@ const PLAN = JSON.parse(readFileSync('programs/freeletics.json', 'utf8'));
 const NOMBRES = Object.keys(CORRECTED_WORKOUTS);
 const faseDe = s => Number(Object.keys(PLAN).find(k => PLAN[k].sessions?.[s]));
 const V243 = Date.parse('2026-12-19T10:03:00Z');
+const V277 = Date.parse('2027-01-02T10:00:00Z');
+const RETIRADOS = ['Hera', 'Iris'];
 
 const hecho = (session, id, date, reps, extra = {}) => ({
   id, date, program: 'freeletics', phase: faseDe(session), session, notes: '',
@@ -16,8 +19,8 @@ const hecho = (session, id, date, reps, extra = {}) => ({
 const viejo = (w) => isOldVersionResult(w, w.exercises[0]);
 
 describe('de qué versión es un resultado', () => {
-  it('son los 11 corregidos, con las rondas que tienen hoy en el plan', () => {
-    expect(NOMBRES).toHaveLength(11);
+  it('son los 12 corregidos, con las rondas que tienen hoy en el plan y su versión', () => {
+    expect(NOMBRES).toHaveLength(12);
     for (const [n, rondas] of Object.entries(CORRECTED_WORKOUTS)) {
       expect(PLAN[faseDe(n)].sessions[n][0].rounds, n).toHaveLength(rondas);
       expect(workoutVersion(PLAN[faseDe(n)].sessions[n][0]), n).toBe(2);
@@ -30,6 +33,12 @@ describe('de qué versión es un resultado', () => {
     expect(viejo(hecho(n, Date.parse('2026-12-10T18:00:00Z'), '2026-12-10', `${R}R · 12:00`))).toBe(true);
     expect(viejo(hecho(n, V243 + 9e6, '2026-12-20', `${R}R · 12:00`, { version: 2 }))).toBe(false);
     expect(viejo(hecho(n, V243 + 9e6, '2026-12-20', '12:00', { version: 2 }))).toBe(false);
+  });
+
+  it('Apollon: lo guardado antes de la corrección es antiguo; la versión 2 (90 s) cuenta', () => {
+    expect(viejo(hecho('Apollon', V243 + 9e6, '2026-12-20', '3R · 25:00'))).toBe(true);
+    expect(viejo(hecho('Apollon', V277 - 9e6, '2026-12-31', '3R · 25:00'))).toBe(true);
+    expect(viejo(hecho('Apollon', V277, '2027-01-02', '3R · 25:00', { version: 2 }))).toBe(false);
   });
 
   it('sin marca pero guardado con v243: cuenta si encaja con el workout de hoy', () => {
@@ -51,7 +60,7 @@ describe('de qué versión es un resultado', () => {
   });
 
   it('el resto no cambia: Aphrodite, Triton, los nuevos y cualquier ejercicio', () => {
-    for (const name of ['Aphrodite', 'Triton', 'Pino y dominadas', 'Zeus', 'Sentadilla', 'constructor']) {
+    for (const name of ['Aphrodite', 'Triton', 'Pino y dominadas', 'Zeus', 'Hera', 'Iris', 'Sentadilla', 'constructor']) {
       const w = { id: 1, date: '2026-01-01', exercises: [{ name, sets: [{ kg: '', reps: '3R · 12:00' }] }] };
       expect(viejo(w), name).toBe(false);
     }
@@ -64,10 +73,14 @@ describe('huella de los workouts de fábrica', () => {
 
   // Si falla: ha cambiado un workout de fábrica y sus tiempos guardados son de otro. Antes de
   // actualizar la huella hay que decidir qué pasa con ellos (VERSION y CORRECTED_WORKOUTS).
-  it('la tabla es la de los planes', () => {
-    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, roundsSignature(ex)]))).toEqual(FACTORY_SIGNATURES);
-    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, ex.rounds.length]))).toEqual(FACTORY_ROUNDS);
+  // Hera e Iris se retiraron del plan (no existen en la app actual) pero su huella y sus rondas
+  // siguen en las tablas para que los tiempos guardados se sigan comparando y leyendo enteros.
+  const sinRetirados = o => Object.fromEntries(Object.entries(o).filter(([n]) => !RETIRADOS.includes(n)));
+  it('la tabla es la de los planes, más los dos retirados conservados', () => {
+    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, roundsSignature(ex)]))).toEqual(sinRetirados(FACTORY_SIGNATURES));
+    expect(Object.fromEntries(deFabrica.map(ex => [ex.name, ex.rounds.length]))).toEqual(sinRetirados(FACTORY_ROUNDS));
     expect(FACTORY_ROUNDS).toMatchObject(CORRECTED_WORKOUTS);
+    for (const n of RETIRADOS) { expect(FACTORY_SIGNATURES[n], n).toBeTruthy(); expect(FACTORY_ROUNDS[n], n).toBeGreaterThan(0); }
     for (const ex of deFabrica) expect(workoutVariant(ex), ex.name).toBeUndefined();
   });
 

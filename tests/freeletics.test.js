@@ -36,8 +36,6 @@ const ESPERADO = {
   Helios: [1, { Burpees: 200, Zancadas: 250, Escaladores: 300, 'Sit-ups': 125 }],
   Apollon: [3, { Burpees: 60, Sprint: '1200 m', Sentadillas: 60 }],
   Ares: [5, { Dominadas: 35, 'Sit-ups': 35, Sprint: '400 m' }],
-  Hera: [5, { Saltos: 200, Carrera: '2 km' }],
-  Iris: [1, { Carrera: '2 km', 'Jumping Jacks': 500, Escaladores: 500 }],
   Uranos: [1, { Carrera: '2 km', Burpees: 50, Dominadas: 50, Escaladores: 50, Flexiones: 50, Saltos: 100 }],
   Zeus: [4, { 'Flexiones de manos': 40, Dominadas: 80, Flexiones: 120, 'Sit-ups': 160, Sentadillas: 200 }],
   Artemis: [1, { Burpees: 100, Dominadas: 50, Flexiones: 100, Sentadillas: 150 }],
@@ -78,6 +76,16 @@ describe('plan de Freeletics: estructura', () => {
       .filter(e => !e.isRest).map(e => e.name));
     expect([...nombres].filter(n => !resolveExercise(n))).toEqual([]);
     expect([...nombres].filter(n => !lookupMedia(n))).toEqual([]);
+  });
+
+  it('Apollon descansa 90 s entre rondas y Thanatos hace 20 flexiones por ronda', () => {
+    expect(GODS.Apollon[0].rest).toBe('90s');
+    for (const r of GODS.Thanatos[0].rounds) expect(r.exercises[0]).toEqual({ name: 'Flexiones', reps: 20 });
+  });
+
+  it('Hera e Iris no están: retirados y no verificables en la app actual', () => {
+    expect(Object.keys(GODS)).not.toContain('Hera');
+    expect(Object.keys(GODS)).not.toContain('Iris');
   });
 
   it('lo que no es de Freeletics está en fases que lo dicen, y no se ha borrado nada', () => {
@@ -154,6 +162,18 @@ describe('plan de Freeletics: el historial anterior', () => {
     expect(document.getElementById('trainSession').value).toBe(s);
     expect(document.querySelector('[data-ex="0"][data-set="0"][data-field="reps"]').value).toBe('3R · 18:32');
     expect(db.workouts[0]).toEqual(guardado(7, '2026-12-01', fase, s));
+  });
+
+  it('Hera e Iris retirados: el entreno guardado se abre, se edita y no cambia', () => {
+    for (const s of ['Hera', 'Iris']) {
+      const w = guardado(9, '2026-12-28', 7, s);
+      const db = DB([w], 7);
+      training.populateSessions(db);
+      training.startEdit(w, db);
+      expect(document.getElementById('trainSession').value).toBe(s);
+      expect(document.querySelector('[data-ex="0"][data-set="0"][data-field="reps"]').value).toBe('3R · 18:32');
+      expect(db.workouts[0]).toEqual(w);
+    }
   });
 
   it('«Triton» sigue siendo la última vez de la sesión que hoy se llama de otra forma', () => {
