@@ -9,18 +9,28 @@
 //
 // Módulo puro y de solo lectura: aquí nadie borra ni reescribe un entreno guardado.
 
-/** Versión que se graba al guardar uno de estos workouts. Lo anterior no llevaba ninguna. */
+/**
+ * Versión que se graba al guardar uno de estos workouts. Lo anterior no llevaba ninguna: la
+ * primera corrección (2026-12-19) grabó 2; las posteriores suben solo para el workout que cambia.
+ */
 const VERSION = 2;
 
 /** Workout corregido → rondas que tiene hoy (tests/freeletics.test.js lo coteja con el plan). */
 export const CORRECTED_WORKOUTS = {
   Prometheus: 5, Nemesis: 5, Morpheus: 5, Nyx: 3, Athena: 5, Krios: 3,
-  Persephone: 3, Hermes: 4, Thanatos: 4, Atlas: 1, Hades: 3,
+  Persephone: 3, Hermes: 4, Thanatos: 4, Atlas: 1, Hades: 3, Apollon: 3,
 };
 
-// Cuándo se publicó la corrección (arete-v243). Esa versión aún no grababa `version`.
+// Corrección posterior a la primera (docs/FREELETICS.md, 2027-01-01): Apollon pasa a 90 s entre
+// rondas. Lleva la versión 2 y su propia fecha de corte para que lo guardado con 60 s no cuente.
+const LATER = {
+  Apollon: { version: 2, day: '2027-01-01', at: Date.parse('2027-01-01T00:00:00Z') },
+};
+
+// Cuándo se publicó la primera corrección (arete-v243). Esa versión aún no grababa `version`.
 const FIXED_DAY = '2026-12-19';
 const FIXED_AT = Date.parse('2026-12-19T10:03:00Z');
+const correctionOf = name => LATER[name] || { version: VERSION, day: FIXED_DAY, at: FIXED_AT };
 
 /**
  * ¿El resultado `ex` del entreno `w` se hizo con la versión anterior de un workout corregido?
@@ -39,14 +49,15 @@ export function isOldVersionResult(w, ex) {
   const hechas = Number(res.match(/(\d+)\s*R\b/i)?.[1]) || 0;
   // Más rondas de las que tiene: ni con marca (un borrador de v243 podía traer el tiempo antiguo).
   if (hechas > rondas) return true;
-  if (ex.version) return ex.version < VERSION;
-  if (!(Number(w?.id) >= FIXED_AT) || String(w?.date || '') < FIXED_DAY) return true;
+  const c = correctionOf(ex.name);
+  if (ex.version) return ex.version < c.version;
+  if (!(Number(w?.id) >= c.at) || String(w?.date || '') < c.day) return true;
   return !/\d+:\d{2}/.test(res) || (hechas > 0 && hechas !== rondas);
 }
 
 /** Versión que debe llevar un resultado nuevo de este ejercicio, o undefined si no aplica. */
 export function workoutVersion(ex) {
-  return ex?.mode === 'workout' && Object.hasOwn(CORRECTED_WORKOUTS, ex.name) && !workoutVariant(ex) ? VERSION : undefined;
+  return ex?.mode === 'workout' && Object.hasOwn(CORRECTED_WORKOUTS, ex.name) && !workoutVariant(ex) ? correctionOf(ex.name).version : undefined;
 }
 
 // ---- Workouts editados --------------------------------------------------------------------------
@@ -63,7 +74,9 @@ export const FACTORY_SIGNATURES = {
   'Poseidon': '18m2e1x', 'Hermes': 'a9f11s', 'Thanatos': 'gl0mc0', 'Atlas': '1ognihl',
   'Hades': 'p23lg8', 'HIIT-1 (Clásico)': '1rbv3xb', 'HIIT-2 (Aguja)': '1msw4io', 'HIIT-3 (Tempo)': 'dljo8b',
   'Metis': 'cz5sbs', 'Venus': '1edy57p', 'Gaia': 'ex4rs5', 'Dione': '1744mvd',
-  'Kentauros': 'owe1mt', 'Helios': '1qeavka', 'Apollon': '1c54fhv', 'Ares': '13azmgh',
+  'Kentauros': 'owe1mt', 'Helios': '1qeavka', 'Apollon': '1noyhj0', 'Ares': '13azmgh',
+  // Hera e Iris ya no están en el plan (retirados y no verificables en la app actual), pero se
+  // conservan aquí su huella y sus rondas para que los tiempos guardados sigan comparándose.
   'Hera': '14p8j79', 'Iris': 'vfio93', 'Uranos': 'hrtr8r', 'Zeus': '1rmkn51',
   'Artemis': '1d2pstg', 'Kronos': '1lbas8t',
 };

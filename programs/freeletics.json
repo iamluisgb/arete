@@ -396,7 +396,7 @@
         {
           "name": "Apollon",
           "mode": "workout",
-          "rest": "60s",
+          "rest": "90s",
           "rounds": [
             { "name": "Ronda 1", "exercises": [{"name": "Burpees", "reps": 20}, {"name": "Sprint", "reps": "400 m"}, {"name": "Sentadillas", "reps": 20}] },
             { "name": "Ronda 2", "exercises": [{"name": "Burpees", "reps": 20}, {"name": "Sprint", "reps": "400 m"}, {"name": "Sentadillas", "reps": 20}] },
@@ -416,31 +416,6 @@
             { "name": "Ronda 3", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] },
             { "name": "Ronda 4", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] },
             { "name": "Ronda 5", "exercises": [{"name": "Dominadas", "reps": 7}, {"name": "Sit-ups", "reps": 7}, {"name": "Sprint", "reps": "2×40 m"}] }
-          ]
-        }
-      ],
-      "Hera": [
-        {
-          "name": "Hera",
-          "mode": "workout",
-          "rest": "60s",
-          "desc": "Retirado por Freeletics en 2018.",
-          "rounds": [
-            { "name": "Ronda 1", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
-            { "name": "Ronda 2", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
-            { "name": "Ronda 3", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
-            { "name": "Ronda 4", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] },
-            { "name": "Ronda 5", "exercises": [{"name": "Saltos", "reps": 40}, {"name": "Descanso", "duration": "60s", "isRest": true}, {"name": "Carrera", "reps": "400 m"}] }
-          ]
-        }
-      ],
-      "Iris": [
-        {
-          "name": "Iris",
-          "mode": "workout",
-          "desc": "Retirado por Freeletics en 2018.",
-          "rounds": [
-            { "name": "Ronda 1", "exercises": [{"name": "Carrera", "reps": "1 km"}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Jumping Jacks", "reps": 100}, {"name": "Escaladores", "reps": 100}, {"name": "Carrera", "reps": "1 km"}] }
           ]
         }
       ],
