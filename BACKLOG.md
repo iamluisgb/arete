@@ -1,7 +1,7 @@
 # Backlog — Areté
 
 Prefijo: ARE
-Siguiente código: ARE-16
+Siguiente código: ARE-18
 Quirón: arete
 Norma: docs/backlog-y-features.md del repo quiron
 
@@ -321,6 +321,19 @@ Contexto:
    conviene comprobar que sigue siendo cierto tras cualquier cambio en el panel, porque si se queda
    en `true` el foco se encierra en un panel que no es modal.
 
+### ARE-16 · Cada sesión trae su calentamiento y su vuelta a la calma, y se pueden saltar
+
+- Estado: Lista
+- Hecha cuando: al abrir una sesión de fuerza o un workout, la app propone un calentamiento antes y una vuelta a la calma al terminar, con sus ejercicios y su duración; ambos se pueden saltar con un toque; y hacerlos o saltarlos no cambia las series, la progresión ni los récords
+- Esfuerzo: M
+
+Registro:
+- 2027-01-01 · Lista · petición de Luis; va separada de ARE-17 porque aquí el calentamiento y la calma viven dentro de la sesión · orqui (worker)
+
+Contexto:
+
+Idea de Luis: sesiones de calentamiento y estiramiento estilo Freeletics que entren dentro de cada sesión de entrenamiento y que se puedan saltar si se quiere. Hoy `programs/freeletics.json` son solo workouts (rondas de ejercicios) y las sesiones de fuerza de `programs/arete.json` empiezan directamente en la serie principal; en carrera el calentamiento y la vuelta a la calma ya son tramos propios, y `js/plan.js`, `js/run-spike.js` y `js/interference.js` los reconocen para no leerlos como trabajo duro. El bloque nuevo va dentro de la sesión, no como sesión aparte: se puede omitir y no debe entrar en el cómputo de series.
+
 ## Idea
 
 ### ARE-3 · Areté Run se instala desde Google Play y comparte las carreras con Health Connect
@@ -454,6 +467,17 @@ Contexto:
 
 El volumen por patrón ya lo calcula `patternVolume()` en `js/ai/metrics.js`, y Quirón lo recibe. Falta lo mismo por grupo
 muscular, y ninguna pantalla enseña ninguno de los dos. El texto original está en el histórico.
+
+### ARE-17 · Hay sesiones de estiramientos completas y guiadas
+
+- Estado: Idea
+
+Registro:
+- 2027-01-01 · Idea · petición de Luis; falta concretar qué hace «más profesionales» (duración, guía, ejercicios) antes de poder darla por Lista · orqui (worker)
+
+Contexto:
+
+Idea de Luis: sesiones de estiramientos más profesionales, más completas y guiadas. No es el calentamiento dentro de la sesión (ARE-16): aquí son sesiones sueltas, a las que se entra como a cualquier otra sesión, con una secuencia completa y guía paso a paso. Antes de programarla hay que concretar con Luis qué significa «más profesional»: si es una rutina por zona o por objetivo, cuánto dura y si la guía es texto, audio o imágenes/3D.
 
 ## Descartada
 
