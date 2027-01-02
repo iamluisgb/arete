@@ -327,6 +327,11 @@ Contexto:
 - Hecha cuando: al abrir una sesión de fuerza o un workout, la app propone un calentamiento antes y una vuelta a la calma al terminar, con sus ejercicios y su duración; ambos se pueden saltar con un toque; y hacerlos o saltarlos no cambia las series, la progresión ni los récords
 - Esfuerzo: M
 
+Tareas:
+- [ ] ARE-16.1 Añadir la activación previa de 8 min: movilidad articular y 8 estiramientos dinámicos a 10-12 reps (zancada lateral dinámica, péndulo de pierna recta, patada con flexión de rodilla, extensión de pierna atrás, aberturas de pecho, flexión-extensión de brazos, encaje y vuelta, camello de pie), de Jay Blahnik (`El libro de los estiramientos`)
+- [ ] ARE-16.2 Añadir la vuelta a la calma post-fuerza de 8-10 min: apertura de pecho en marco de puerta, good morning para isquios, flexor de cadera en zancada, cuádriceps de pie, mariposa sentado, perro boca abajo, cobra suave y flexión lateral de cuello; 20-30 s por lado, con tensión-relajación de 5-10 s en los puntos más tensos (Blahnik; Pavel Tsatsouline, `Relax into Stretch`)
+- [ ] ARE-16.3 Añadir la vuelta a la calma post-carrera de 15 min: tobillo y planta del pie, gemelo con rodilla recta y doblada, zancada del corredor, isquios tumbado, glúteo/paloma, aductores, plancha invertida, rotación de cadera y apertura de pecho (rutina de resistencia y distancia de Blahnik)
+
 Registro:
 - 2027-01-01 · Lista · petición de Luis; va separada de ARE-17 porque aquí el calentamiento y la calma viven dentro de la sesión · orqui (worker)
 
@@ -471,6 +476,9 @@ muscular, y ninguna pantalla enseña ninguno de los dos. El texto original está
 ### ARE-17 · Hay sesiones de estiramientos completas y guiadas
 
 - Estado: Idea
+
+Tareas:
+- [ ] ARE-17.1 Montar la sesión completa de 25-30 min en tres bloques: columna y respiración (descompresión colgando, flexión lateral, rotación, cobra mejorada, gato-camello); tren inferior con tensión-relajación (isquios good morning, flexor de cadera en zancada y karate stance, aductores, gemelo, cossack, split frontal suave); tren superior y cierre (apertura de pecho, alcance overhead, escápula-dorsal, muñecas, cuello/trapecio, niño); pautas de tensión-relajación de 5-10 s de tensión y soltar según Pavel Tsatsouline (`Relax into Stretch`)
 
 Registro:
 - 2027-01-01 · Idea · petición de Luis; falta concretar qué hace «más profesionales» (duración, guía, ejercicios) antes de poder darla por Lista · orqui (worker)
