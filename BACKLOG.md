@@ -1,7 +1,7 @@
 # Backlog — Areté
 
 Prefijo: ARE
-Siguiente código: ARE-16
+Siguiente código: ARE-18
 Quirón: arete
 Norma: docs/backlog-y-features.md del repo quiron
 
@@ -321,6 +321,24 @@ Contexto:
    conviene comprobar que sigue siendo cierto tras cualquier cambio en el panel, porque si se queda
    en `true` el foco se encierra en un panel que no es modal.
 
+### ARE-16 · Cada sesión trae su calentamiento y su vuelta a la calma, y se pueden saltar
+
+- Estado: Lista
+- Hecha cuando: al abrir una sesión de fuerza o un workout, la app propone un calentamiento antes y una vuelta a la calma al terminar, con sus ejercicios y su duración; ambos se pueden saltar con un toque; y hacerlos o saltarlos no cambia las series, la progresión ni los récords
+- Esfuerzo: M
+
+Tareas:
+- [ ] ARE-16.1 Añadir la activación previa de 8 min: movilidad articular y 8 estiramientos dinámicos a 10-12 reps (zancada lateral dinámica, péndulo de pierna recta, patada con flexión de rodilla, extensión de pierna atrás, aberturas de pecho, flexión-extensión de brazos, encaje y vuelta, camello de pie), de Jay Blahnik (`El libro de los estiramientos`)
+- [ ] ARE-16.2 Añadir la vuelta a la calma post-fuerza de 8-10 min: apertura de pecho en marco de puerta, good morning para isquios, flexor de cadera en zancada, cuádriceps de pie, mariposa sentado, perro boca abajo, cobra suave y flexión lateral de cuello; 20-30 s por lado, con tensión-relajación de 5-10 s en los puntos más tensos (Blahnik; Pavel Tsatsouline, `Relax into Stretch`)
+- [ ] ARE-16.3 Añadir la vuelta a la calma post-carrera de 15 min: tobillo y planta del pie, gemelo con rodilla recta y doblada, zancada del corredor, isquios tumbado, glúteo/paloma, aductores, plancha invertida, rotación de cadera y apertura de pecho (rutina de resistencia y distancia de Blahnik)
+
+Registro:
+- 2027-01-01 · Lista · petición de Luis; va separada de ARE-17 porque aquí el calentamiento y la calma viven dentro de la sesión · orqui (worker)
+
+Contexto:
+
+Idea de Luis: sesiones de calentamiento y estiramiento estilo Freeletics que entren dentro de cada sesión de entrenamiento y que se puedan saltar si se quiere. Hoy `programs/freeletics.json` son solo workouts (rondas de ejercicios) y las sesiones de fuerza de `programs/arete.json` empiezan directamente en la serie principal; en carrera el calentamiento y la vuelta a la calma ya son tramos propios, y `js/plan.js`, `js/run-spike.js` y `js/interference.js` los reconocen para no leerlos como trabajo duro. El bloque nuevo va dentro de la sesión, no como sesión aparte: se puede omitir y no debe entrar en el cómputo de series.
+
 ## Idea
 
 ### ARE-3 · Areté Run se instala desde Google Play y comparte las carreras con Health Connect
@@ -454,6 +472,20 @@ Contexto:
 
 El volumen por patrón ya lo calcula `patternVolume()` en `js/ai/metrics.js`, y Quirón lo recibe. Falta lo mismo por grupo
 muscular, y ninguna pantalla enseña ninguno de los dos. El texto original está en el histórico.
+
+### ARE-17 · Hay sesiones de estiramientos completas y guiadas
+
+- Estado: Idea
+
+Tareas:
+- [ ] ARE-17.1 Montar la sesión completa de 25-30 min en tres bloques: columna y respiración (descompresión colgando, flexión lateral, rotación, cobra mejorada, gato-camello); tren inferior con tensión-relajación (isquios good morning, flexor de cadera en zancada y karate stance, aductores, gemelo, cossack, split frontal suave); tren superior y cierre (apertura de pecho, alcance overhead, escápula-dorsal, muñecas, cuello/trapecio, niño); pautas de tensión-relajación de 5-10 s de tensión y soltar según Pavel Tsatsouline (`Relax into Stretch`)
+
+Registro:
+- 2027-01-01 · Idea · petición de Luis; falta concretar qué hace «más profesionales» (duración, guía, ejercicios) antes de poder darla por Lista · orqui (worker)
+
+Contexto:
+
+Idea de Luis: sesiones de estiramientos más profesionales, más completas y guiadas. No es el calentamiento dentro de la sesión (ARE-16): aquí son sesiones sueltas, a las que se entra como a cualquier otra sesión, con una secuencia completa y guía paso a paso. Antes de programarla hay que concretar con Luis qué significa «más profesional»: si es una rutina por zona o por objetivo, cuánto dura y si la guía es texto, audio o imágenes/3D.
 
 ## Descartada
 
